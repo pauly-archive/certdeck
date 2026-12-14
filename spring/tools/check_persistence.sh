@@ -10,11 +10,12 @@ tmp=$(mktemp -d)
 cleanup() { docker compose down >&2 || true; rm -r "$tmp"; }
 trap cleanup EXIT
 docker compose up -d --build
-base="http://$(docker compose port api 8000)/api"
 ready() {
+  # Docker may assign a new ephemeral host port on restart.
+  base="http://$(docker compose port api 8000)/api"
   local i
   for i in $(seq 1 90); do curl -fsS "$base/state" >"$tmp/ready" 2>/dev/null && return 0; sleep 2; done
-  docker compose logs --tail=60 api >&2; return 1
+  docker compose logs --tail=150 api >&2; return 1
 }
 ready
 id=$(jq -er '.cards[0].id' "$tmp/ready")
