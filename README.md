@@ -1,0 +1,82 @@
+# certdeck
+
+자격증 시험 준비를 위한 개인 암기 카드 앱입니다. 카드 앞면의 문제를 보고 답을 떠올린 뒤 뒤집어 확인하고, 외웠는지 여부를 기록합니다. 기록이 쌓이면 카테고리별 진행률과 자주 틀린 카드를 보고 약한 부분만 다시 복습할 수 있습니다.
+
+현재는 AICE 시험 대비용 파이썬 예제 카드 40장이 들어 있으며, 앞으로 다른 자격증 카드 묶음도 추가할 수 있는 구조로 확장할 예정입니다.
+
+## 주요 기능
+
+- **학습 대시보드**: 전체 암기 진행률과 카테고리별 진행률을 한눈에 확인
+- **카드 학습**: 카드를 뒤집어 답을 확인하고 "외웠어요" 또는 "아직이에요"로 기록
+- **복습 모드**: 마지막 응답이 "아직이에요"인 카드만 모아서 다시 학습
+- **카드 목록**: 카테고리 필터와 못 외운 카드만 보기 기능
+- **학습 통계**: 최근 7일 학습 빈도, 카테고리별 정답률, 가장 많이 틀린 카드
+- **설정**: 카드 순서 섞기, 다크 모드, 학습 기록 초기화
+
+## 기술 스택
+
+| 구분 | 사용 기술 |
+|---|---|
+| 프론트엔드 | React 18, TypeScript, Vite 5 |
+| 백엔드 | Java 21, Spring Boot 3.4, Spring Data JPA, Bean Validation |
+| 데이터베이스 | MySQL 8.4 |
+| 배포 | Docker, Docker Compose |
+| 보조 도구 | Python 3 (SQLite 이관 스크립트), Bash (지속성 확인 스크립트) |
+
+## 빠른 시작
+
+Docker와 Docker Compose v2가 필요합니다.
+
+```sh
+read -rs -p 'MySQL app password: ' MYSQL_PASSWORD; echo; export MYSQL_PASSWORD
+read -rs -p 'MySQL root password: ' MYSQL_ROOT_PASSWORD; echo; export MYSQL_ROOT_PASSWORD
+docker compose up -d --build
+curl --fail http://127.0.0.1:8000/api/health
+```
+
+실행이 끝나면 브라우저에서 `http://127.0.0.1:8000/` 으로 접속합니다. 처음 실행할 때 빈 데이터베이스에 `cards.json` 의 카드가 자동으로 들어갑니다.
+
+프론트엔드만 고치면서 확인하려면 서버를 8000번 포트로 띄워 둔 상태에서 다음을 실행합니다.
+
+```sh
+npm install
+npm run dev
+```
+
+## 폴더 구조
+
+```
+certdeck/
+├── src/                 React 화면
+│   ├── components/      홈 화면, 아이콘 등 공용 컴포넌트
+│   ├── views/           학습, 카드 목록, 통계 화면
+│   ├── lib/api.ts       API 호출 함수
+│   └── model.ts         카드, 응답, 설정 타입 정의
+├── spring/              Spring Boot 학습 서버
+│   ├── src/main/java/   API, 엔티티, 초기 데이터 입력
+│   ├── src/main/resources/schema.sql
+│   ├── tools/           SQLite 이관 도구, 지속성 확인 스크립트
+│   └── Dockerfile       React 빌드와 JAR 빌드를 한 이미지로 묶는 설정
+├── backend/main.py      미리보기용 FastAPI 서버 (배포 이미지에는 포함되지 않음)
+├── cards.json           카드 데이터
+├── compose.yaml         MySQL과 API 서버 실행 설정
+└── docs/                상세 문서
+```
+
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | 전체 구조, 화면 구성, 학습 상태 계산 방식 |
+| [docs/api.md](docs/api.md) | REST API 명세 |
+| [docs/database.md](docs/database.md) | 테이블 구조와 데이터 규칙 |
+| [docs/cards.md](docs/cards.md) | 카드 데이터 형식과 새 자격증 카드 추가 방법 |
+| [docs/deployment.md](docs/deployment.md) | 설치, 실행, 외부 MySQL 사용, SQLite 이관 절차 |
+
+## 주의 사항
+
+이 앱은 개인용 단일 프로필 앱이라 로그인과 사용자별 데이터 분리 기능이 없습니다. API를 인터넷에 직접 공개하지 말고, 개인 네트워크나 인증이 있는 HTTPS 프록시 뒤에서 사용해야 합니다.
+
+## 라이선스
+
+글꼴 파일(Pretendard, Geist Mono)은 SIL Open Font License를 따릅니다. 자세한 내용은 `src/vibe-design/fonts/OFL.txt` 를 참고하세요.
