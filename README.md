@@ -1,10 +1,10 @@
 # certdeck
 
-[카드 40장 바로 보기](docs/study.md) | [GitHub Codespaces에서 앱 열기](https://codespaces.new/pauly-archive/certdeck?ref=main)
+[웹에서 바로 학습하기](https://pauly-archive.github.io/certdeck/) | [카드 40장 바로 보기](docs/study.md) | [GitHub Codespaces에서 앱 열기](https://codespaces.new/pauly-archive/certdeck?ref=main)
 
 Codespaces에서 생성 버튼을 누르면 앱을 빌드합니다. 자동으로 열리지 않으면 포트 탭에서 4173을 엽니다. 기존 Codespace는 다시 시작하면 최신 체크아웃을 빌드합니다. 사용 후에는 Codespace를 중지하세요.
 
-브라우저 버전은 `npm run build:pages`로 만들며 학습 기록은 해당 주소의 브라우저에 저장합니다. 사이트 데이터를 지우면 기록이 삭제됩니다. 아래 Docker 버전은 MySQL에 저장합니다.
+브라우저 버전은 `npm run build:pages`로 만들며, main에 푸시하면 GitHub Actions가 gh-pages 브랜치를 갱신해 위 주소에 자동으로 배포합니다. 이 버전의 학습 기록은 해당 주소의 브라우저에 저장합니다. 사이트 데이터를 지우면 기록이 삭제됩니다. 아래 Docker 버전은 MySQL에 저장합니다.
 
 자격증 시험 준비를 위한 개인 암기 카드 앱입니다. 카드 앞면의 문제를 보고 답을 떠올린 뒤 뒤집어 확인하고, 외웠는지 여부를 기록합니다. 기록이 쌓이면 카테고리별 진행률과 자주 틀린 카드를 보고 약한 부분만 다시 복습할 수 있습니다.
 

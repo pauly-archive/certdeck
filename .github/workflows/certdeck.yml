@@ -30,16 +30,29 @@ jobs:
       - uses: actions/checkout@v5
       - run: bash spring/tools/check_persistence.sh
   pages:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.has_pages || github.event_name == 'workflow_dispatch')
+    # Pages 소스가 gh-pages 브랜치라서 빌드 결과를 그 브랜치에 새 커밋으로 올린다. 강제 푸시는 쓰지 않는다.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: web
     runs-on: ubuntu-latest
     concurrency: github-pages
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
+      contents: write
     steps:
-      - uses: actions/deploy-pages@v4
-        id: publish
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: artifact
+      - name: 빌드 결과로 gh-pages 갱신
+        run: |
+          find site -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar -xf artifact/artifact.tar -C site
+          touch site/.nojekyll
+          cd site
+          git add -A
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git -c user.name=pauly00 -c user.email=paulryu0329@gmail.com commit -m "chore: GitHub Pages 브라우저 버전 배포" -m "- main ${GITHUB_SHA::7} 기준 빌드"
+          git push origin HEAD:gh-pages

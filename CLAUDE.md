@@ -11,6 +11,7 @@ certdeck is a personal flashcard app for certification exam study. The current d
 - Preview server: FastAPI with SQLite (`backend/main.py`). Not part of the deployed image.
 - Deck data: `cards.json` at the repository root. It is bundled into the JAR and seeded only into an empty database.
 - Deployment: Docker Compose (`compose.yaml`, `spring/Dockerfile`)
+- Browser version: `npm run build:pages` stores progress in localStorage. On every push to main, the `pages` job in `.github/workflows/certdeck.yml` publishes it to the `gh-pages` branch, served at https://pauly-archive.github.io/certdeck/. Do not edit `gh-pages` by hand.
 
 Documentation lives in `docs/`. Read `docs/architecture.md` and `docs/api.md` before changing behavior.
 
