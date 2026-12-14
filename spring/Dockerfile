@@ -1,8 +1,8 @@
 FROM node:22-alpine AS web
 WORKDIR /web
-COPY package.json ./
-RUN npm install --no-audit --no-fund
-COPY index.html vite.config.ts tsconfig.json ./
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY cards.json index.html vite.config.ts tsconfig.json ./
 COPY src ./src
 RUN npm run build
 FROM maven:3.9-eclipse-temurin-21 AS build

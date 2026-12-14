@@ -1,0 +1,14 @@
+{
+  "name": "CertDeck",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "forwardPorts": [
+    4173
+  ],
+  "portsAttributes": {
+    "4173": {
+      "label": "CertDeck",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postStartCommand": "bash -c 'nohup bash -c \"npm ci && npm run build:pages && python3 -m http.server 4173 --bind 127.0.0.1 --directory dist\" >/tmp/certdeck.log 2>&1 </dev/null &'"
+}

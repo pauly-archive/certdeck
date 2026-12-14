@@ -34,7 +34,7 @@ export default function App(){
  function select(i:number){if(!state)return;if(i===1&&!deck.length)start(false);else {if(i===2)setCategory('전체');setTab(i)}}
  return <><header className="app-header"><div className="header-inner">
   <button className="brand" onClick={()=>setTab(0)} aria-label="AICE 암기노트 홈"><span className="brand-icon"><Icon name="book" size={23}/></span><span>AICE <b>암기노트</b></span></button>
-  <span className="header-divider"/><span className="brand-caption">PYTHON FLASHCARDS</span>
+  <span className="header-divider"/><span className="brand-caption">{import.meta.env.MODE === 'pages' ? '이 브라우저에 저장' : 'PYTHON FLASHCARDS'}</span>
   <button className="theme-btn" aria-label={state?.settings.dark?'라이트 모드로 전환':'다크 모드로 전환'} disabled={!state}
     onClick={()=>settings({...state.settings,dark:!state.settings.dark}).catch(()=>notify('설정을 저장하지 못했어요. 다시 시도해 주세요.'))}>
    <Icon name={state?.settings.dark?'sun':'moon'} size={16}/><span>{state?.settings.dark?'라이트 모드':'다크 모드'}</span></button>
