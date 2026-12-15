@@ -16,12 +16,6 @@ const CAT_COLORS: Record<string, string> = {
   '데이터 시각화': 'var(--cat-viz)',
   '머신러닝': 'var(--cat-ml)',
 }
-function latestStatus(cardId: number, answers: Answer[]): 'known' | 'missed' | null {
-  const rel = answers.filter(a => a.cardId === cardId)
-  if (rel.length === 0) return null
-  const latest = rel.reduce((a, b) => (a.at > b.at ? a : b))
-  return latest.known ? 'known' : 'missed'
-}
 export default function Stats({ cards, answers, settings, onSettings, onReset }: StatsProps) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetting, setResetting] = useState(false)

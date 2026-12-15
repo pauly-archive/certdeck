@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './lib/api'
 import type { State, Card, Settings } from './model'
+import { progressStorageKey } from './model'
 import { Icon } from './components/Icon'
 import Home from './components/Home'
 import Study from './views/Study'
@@ -17,8 +18,22 @@ export default function App(){
  const [state,setState]=useState<State|null>(null),[tab,setTab]=useState(0),[message,notify]=useState('')
  const [fail,setFail]=useState(false),[deck,setDeck]=useState<Card[]>([]),[round,setRound]=useState(0)
  const [category,setCategory]=useState('전체')
- async function load(){setFail(false);try{setState(await (await request('state')).json())}catch{setFail(true)}}
- useEffect(()=>{void load()},[])
+ const stateRequest = useRef(0)
+ async function refreshState() {
+   const version = ++stateRequest.current
+   const next: State = await (await request('state')).json()
+   if (version === stateRequest.current) setState(next)
+ }
+ async function load(){setFail(false);try{await refreshState()}catch{setFail(true)}}
+ useEffect(() => {
+   function syncProgress(event: StorageEvent) {
+     if (event.storageArea === localStorage &&
+         (event.key === progressStorageKey || event.key === null)) void load()
+   }
+   if (import.meta.env.MODE === 'pages') window.addEventListener('storage', syncProgress)
+   void load()
+   return () => window.removeEventListener('storage', syncProgress)
+ }, [])
  useEffect(()=>{document.documentElement.dataset.theme=state?.settings.dark?'dark':'light'},[state?.settings.dark])
  useEffect(()=>{if(!message)return; const t=window.setTimeout(()=>notify(''),4500);return ()=>clearTimeout(t)},[message])
  useEffect(()=>{window.scrollTo({top:0})},[tab,round])
@@ -27,9 +42,9 @@ export default function App(){
    const arr=list.slice();if(state?.settings.shuffle)for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
    setDeck(arr);setRound(k=>k+1);setTab(1)
  }
- async function onAnswer(id:number,known:boolean){await request('answers','POST',{cardId:id,known});setState(s=>({...s,answers:[...s.answers,{cardId:id,known,at:new Date().toISOString()}]}))}
- async function settings(s:Settings){await request('settings','PUT',s);setState(old=>({...old,settings:s}))}
- async function reset(){await request('answers','DELETE');setState(old=>({...old,answers:[]}));setDeck([]);setRound(k=>k+1)}
+ async function onAnswer(id:number,known:boolean){await request('answers','POST',{cardId:id,known});await refreshState()}
+ async function settings(s:Settings){await request('settings','PUT',s);await refreshState()}
+ async function reset(){await request('answers','DELETE');await refreshState();setDeck([]);setRound(k=>k+1)}
  function start(review:boolean){const status=new Map(state.answers.map(a=>[a.cardId,a.known]));begin(review?state.cards.filter(c=>status.get(c.id)===false):state.cards)}
  function select(i:number){if(!state)return;if(i===1&&!deck.length)start(false);else {if(i===2)setCategory('전체');setTab(i)}}
  return <><header className="app-header"><div className="header-inner">

@@ -15,10 +15,10 @@ function catClass(cat: string): string {
   return 'cat-lib'
 }
 function getStatus(cardId: number, answers: Answer[]): 'known' | 'missed' | 'unseen' {
-  const relevant = answers.filter(a => a.cardId === cardId)
-  if (relevant.length === 0) return 'unseen'
-  const latest = relevant.reduce((a, b) => (a.at > b.at ? a : b))
-  return latest.known ? 'known' : 'missed'
+  for (let index = answers.length - 1; index >= 0; index--) {
+    if (answers[index].cardId === cardId) return answers[index].known ? 'known' : 'missed'
+  }
+  return 'unseen'
 }
 function statusLabel(s: 'known' | 'missed' | 'unseen'): string {
   if (s === 'known') return '외웠어요'

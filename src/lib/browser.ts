@@ -1,7 +1,7 @@
 import deck from '../../cards.json'
 import type { State } from '../model'
+import { progressStorageKey as key } from '../model'
 
-const key = 'certdeck:aice:v1'
 const cards = (Array.isArray(deck) ? deck : (deck as { cards: State['cards'] }).cards)
   .slice().sort((a, b) => a.id - b.id)
 
