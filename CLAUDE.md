@@ -28,7 +28,7 @@ docker compose up -d --build   # needs MYSQL_PASSWORD and MYSQL_ROOT_PASSWORD
 bash spring/tools/check_persistence.sh   # restart persistence check in an isolated compose project
 ```
 
-There is no automated test suite yet. At minimum, run `npm run build` after frontend changes and `mvn package` after server changes. Say so explicitly if you could not run a check.
+The Pages account synchronization has an isolated Node test suite. Run `npm run check` after frontend changes and `mvn package` after server changes. Say so explicitly if you could not run a check.
 
 ## Git rules
 
@@ -75,6 +75,6 @@ feat: 카테고리별 복습 시작 버튼 추가
 - Answers are an append-only history. The latest answer per card is the card's current status. Do not add update-in-place logic for answers.
 - `Bootstrap` seeds `cards.json` only into an empty database and never overwrites existing data. Keep that guarantee.
 - The server must never silently fall back to another database or to in-memory storage when MySQL is unreachable.
-- The app has no authentication. Do not expose the API publicly, and do not add features that assume multiple users without adding auth first.
+- The standalone Spring API has no authentication. Do not expose it publicly. The Pages version uses the authenticated pauly-api project record API; do not connect to the standalone API from Pages.
 - Category names are currently hardcoded in `Home.tsx`, `Library.tsx`, `Stats.tsx` and `Study.tsx`. When adding a new certification deck, follow `docs/cards.md`.
 - User-facing text and documentation in `docs/` and `README.md` are written in Korean. Use plain sentences without emojis. This file stays in English.

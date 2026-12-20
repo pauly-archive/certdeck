@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './lib/api'
 import type { State, Card, Settings } from './model'
-import { progressStorageKey } from './model'
+import { OWNER_KEY, REPLACE, owner, progressKey } from './lib/scope'
+import { startAutoSync } from './lib/sync'
+import Cloud from './components/Cloud'
 import { Icon } from './components/Icon'
 import Home from './components/Home'
 import Study from './views/Study'
@@ -19,20 +21,30 @@ export default function App(){
  const [fail,setFail]=useState(false),[deck,setDeck]=useState<Card[]>([]),[round,setRound]=useState(0)
  const [category,setCategory]=useState('전체')
  const stateRequest = useRef(0)
+ const activeScope = useRef(owner())
  async function refreshState() {
-   const version = ++stateRequest.current
+   const version = ++stateRequest.current, scope = owner()
    const next: State = await (await request('state')).json()
-   if (version === stateRequest.current) setState(next)
+   if (version === stateRequest.current && scope === owner()) setState(next)
  }
  async function load(){setFail(false);try{await refreshState()}catch{setFail(true)}}
  useEffect(() => {
-   function syncProgress(event: StorageEvent) {
-     if (event.storageArea === localStorage &&
-         (event.key === progressStorageKey || event.key === null)) void load()
+   function resetScope() {
+     if (activeScope.current !== owner()) { activeScope.current=owner();stateRequest.current++;setState(null);setDeck([]);setRound(k=>k+1);setTab(0) }
+     void load()
    }
-   if (import.meta.env.MODE === 'pages') window.addEventListener('storage', syncProgress)
+   function syncProgress(event: StorageEvent) {
+     if (event.storageArea === localStorage && (event.key === OWNER_KEY || event.key === null)) resetScope()
+     else if (event.storageArea === localStorage && event.key === progressKey()) void load()
+   }
+   if (import.meta.env.MODE === 'pages') {
+     window.addEventListener('storage', syncProgress)
+     window.addEventListener(REPLACE, resetScope)
+     const stop = startAutoSync()
+     void load()
+     return () => { stop(); window.removeEventListener('storage', syncProgress); window.removeEventListener(REPLACE, resetScope) }
+   }
    void load()
-   return () => window.removeEventListener('storage', syncProgress)
  }, [])
  useEffect(()=>{document.documentElement.dataset.theme=state?.settings.dark?'dark':'light'},[state?.settings.dark])
  useEffect(()=>{if(!message)return; const t=window.setTimeout(()=>notify(''),4500);return ()=>clearTimeout(t)},[message])
@@ -49,12 +61,12 @@ export default function App(){
  function select(i:number){if(!state)return;if(i===1&&!deck.length)start(false);else {if(i===2)setCategory('전체');setTab(i)}}
  return <><header className="app-header"><div className="header-inner">
   <button className="brand" onClick={()=>setTab(0)} aria-label="AICE 암기노트 홈"><span className="brand-icon"><Icon name="book" size={23}/></span><span>AICE <b>암기노트</b></span></button>
-  <span className="header-divider"/><span className="brand-caption">{import.meta.env.MODE === 'pages' ? '이 브라우저에 저장' : 'PYTHON FLASHCARDS'}</span>
+  <span className="header-divider"/><span className="brand-caption">{import.meta.env.MODE === 'pages' ? '학습 기록' : 'PYTHON FLASHCARDS'}</span>
   <button className="theme-btn" aria-label={state?.settings.dark?'라이트 모드로 전환':'다크 모드로 전환'} disabled={!state}
     onClick={()=>settings({...state.settings,dark:!state.settings.dark}).catch(()=>notify('설정을 저장하지 못했어요. 다시 시도해 주세요.'))}>
    <Icon name={state?.settings.dark?'sun':'moon'} size={16}/><span>{state?.settings.dark?'라이트 모드':'다크 모드'}</span></button>
  </div></header>
- <main className="workspace">{!state?<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
+ <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud/>}{!state?<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
   {tab===0&&<Home state={state} start={start} library={name=>{setCategory(name);setTab(2)}}/>}
   {deck.length>0&&<div hidden={tab!==1}><Study key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)}/></div>}
   {tab===2&&<Library cards={state.cards} answers={state.answers} initialCategory={category}/>}

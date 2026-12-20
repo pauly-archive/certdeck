@@ -2,3 +2,11 @@
 @media(min-width:1450px){.workspace{padding-top:42px}.overview{min-height:225px}.cat-card{padding-top:21px;padding-bottom:17px}}
 @media(max-width:640px){.header-inner{min-height:58px;gap:11px;padding:0 18px}.brand{font-size:18px;gap:8px}.brand-icon{width:32px;height:32px}.brand-caption,.header-divider{display:none}.workspace{padding:25px 17px 90px}.intro h1{font-size:29px}.intro-desc{font-size:13px}.overview{padding:19px 18px;min-height:187px;margin-top:18px}.overview-content{width:59%;z-index:1}.hero-label{font-size:8px}.overview h2{font-size:16px}.hero-stat b{font-size:45px}.hero-stat>span{font-size:24px}.desk-art{width:43%;margin-right:-3%;align-self:center}.hero-info{font-size:11px}.start-actions{gap:9px}.start-btn{gap:7px;padding:13px 11px;min-height:75px}.start-btn strong{font-size:14px}.start-btn small{font-size:10px}.start-btn>svg{display:none}.action-icon{width:26px;height:30px;flex-shrink:0}.action-icon svg{width:18px}.categories{margin-top:23px}.cat-heading h2{font-size:18px}.cat-grid{grid-template-columns:1fr;gap:10px}.cat-card{padding:16px 17px 12px}.bottom-nav button{min-height:60px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.account-panel{border:1px solid var(--color-border);border-radius:5px;padding:12px;margin:0 0 14px;background:var(--color-bg);font-size:13px;line-height:1.5}
+.account-panel summary{cursor:pointer;font-weight:600;display:list-item}
+.account-panel summary span{margin-left:8px;font-weight:400;color:var(--color-muted)}
+.account-panel p,.account-panel>div{margin-top:8px}
+.account-actions{display:flex;gap:7px;flex-wrap:wrap}
+.account-actions button{min-height:34px;padding:5px 9px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-bg);color:var(--color-text)}
+.account-actions button:disabled{opacity:.55}
