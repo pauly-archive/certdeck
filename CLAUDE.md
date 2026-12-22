@@ -34,9 +34,12 @@ The Pages account synchronization has an isolated Node test suite. Run `npm run 
 
 ### Author and attribution
 
-- Commit as the repository owner only:
-  `git -c user.name=pauly00 -c user.email=paulryu0329@gmail.com commit ...`
-- Never add AI attribution. No `Co-Authored-By` trailers, no "Generated with Claude" lines, no mention of Claude, Codex or any other AI tool in commit messages, PR titles, PR bodies or code comments.
+- Commits are authored and committed by the AI tool that made the change, never by the repository owner. Do not use the owner's name or email.
+  - Claude: `git -c user.name=Claude -c user.email=noreply@anthropic.com commit ...`
+  - Codex: `git -c user.name=Codex -c user.email=codex@noreply.invalid commit ...` (`.invalid` is a reserved domain, so this address can never belong to a real GitHub account)
+- A `Co-Authored-By` trailer for the tool that made the change is allowed. Do not mention AI tools in code comments.
+- Deploy commits made by the workflow use `github-actions[bot]`.
+- Commits made before 2026-12-22 keep their original author. Never rewrite them.
 
 ### No force push
 

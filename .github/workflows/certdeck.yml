@@ -55,7 +55,7 @@ jobs:
           cd site
           git add -A
           if ! git diff --cached --quiet; then
-            git -c user.name=pauly00 -c user.email=paulryu0329@gmail.com commit -m "chore: GitHub Pages 브라우저 버전 배포" -m "- main ${GITHUB_SHA::7} 기준 빌드"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore: GitHub Pages 브라우저 버전 배포" -m "- main ${GITHUB_SHA::7} 기준 빌드"
             git push origin HEAD:gh-pages
           fi
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
