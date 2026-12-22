@@ -11,7 +11,7 @@ Object.defineProperty(globalThis,'localStorage',{value:new MemoryStorage(),confi
 Object.defineProperty(globalThis,'sessionStorage',{value:new MemoryStorage(),configurable:true})
 globalThis.window = new EventTarget()
 const { connect, disconnect, syncNow, getCloud, reloadAccount, importGuest, withdraw } = await import('../src/lib/sync.ts')
-const { owner, selectOwner, saveProgress, records } = await import('../src/lib/scope.ts')
+const { owner, selectOwner, saveProgress, records, readProgress } = await import('../src/lib/scope.ts')
 const token = id => 'x.'+Buffer.from(JSON.stringify({name:id,sub:id,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.x'
 const sample = id => ({answers:[{cardId:id,known:true,at:'2026-12-20T10:00:00Z'}],settings:{dark:false,shuffle:true}})
 function fake(){
@@ -56,4 +56,21 @@ test('동시 변경 충돌 및 서버 장애 때 기존 기록을 보존합니�
 test('기록 삭제는 CertDeck 프로젝트만 요청합니다',async()=>{
  const s=fake();await connect(token('a'),s.f);saveProgress(sample(2));await syncNow(s.f);await withdraw({clearLocal:true},s.f)
  assert.equal(owner(),null);assert.equal(s.data.size,0);assert.match(s.calls.at(-1).u,/projects\/certdeck\/records\/data$/)
+})
+test('새 탭에서도 계정 선택을 유지하고 토큰이 없으면 서버에 쓰지 않습니다',async()=>{
+ const s=fake();await connect(token('a'),s.f);saveProgress(sample(2));await syncNow(s.f);const count=s.calls.length
+ sessionStorage.clear();reloadAccount()
+ assert.equal(owner(),'a');assert.deepEqual(records().progress,sample(2))
+ saveProgress(sample(3));await syncNow(s.f);assert.equal(s.calls.length,count);assert.deepEqual(readProgress('a'),sample(3))
+})
+test('다른 탭이 먼저 첫 기록을 만들면 덮어쓰지 않고 충돌로 멈춥니다',async()=>{
+ const s=fake();await connect(token('a'),s.f)
+ const other={version:1,value:{data:{progress:sample(5)}}};s.data.set('a',other)
+ saveProgress(sample(2));await syncNow(s.f)
+ assert.equal(getCloud().status,'conflict');assert.deepEqual(s.data.get('a'),other);assert.deepEqual(records().progress,sample(2))
+})
+test('로그아웃 뒤 기록은 게스트에만 저장하고 계정 기록과 서버는 그대로 둡니다',async()=>{
+ const s=fake();await connect(token('a'),s.f);saveProgress(sample(2));await syncNow(s.f);const count=s.calls.length,saved=JSON.stringify(s.data.get('a'))
+ disconnect();assert.equal(owner(),null);saveProgress(sample(4));await syncNow(s.f)
+ assert.deepEqual(records(null).progress,sample(4));assert.deepEqual(readProgress('a'),sample(2));assert.equal(s.calls.length,count);assert.equal(JSON.stringify(s.data.get('a')),saved)
 })
