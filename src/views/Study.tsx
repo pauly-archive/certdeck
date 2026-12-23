@@ -1,11 +1,14 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import type { Card } from '../model'
+import { studyKeyAction } from '../lib/keys'
 import './views.css'
 interface StudyProps {
   deck: Card[]
   onAnswer: (id: number, known: boolean) => Promise<void>
   onRetry: (cards: Card[]) => void
   onHome: () => void
+  /** 학습 탭이 보일 때만 키보드 단축키를 받는다 */
+  active?: boolean
 }
 function catClass(cat: string): string {
   if (cat === '라이브러리 기초') return 'cat-lib'
@@ -15,13 +18,14 @@ function catClass(cat: string): string {
   return 'cat-lib'
 }
 type SessionAnswer = { card: Card; known: boolean }
-export default function Study({ deck, onAnswer, onRetry, onHome }: StudyProps) {
+export default function Study({ deck, onAnswer, onRetry, onHome, active = true }: StudyProps) {
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [session, setSession] = useState<SessionAnswer[]>([])
   const [done, setDone] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sceneRef = useRef<HTMLDivElement>(null)
   const card = deck[index]
   const total = deck.length
   const progress = total > 0 ? ((index) / total) * 100 : 0
@@ -49,6 +53,22 @@ export default function Study({ deck, onAnswer, onRetry, onHome }: StudyProps) {
       setFlipped(false)
     }
   }, [card, flipped, saving, session, index, total, onAnswer])
+  useEffect(() => {
+    if (!active || done || total === 0) return
+    const onKey = (e: KeyboardEvent) => {
+      const action = studyKeyAction({ ...e, key: e.key, target: e.target as HTMLElement | null }, flipped)
+      if (!action) return
+      e.preventDefault()
+      if (action === 'flip') handleFlip()
+      else void handleAnswer(action === 'known')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active, done, total, flipped, handleFlip, handleAnswer])
+  // 탭을 열거나 다음 카드로 넘어가면 카드에 초점을 둬서 메뉴 버튼에 남은 초점이 스페이스를 가로채지 않게 한다
+  useEffect(() => {
+    if (active && !done) sceneRef.current?.focus({ preventScroll: true })
+  }, [active, done, index])
   if (total === 0) {
     return (
       <div className="study-view">
@@ -128,9 +148,9 @@ export default function Study({ deck, onAnswer, onRetry, onHome }: StudyProps) {
       </div>
       {/* 카드 */}
       <div
+        ref={sceneRef}
         className="card-scene"
         onClick={handleFlip}
-        onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && handleFlip()}
         tabIndex={0}
         role="button"
         aria-label={flipped ? '카드 앞면 보기' : '카드 뒷면 보기 (클릭)'}
@@ -171,6 +191,7 @@ export default function Study({ deck, onAnswer, onRetry, onHome }: StudyProps) {
           {saving ? '저장 중…' : '외웠어요 ✓'}
         </button>
       </div>
+      <p className="study-keys">키보드로도 할 수 있어요. 스페이스나 엔터로 카드를 뒤집고, 뒤집은 뒤에는 1이나 왼쪽 화살표로 아직이에요를, 2나 오른쪽 화살표로 외웠어요를 고를 수 있어요.</p>
     </div>
   )
 }
