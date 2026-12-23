@@ -15,6 +15,7 @@ const paths: Record<string,string> = {
  brain:'m12 5-3-2-4 3v3l-2 2v4l3 2v3l3 1 3-2 3 2 3-1v-3l3-2v-4l-2-2V6l-4-3z M12 5v14M6 9l3 2m6 4 3-2',
  stack:'m3 8 9-5 9 5-9 5z M3 12l9 5 9-5M3 16l9 5 9-5',
  check:'m5 12 4 4L19 6', bolt:'m13 2-9 12h7l-1 8 10-13h-8z',
+ mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M9 21h6',
 }
 export function Icon({name,size=20,style}:{name:string,size?:number,style?:CSSProperties}) {
  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={style}><path d={paths[name]}/></svg>

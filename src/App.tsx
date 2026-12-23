@@ -9,8 +9,10 @@ import Home from './components/Home'
 import Study from './views/Study'
 import Library from './views/Library'
 import Stats from './views/Stats'
+import Speaking from './views/Speaking'
+import type { SpeakingTest } from './views/Speaking'
 import './index.css'
-const tabs = [['home','홈'],['book','학습'],['cards','카드 목록'],['chart','통계']]
+const tabs = [['home','홈'],['book','학습'],['cards','카드 목록'],['chart','통계'],['mic','말하기']]
 async function request(path:string,method='GET',data?:unknown){
  const response = await api(path,{method, headers:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)})
  if(!response.ok) throw new Error('기록을 불러오거나 저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -19,7 +21,7 @@ async function request(path:string,method='GET',data?:unknown){
 export default function App(){
  const [state,setState]=useState<State|null>(null),[tab,setTab]=useState(0),[message,notify]=useState('')
  const [fail,setFail]=useState(false),[deck,setDeck]=useState<Card[]>([]),[round,setRound]=useState(0)
- const [category,setCategory]=useState('전체')
+ const [category,setCategory]=useState('전체'),[speakTest,setSpeakTest]=useState<SpeakingTest|null>(null)
  const stateRequest = useRef(0)
  const activeScope = useRef(owner())
  async function refreshState() {
@@ -58,7 +60,8 @@ export default function App(){
  async function settings(s:Settings){await request('settings','PUT',s);await refreshState()}
  async function reset(){await request('answers','DELETE');await refreshState();setDeck([]);setRound(k=>k+1)}
  function start(review:boolean){const status=new Map(state.answers.map(a=>[a.cardId,a.known]));begin(review?state.cards.filter(c=>status.get(c.id)===false):state.cards)}
- function select(i:number){if(!state)return;if(i===1&&!deck.length)start(false);else {if(i===2)setCategory('전체');setTab(i)}}
+ function speaking(test:SpeakingTest|null){setSpeakTest(test);setTab(4)}
+ function select(i:number){if(i===4){speaking(null);return}if(!state)return;if(i===1&&!deck.length)start(false);else {if(i===2)setCategory('전체');setTab(i)}}
  return <><header className="app-header"><div className="header-inner">
   <button className="brand" onClick={()=>setTab(0)} aria-label="AICE 암기노트 홈"><span className="brand-icon"><Icon name="book" size={23}/></span><span>AICE <b>암기노트</b></span></button>
   <span className="header-divider"/><span className="brand-caption">{import.meta.env.MODE === 'pages' ? '학습 기록' : 'PYTHON FLASHCARDS'}</span>
@@ -66,8 +69,8 @@ export default function App(){
     onClick={()=>settings({...state.settings,dark:!state.settings.dark}).catch(()=>notify('설정을 저장하지 못했어요. 다시 시도해 주세요.'))}>
    <Icon name={state?.settings.dark?'sun':'moon'} size={16}/><span>{state?.settings.dark?'라이트 모드':'다크 모드'}</span></button>
  </div></header>
- <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud/>}{!state?<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
-  {tab===0&&<Home state={state} start={start} library={name=>{setCategory(name);setTab(2)}}/>}
+ <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud/>}{tab===4&&<Speaking initial={speakTest}/>}{!state?tab!==4&&<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
+  {tab===0&&<Home state={state} start={start} library={name=>{setCategory(name);setTab(2)}} speaking={speaking}/>}
   {deck.length>0&&<div hidden={tab!==1}><Study key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)}/></div>}
   {tab===2&&<Library cards={state.cards} answers={state.answers} initialCategory={category}/>}
   {tab===3&&<Stats {...state} onSettings={settings} onReset={reset}/>}

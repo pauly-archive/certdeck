@@ -2,14 +2,16 @@ import { Icon } from './Icon'
 import { DeskArt } from './DeskArt'
 import type { State } from '../model'
 import type { CSSProperties } from 'react'
+import type { SpeakingTest } from '../views/Speaking'
+import '../views/speaking.css'
 const groups = [
  {name:'라이브러리 기초', label:'LIBRARY', icon:'code', desc:'라이브러리 import와 기본 문법', color:'#587fb5', chip:'#eaf1fb'},
  {name:'데이터 전처리', label:'PREPROCESSING', icon:'sliders', desc:'결측치 처리부터 데이터 변환까지', color:'#559a7b', chip:'#e6f3eb'},
  {name:'데이터 시각화', label:'VISUALIZATION', icon:'chart', desc:'그래프로 이해하는 데이터', color:'#b18b49', chip:'#faf1d9'},
  {name:'머신러닝', label:'MACHINE LEARNING', icon:'brain', desc:'모델 학습과 성능 평가', color:'#9476b4', chip:'#f0eaf8'},
 ]
-interface Props {state:State; start:(review:boolean)=>void; library:(name:string)=>void}
-export default function Home({state,start,library}:Props){
+interface Props {state:State; start:(review:boolean)=>void; library:(name:string)=>void; speaking:(test:SpeakingTest)=>void}
+export default function Home({state,start,library,speaking}:Props){
  const {cards,answers}=state
  const known=new Map(answers.map(a=>[a.cardId,a.known]))
  const count=cards.filter(c=>known.get(c.id)).length
@@ -41,6 +43,12 @@ export default function Home({state,start,library}:Props){
       <p>{g.desc}</p><div className="cat-track"><i style={{width:pct(done,list.length)+'%'}}/></div>
       <div className="cat-bottom"><span>암기 <b>{done}</b> / {list.length}장</span><strong>{pct(done,list.length)}%</strong></div>
     </button>})}</div>
+  </section>
+  <section className="speaking-entry"><header className="cat-heading"><h2><Icon name="mic" size={19}/>말하기 모의고사</h2><span>시험 2종</span></header>
+   <div className="speaking-links">
+    <button onClick={()=>speaking('toeic')}><strong>TOEIC Speaking</strong><small>11문항, 약 20분, 문항별 준비와 답변 시간</small></button>
+    <button onClick={()=>speaking('opic')}><strong>OPIc</strong><small>설문과 자가 평가 뒤 15문항, 난이도 재조정</small></button>
+   </div>
   </section>
  </div>
 }

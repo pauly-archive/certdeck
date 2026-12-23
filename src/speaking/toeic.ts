@@ -1,0 +1,199 @@
+// TOEIC Speaking mock test data. Timings and score scales follow the ETS
+// TOEIC Speaking and Writing Tests Examinee Handbook. Every passage, picture
+// and question below is original practice material, not an ETS item.
+
+export type ToeicKind = 'read' | 'picture' | 'respond' | 'info' | 'opinion'
+
+export interface ToeicPart {
+  kind: ToeicKind
+  name: string
+  label: string
+  first: number
+  last: number
+  prep: number
+  response: number[]
+  reading?: number
+  scale: number
+  criteria: string
+  directions: string
+  tip: string
+  rubric: string[]
+}
+
+export interface ToeicQuestion {
+  no: number
+  kind: ToeicKind
+  text: string
+  sample: string
+  picture?: { src: string; alt: string }
+}
+
+export interface ToeicSchedule {
+  title: string
+  notes: string[]
+  head: string[]
+  rows: string[][]
+}
+
+export interface ToeicSet {
+  id: string
+  title: string
+  interview: string
+  call: string
+  schedule: ToeicSchedule
+  questions: ToeicQuestion[]
+}
+
+export const TOEIC_PARTS: ToeicPart[] = [
+  {
+    kind: 'read', name: 'Read a text aloud', label: '지문 읽기', first: 1, last: 2, prep: 45, response: [45], scale: 3,
+    criteria: '발음, 억양과 강세',
+    directions: 'Read the text on the screen aloud. You have 45 seconds to prepare and then 45 seconds to read.',
+    tip: '쉼표와 마침표에서 끊어 읽습니다. 나열은 마지막 항목 앞에서 올리고 마지막 항목에서 내립니다. 고유명사와 숫자는 또박또박 읽습니다.',
+    rubric: ['무응답이거나 영어가 아닙니다', '알아듣기 어려운 곳이 많고 끊어 읽기와 억양이 어색합니다', '대체로 알아들을 수 있지만 실수가 눈에 띕니다', '실수가 적고 끊어 읽기와 억양이 자연스럽습니다'],
+  },
+  {
+    kind: 'picture', name: 'Describe a picture', label: '사진 묘사', first: 3, last: 4, prep: 45, response: [30], scale: 3,
+    criteria: '발음, 억양과 강세, 문법, 어휘, 문장 연결',
+    directions: 'Describe the picture on the screen in as much detail as you can. You have 45 seconds to prepare and then 30 seconds to speak.',
+    tip: '장소, 가장 눈에 띄는 사람과 행동, 주변 사물과 배경, 느낌이나 추측 순서로 말합니다. 사람의 행동은 현재진행형으로 말합니다.',
+    rubric: ['무응답이거나 영어가 아닙니다', '사진과 관련은 있지만 표현이 매우 제한됩니다', '사진과 관련은 있지만 의미가 흐려지는 곳이 있습니다', '사진의 주요 특징을 알아듣기 쉽게 이어서 묘사합니다'],
+  },
+  {
+    kind: 'respond', name: 'Respond to questions', label: '질문에 답하기', first: 5, last: 7, prep: 3, response: [15, 15, 30], scale: 3,
+    criteria: '위 항목과 내용의 적절성, 완성도',
+    directions: 'Answer three questions. After each question you have 3 seconds to prepare. You have 15 seconds for Questions 5 and 6 and 30 seconds for Question 7.',
+    tip: '질문의 표현을 받아 완전한 문장으로 바로 답하고 이유나 예시를 한 문장 덧붙입니다. 7번은 의견과 이유 두 가지로 30초를 채웁니다.',
+    rubric: ['무응답이거나 영어가 아닙니다', '질문에 제대로 답하지 못하고 질문을 되풀이합니다', '답은 했지만 완전하지 않거나 어색한 곳이 있습니다', '질문에 맞는 완전한 답을 알아듣기 쉽게 말합니다'],
+  },
+  {
+    kind: 'info', name: 'Respond to questions using information provided', label: '정보를 보고 답하기', first: 8, last: 10, prep: 3, response: [15, 15, 30], reading: 45, scale: 3,
+    criteria: '위 항목과 정보의 정확성',
+    directions: 'Answer three questions using the information on the screen. You have 45 seconds to read it first. After each question you have 3 seconds to prepare. You have 15 seconds for Questions 8 and 9. Question 10 is read twice, and you have 30 seconds to answer it.',
+    tip: '표에서 필요한 정보만 골라 완전한 문장으로 전달합니다. 잘못 알고 있는 내용을 물으면 먼저 바로잡고 맞는 정보를 알려 줍니다. 10번은 해당 항목을 시간 순서대로 모두 말합니다.',
+    rubric: ['무응답이거나 영어가 아닙니다', '필요한 정보를 전달하지 못합니다', '정보를 찾았지만 일부가 빠지거나 표의 표현을 그대로 읽습니다', '필요한 정보를 정확하고 자연스러운 문장으로 전달합니다'],
+  },
+  {
+    kind: 'opinion', name: 'Express an opinion', label: '의견 말하기', first: 11, last: 11, prep: 45, response: [60], scale: 5,
+    criteria: '위 항목과 의견의 근거, 전개',
+    directions: 'Give your opinion on the topic. Say as much as you can in the time allowed. You have 45 seconds to prepare and then 60 seconds to speak.',
+    tip: '의견을 먼저 말하고 이유 두 가지와 구체적인 예시를 든 뒤 의견을 다시 정리합니다. 60초를 끝까지 채웁니다.',
+    rubric: ['무응답이거나 영어가 아닙니다', '질문이나 지시문을 읽는 수준입니다', '의견은 있지만 근거가 없거나 알아듣기 어렵습니다', '근거가 하나 이상 있지만 설명이 짧거나 반복됩니다', '의견과 근거가 분명하지만 설명이 충분히 발전하지는 않았습니다', '의견과 근거가 분명하고 흐름이 자연스럽습니다'],
+  },
+]
+
+export const TOEIC_LEVELS: { level: number; range: string }[] = [
+  { level: 8, range: '190~200' }, { level: 7, range: '160~180' }, { level: 6, range: '130~150' }, { level: 5, range: '110~120' },
+  { level: 4, range: '80~100' }, { level: 3, range: '60~70' }, { level: 2, range: '40~50' }, { level: 1, range: '0~30' },
+]
+
+export const TOEIC_SETS: ToeicSet[] = [
+  {
+    id: 'a',
+    title: '모의고사 1회',
+    interview: 'Imagine that a community magazine is preparing an article about public libraries. You have agreed to answer some questions in a telephone interview.',
+    call: "Hi, this is Olivia Grant. I signed up for the marketing workshop, but I can't find the schedule. Could you answer a few questions for me?",
+    schedule: {
+      title: 'Brightway Marketing Workshop',
+      notes: ['Saturday, April 18', 'Harbor Hotel, Conference Room B', 'Registration fee: $45 (lunch included)'],
+      head: ['Time', 'Session', 'Leader'],
+      rows: [
+        ['9:00 A.M.', 'Registration and coffee', ''],
+        ['9:30 A.M.', 'Lecture: Social Media Trends', 'Dana Brooks'],
+        ['10:45 A.M.', 'Workshop: Writing Product Descriptions', 'Kevin Moore'],
+        ['12:00 P.M.', 'Lunch (Hotel Restaurant)', ''],
+        ['1:00 P.M.', 'Panel: Building a Small Business Brand', 'Kevin Moore, Lisa Wong'],
+        ['2:30 P.M.', 'Workshop: Email Marketing Basics', 'Dana Brooks'],
+        ['3:45 P.M.', 'Closing Remarks', 'Lisa Wong'],
+      ],
+    },
+    questions: [
+      { no: 1, kind: 'read', text: 'Attention, shoppers. Riverside Market will be closing in thirty minutes. Before you leave, please stop by our bakery, deli, and fresh produce sections, where many items are now half price. If you need help finding anything, our staff members in green aprons will be happy to assist you. We open again tomorrow morning at seven. Thank you for shopping with us, and have a pleasant evening.', sample: '' },
+      { no: 2, kind: 'read', text: 'Are you looking for a simple way to stay active this winter? The Northgate Community Center now offers evening classes in yoga, swimming, and indoor cycling. Our friendly instructors have years of experience and welcome students of all levels. Register before the end of the month, and your first class is completely free. To learn more, call us today or visit our website.', sample: '' },
+      { no: 3, kind: 'picture', text: '', picture: { src: 'speaking/market.svg', alt: '거리 과일 시장에서 앞치마를 두른 상인이 손님에게 종이봉투를 건네는 그림' }, sample: 'This picture was taken at an outdoor fruit market on a city street. In the middle, a vendor wearing a green apron is standing behind a fruit stall and handing a paper bag to a customer. The customer, who has long brown hair and is wearing a blue jacket, is reaching out to take the bag. On the table, there are boxes of apples, oranges, green fruit, and bananas with price signs. On the right, a man in a yellow shirt and a cap is walking by with a white bag, and on the left, a bicycle is parked. It looks like a busy and pleasant day at the market.' },
+      { no: 4, kind: 'picture', text: '', picture: { src: 'speaking/office.svg', alt: '회의실에서 한 사람이 화면의 막대그래프를 가리키고 두 사람이 앉아서 듣는 그림' }, sample: 'This picture shows a business meeting in an office. In the center, a woman in a purple top is standing and pointing at a bar chart on a screen. Two people are sitting at a long wooden table and listening to her. The man on the left is using a laptop, and the woman on the right has a document in front of her. There are cups on the table, a clock on the wall, and a large window with a view of tall buildings. It seems like they are discussing their sales results.' },
+      { no: 5, kind: 'respond', text: 'How often do you go to a library, and how do you usually get there?', sample: 'I go to a library about twice a month, usually on Saturday mornings. It is close to my home, so I usually walk there.' },
+      { no: 6, kind: 'respond', text: 'What do you usually do when you visit a library?', sample: 'I usually borrow two or three novels, and I sometimes read magazines in the lounge because it is quiet and comfortable.' },
+      { no: 7, kind: 'respond', text: 'Would you rather study at a library or at a cafe? Why?', sample: 'I would rather study at a library. First, it is much quieter than a cafe, so I can focus for a long time. Second, I can use books and computers for free. For example, when I prepared for an exam last year, I studied at the library every evening and finished my work faster.' },
+      { no: 8, kind: 'info', text: 'What date is the workshop, and where is it being held?', sample: 'The workshop is on Saturday, April eighteenth, and it is being held in Conference Room B at the Harbor Hotel.' },
+      { no: 9, kind: 'info', text: 'I heard I have to pay for lunch separately. Is that correct?', sample: "Actually, you don't need to pay for lunch separately. It is included in the forty-five dollar registration fee, and it will be served at the hotel restaurant at noon." },
+      { no: 10, kind: 'info', text: "I'm especially interested in Dana Brooks. Could you tell me about all the sessions she is leading?", sample: 'Sure. Dana Brooks is leading two sessions. First, at nine thirty in the morning, she will give a lecture on social media trends. Then, at two thirty in the afternoon, she will lead a workshop on email marketing basics.' },
+      { no: 11, kind: 'opinion', text: 'Do you agree or disagree with the following statement? Companies should allow employees to choose their own working hours. Give specific reasons and examples to support your opinion.', sample: 'I agree that companies should let employees choose their own working hours. First, people work best at different times of the day. Some people focus well early in the morning, while others are more productive in the afternoon. Second, flexible hours help employees balance work and family life. For example, my friend works at a company with flexible hours, so she can take her son to school in the morning and still finish her work on time. Because she is less stressed, she has become more productive. For these reasons, I believe flexible working hours are good for both employees and companies.' },
+    ],
+  },
+  {
+    id: 'b',
+    title: '모의고사 2회',
+    interview: 'Imagine that a travel magazine is doing research in your country. You have agreed to take part in a telephone interview about weekend trips.',
+    call: "Hi, it's Mark. I'm on my way to the airport, and I don't have my itinerary with me. Can you help me with a few details?",
+    schedule: {
+      title: 'Business Trip Itinerary: Mark Lee, Sales Director',
+      notes: ['Tokyo, June 8 to June 10', 'Hotel: Sakura Bay Hotel (2 nights)'],
+      head: ['Date', 'Time', 'Plan'],
+      rows: [
+        ['Mon, June 8', '10:20 A.M.', 'Depart Seoul (Incheon), Blue Sky Air Flight 302'],
+        ['Mon, June 8', '12:40 P.M.', 'Arrive in Tokyo (Haneda)'],
+        ['Mon, June 8', '3:00 P.M.', 'Product presentation at Nexa Electronics'],
+        ['Tue, June 9', '9:30 A.M.', 'Factory tour, Nexa Electronics'],
+        ['Tue, June 9', '12:30 P.M.', 'Lunch with marketing team (canceled)'],
+        ['Tue, June 9', '4:00 P.M.', 'Contract meeting, Kato Design'],
+        ['Wed, June 10', '11:00 A.M.', 'Depart Tokyo (Haneda), Blue Sky Air Flight 305'],
+      ],
+    },
+    questions: [
+      { no: 1, kind: 'read', text: 'Good morning, and welcome aboard the Harbor City sightseeing bus. Our tour today will last about two hours. Along the way, we will stop at the old lighthouse, the central fish market, and the art museum on Pine Street. Please keep your ticket with you, because you will need it to get back on the bus. If you have any questions, feel free to ask me at any time.', sample: '' },
+      { no: 2, kind: 'read', text: "Thank you all for coming to tonight's awards dinner. Our next speaker is Doctor Helen Park, a researcher, author, and teacher who has studied city gardens for fifteen years. Her new book explains how small green spaces can clean the air, reduce noise, and bring neighbors together. After her talk, she will be signing copies of her book in the lobby. Please join me in welcoming Doctor Park.", sample: '' },
+      { no: 3, kind: 'picture', text: '', picture: { src: 'speaking/cafe.svg', alt: '카페 계산대에서 바리스타가 컵을 들고 있고 손님이 카드를 내미는 그림. 창가 탁자에는 두 사람이 앉아 있다' }, sample: 'This picture was taken inside a coffee shop. On the left, a barista in a black apron is standing behind the counter and holding a cup. A customer with long hair in a red sweater is holding out a card, so she is probably paying for her order. There is an espresso machine and a display case with pastries on the counter, and a menu board is hanging on the wall. On the right, two people are sitting at a small round table by the window. One of them is working on a laptop, and the other is holding a cup. The cafe looks calm and comfortable.' },
+      { no: 4, kind: 'picture', text: '', picture: { src: 'speaking/park.svg', alt: '공원에서 벤치에 앉아 책을 읽는 사람, 연을 날리는 아이, 달리는 사람, 개와 산책하는 사람이 있는 그림' }, sample: 'This picture shows people enjoying a sunny day in a park. On the left, a woman with long hair is sitting on a bench and reading a book. Next to her, a little boy in a yellow shirt is flying a red kite. In the middle, a man in a red shirt is jogging along a path. On the right, an older man with gray hair is walking a brown dog on a leash. There are many green trees, a lamp post, and a trash can in the background. Everyone looks relaxed and active.' },
+      { no: 5, kind: 'respond', text: 'When was the last time you took a weekend trip, and where did you go?', sample: 'The last time I took a weekend trip was about a month ago. I went to Gangneung with my family and spent a lot of time at the beach.' },
+      { no: 6, kind: 'respond', text: 'Do you usually plan your trips in advance? Why or why not?', sample: 'Yes, I usually plan my trips at least two weeks in advance, because hotels and train tickets are cheaper when I book early.' },
+      { no: 7, kind: 'respond', text: 'What are some advantages of traveling by train instead of by car?', sample: 'There are several advantages of traveling by train. First, I do not have to drive, so I can rest, read, or enjoy the view. Second, trains are usually on time because there are no traffic jams. For example, when I go to Busan during the holidays, the train takes less than three hours, but driving can take more than six hours.' },
+      { no: 8, kind: 'info', text: 'What time does my flight leave on Monday, and which airline am I flying with?', sample: 'Your flight leaves Incheon at ten twenty in the morning on Monday. You are flying with Blue Sky Air, flight three oh two.' },
+      { no: 9, kind: 'info', text: "I think I'm having lunch with the marketing team on Tuesday. Is that right?", sample: 'Actually, that lunch has been canceled. After the factory tour at nine thirty, you are free until your contract meeting with Kato Design at four o\'clock.' },
+      { no: 10, kind: 'info', text: "Could you tell me about everything I'm doing with Nexa Electronics during the trip?", sample: 'Sure. You have two events with Nexa Electronics. On Monday at three in the afternoon, you will give a product presentation. Then on Tuesday at nine thirty in the morning, you will take a tour of their factory.' },
+      { no: 11, kind: 'opinion', text: 'Some people think that students should be required to do volunteer work, while others think it should be a personal choice. What is your opinion? Give specific reasons and examples to support your opinion.', sample: 'In my opinion, volunteer work should be a personal choice. First, students are already busy with classes, homework, and part-time jobs, so a required program can feel like another burden. Second, volunteering is more meaningful when people choose it freely. For example, in high school, my school required twenty hours of volunteer work, and many of my classmates just tried to finish the hours quickly. In contrast, when I volunteered at an animal shelter on my own in college, I enjoyed it and kept going for a year. That is why I think schools should encourage volunteering but not require it.' },
+    ],
+  },
+]
+
+export type ToeicStep =
+  | { type: 'narrate'; q: number; say: string; times: number; directions?: boolean; caption?: boolean }
+  | { type: 'timer'; q: number; phase: 'prep' | 'reading' | 'response'; seconds: number }
+  | { type: 'beep'; q: number }
+
+export function partOf(no: number): ToeicPart {
+  return TOEIC_PARTS.find(p => no >= p.first && no <= p.last)
+}
+
+export function toeicSteps(set: ToeicSet): ToeicStep[] {
+  const steps: ToeicStep[] = []
+  const q = (no: number) => set.questions.find(x => x.no === no)
+  const answer = (no: number, prep: number, seconds: number) => {
+    steps.push({ type: 'timer', q: no, phase: 'prep', seconds: prep })
+    steps.push({ type: 'beep', q: no })
+    steps.push({ type: 'timer', q: no, phase: 'response', seconds })
+  }
+  for (const part of TOEIC_PARTS) {
+    steps.push({ type: 'narrate', q: part.first, say: part.directions, times: 1, directions: true })
+    if (part.reading) {
+      steps.push({ type: 'timer', q: part.first, phase: 'reading', seconds: part.reading })
+      steps.push({ type: 'narrate', q: part.first, say: set.call, times: 1, caption: true })
+    }
+    for (let no = part.first; no <= part.last; no++) {
+      const i = no - part.first, seconds = part.response[Math.min(i, part.response.length - 1)]
+      if (part.kind === 'respond') {
+        steps.push({ type: 'narrate', q: no, say: (no === part.first ? set.interview + ' ' : '') + q(no).text, times: 1 })
+      } else if (part.kind === 'info') {
+        steps.push({ type: 'narrate', q: no, say: q(no).text, times: no === part.last ? 2 : 1, caption: true })
+      } else if (part.kind === 'opinion') {
+        steps.push({ type: 'narrate', q: no, say: q(no).text, times: 1 })
+      }
+      answer(no, part.prep, seconds)
+    }
+  }
+  return steps
+}
+
+export function maxRaw(): number {
+  return TOEIC_PARTS.reduce((sum, p) => sum + (p.last - p.first + 1) * p.scale, 0)
+}
