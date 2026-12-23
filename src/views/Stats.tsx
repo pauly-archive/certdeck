@@ -1,22 +1,21 @@
 import { useState, useMemo } from 'react'
 import type { Card, Answer, Settings } from '../model'
+import type { DeckInfo } from '../decks'
 import './views.css'
 import WeekChart from './WeekChart'
 interface StatsProps {
+  deck: DeckInfo
+  /** 카드 묶음이 둘 이상이면 초기화는 지금 고른 묶음의 기록만 지운다 */
+  shared: boolean
   cards: Card[]
   answers: Answer[]
   settings: Settings
   onSettings: (s: Settings) => Promise<void>
   onReset: () => Promise<void>
 }
-const CATEGORIES = ['라이브러리 기초', '데이터 전처리', '데이터 시각화', '머신러닝']
-const CAT_COLORS: Record<string, string> = {
-  '라이브러리 기초': 'var(--cat-lib)',
-  '데이터 전처리': 'var(--cat-prep)',
-  '데이터 시각화': 'var(--cat-viz)',
-  '머신러닝': 'var(--cat-ml)',
-}
-export default function Stats({ cards, answers, settings, onSettings, onReset }: StatsProps) {
+export default function Stats({ deck, shared, cards, answers, settings, onSettings, onReset }: StatsProps) {
+  const CATEGORIES = deck.categories.map(c => c.name)
+  const CAT_COLORS: Record<string, string> = Object.fromEntries(deck.categories.map(c => [c.name, `var(--${c.cls})`]))
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [resetError, setResetError] = useState<string | null>(null)
@@ -35,7 +34,7 @@ export default function Stats({ cards, answers, settings, onSettings, onReset }:
       const pct = attempted > 0 ? Math.round((known / attempted) * 100) : 0
       return { cat, pct, known, total, attempted }
     })
-  }, [cards, answers])
+  }, [cards, answers, deck])
   /* ── 가장 많이 틀린 카드 5개 ── */
   const topMissed = useMemo(() => {
     const missedCounts: Record<number, { card: Card; count: number }> = {}
@@ -169,11 +168,13 @@ export default function Stats({ cards, answers, settings, onSettings, onReset }:
             style={{ width: '100%' }}
             onClick={() => setConfirmReset(true)}
           >
-            학습 기록 초기화
+            {shared ? `${deck.title} 기록 초기화` : '학습 기록 초기화'}
           </button>
         ) : (
           <div className="reset-confirm">
-            <p>모든 학습 기록이 삭제돼요. 이 작업은 되돌릴 수 없어요.</p>
+            <p>{shared
+              ? `${deck.title} 카드의 학습 기록이 삭제돼요. 다른 카드 묶음의 기록은 그대로 남아요. 이 작업은 되돌릴 수 없어요.`
+              : '모든 학습 기록이 삭제돼요. 이 작업은 되돌릴 수 없어요.'}</p>
             {resetError && <p className="stats-error">{resetError}</p>}
             <div className="reset-confirm-actions">
               <button

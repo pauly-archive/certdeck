@@ -24,6 +24,7 @@ CertDeck 의 기능과 구조와 서버와 운영 방법을 문서별로 나누�
 | --- | --- |
 | [cards.md](cards.md) | 카드 데이터 형식과 새 자격증 카드 추가 방법 |
 | [study.md](study.md) | AICE 카드 40장 전체 보기 |
+| [history.md](history.md) | 한국사 카드 40장 전체 보기 |
 | [speaking.md](speaking.md) | 말하기 모의고사 형식과 출처와 문항 추가 규칙 |
 
 ## 두 가지 실행 방식

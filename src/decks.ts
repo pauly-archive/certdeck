@@ -1,0 +1,115 @@
+import type { Answer, Card, DeckId } from './model.ts'
+
+/**
+ * 카드 묶음(자격증) 정의
+ * 서버 버전은 AICE 카드만 내려주고 묶음 표시가 없으므로, 표시가 없는 카드는 AICE 로 본다.
+ * 한국사 카드는 GitHub Pages 버전에서만 쓴다. 번호는 1001부터 써서 AICE 카드 번호와 겹치지 않게 한다.
+ */
+export interface CategoryInfo {
+  name: string
+  label: string
+  icon: string
+  desc: string
+  color: string
+  chip: string
+  /** views.css 의 카테고리 색 클래스 */
+  cls: string
+}
+
+export interface DeckInfo {
+  id: DeckId
+  /** 카드 묶음 고르기 버튼에 쓰는 짧은 이름 */
+  title: string
+  /** 홈 화면 소개 문구 */
+  intro: string
+  /** 카드 목록 화면 소개 문구 */
+  libraryDesc: string
+  /** 답이 코드이면 고정폭 글꼴로 보여 준다 */
+  code: boolean
+  categories: CategoryInfo[]
+}
+
+const PALETTE = [
+  { color: '#587fb5', chip: '#eaf1fb', cls: 'cat-lib' },
+  { color: '#559a7b', chip: '#e6f3eb', cls: 'cat-prep' },
+  { color: '#b18b49', chip: '#faf1d9', cls: 'cat-viz' },
+  { color: '#9476b4', chip: '#f0eaf8', cls: 'cat-ml' },
+]
+
+export const DECKS: DeckInfo[] = [
+  {
+    id: 'aice',
+    title: 'AICE 파이썬',
+    intro: 'AICE 파이썬 예제 카드를 외우고 TOEIC Speaking과 OPIc 말하기 모의고사를 연습합니다.',
+    libraryDesc: '문제와 코드를 함께 보는 빠른 복습 노트',
+    code: true,
+    categories: [
+      { name: '라이브러리 기초', label: 'LIBRARY', icon: 'code', desc: '라이브러리 import와 기본 문법', ...PALETTE[0] },
+      { name: '데이터 전처리', label: 'PREPROCESSING', icon: 'sliders', desc: '결측치 처리부터 데이터 변환까지', ...PALETTE[1] },
+      { name: '데이터 시각화', label: 'VISUALIZATION', icon: 'chart', desc: '그래프로 이해하는 데이터', ...PALETTE[2] },
+      { name: '머신러닝', label: 'MACHINE LEARNING', icon: 'brain', desc: '모델 학습과 성능 평가', ...PALETTE[3] },
+    ],
+  },
+  {
+    id: 'history',
+    title: '한국사',
+    intro: '한국사능력검정시험 대비 카드로 시대별 주요 사건과 인물과 제도를 외워요. 말하기 탭에서는 TOEIC Speaking과 OPIc 모의고사를 연습해요.',
+    libraryDesc: '문제와 답을 함께 보는 빠른 복습 노트',
+    code: false,
+    categories: [
+      { name: '선사와 고대', label: 'ANCIENT', icon: 'stack', desc: '선사 시대와 고조선부터 삼국과 남북국까지', ...PALETTE[0] },
+      { name: '고려', label: 'GORYEO', icon: 'book', desc: '건국과 제도 정비부터 대외 항쟁과 공민왕 개혁까지', ...PALETTE[1] },
+      { name: '조선', label: 'JOSEON', icon: 'grid', desc: '건국부터 임진왜란과 병자호란, 실학, 흥선 대원군까지', ...PALETTE[2] },
+      { name: '근현대', label: 'MODERN', icon: 'bolt', desc: '개항부터 국권 피탈과 독립운동, 4.19 혁명까지', ...PALETTE[3] },
+    ],
+  },
+]
+
+export const isDeckId = (value: unknown): value is DeckId => DECKS.some(d => d.id === value)
+
+/** 묶음 표시가 없는 카드(서버 버전과 예전 기록)는 AICE 카드로 본다 */
+export const deckOf = (card: Pick<Card, 'deck'>): DeckId => card.deck ?? 'aice'
+
+export const deckInfo = (id: DeckId): DeckInfo => DECKS.find(d => d.id === id) ?? DECKS[0]
+
+/** 카드가 한 장 이상 있는 묶음만 정해 둔 순서대로 돌려준다 */
+export const decksIn = (cards: Card[]): DeckInfo[] => DECKS.filter(d => cards.some(c => deckOf(c) === d.id))
+
+export const cardsOf = (cards: Card[], id: DeckId): Card[] => cards.filter(c => deckOf(c) === id)
+
+export const tagDeck = (cards: Omit<Card, 'deck'>[], id: DeckId): Card[] => cards.map(c => ({ ...c, deck: id }))
+
+/** 주어진 카드에 대한 응답만 저장 순서대로 남긴다 */
+export function answersOf(answers: Answer[], cards: Card[]): Answer[] {
+  const ids = new Set(cards.map(c => c.id))
+  return answers.filter(a => ids.has(a.cardId))
+}
+
+/** 고른 묶음의 응답만 지운다. 다른 묶음과 어느 카드에도 속하지 않는 응답은 그대로 둔다 */
+export function withoutDeck(answers: Answer[], cards: Card[], id: DeckId): Answer[] {
+  const ids = new Set(cardsOf(cards, id).map(c => c.id))
+  return answers.filter(a => !ids.has(a.cardId))
+}
+
+const CATEGORY_CLASS = new Map(DECKS.flatMap(d => d.categories.map(c => [c.name, c.cls] as const)))
+export const categoryClass = (name: string): string => CATEGORY_CLASS.get(name) ?? 'cat-lib'
+
+/** 마지막으로 고른 묶음은 이 기기에만 기억한다. 서버로 보내는 학습 기록에는 넣지 않는다 */
+export const DECK_KEY = 'certdeck:deck'
+
+export function savedDeck(): DeckId {
+  try {
+    const value = typeof localStorage === 'undefined' ? null : localStorage.getItem(DECK_KEY)
+    return isDeckId(value) ? value : 'aice'
+  } catch {
+    return 'aice'
+  }
+}
+
+export function saveDeck(id: DeckId) {
+  try {
+    localStorage.setItem(DECK_KEY, id)
+  } catch {
+    // 저장하지 못해도 지금 화면에서는 고른 묶음을 그대로 쓴다
+  }
+}

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './lib/api'
-import type { State, Card, Settings } from './model'
+import type { State, Card, Settings, DeckId } from './model'
 import { OWNER_KEY, REPLACE, owner, progressKey } from './lib/scope'
 import { startAutoSync } from './lib/sync'
+import { DECKS, answersOf, cardsOf, decksIn, saveDeck, savedDeck } from './decks'
 import Cloud from './components/Cloud'
+import DeckSwitch from './components/DeckSwitch'
 import { Icon } from './components/Icon'
 import Home from './components/Home'
 import Study from './views/Study'
@@ -22,6 +24,7 @@ export default function App(){
  const [state,setState]=useState<State|null>(null),[tab,setTab]=useState(0),[message,notify]=useState('')
  const [fail,setFail]=useState(false),[deck,setDeck]=useState<Card[]>([]),[round,setRound]=useState(0)
  const [category,setCategory]=useState('전체'),[speakTest,setSpeakTest]=useState<SpeakingTest|null>(null)
+ const [deckId,setDeckId]=useState<DeckId>(savedDeck)
  const stateRequest = useRef(0)
  const activeScope = useRef(owner())
  async function refreshState() {
@@ -56,10 +59,16 @@ export default function App(){
    const arr=list.slice();if(state?.settings.shuffle)for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
    setDeck(arr);setRound(k=>k+1);setTab(1)
  }
+ // 서버 버전은 AICE 카드만 있으므로 묶음 고르기를 보이지 않고, 기록 초기화도 예전처럼 전부 지운다
+ const decks=state?decksIn(state.cards):[]
+ const current=decks.find(d=>d.id===deckId)??decks[0]??DECKS[0]
+ const deckCards=state?cardsOf(state.cards,current.id):[]
+ const deckAnswers=state?answersOf(state.answers,deckCards):[]
+ function chooseDeck(id:DeckId){if(id===current.id)return;setDeckId(id);saveDeck(id);setDeck([]);setRound(k=>k+1);setCategory('전체')}
  async function onAnswer(id:number,known:boolean){await request('answers','POST',{cardId:id,known});await refreshState()}
  async function settings(s:Settings){await request('settings','PUT',s);await refreshState()}
- async function reset(){await request('answers','DELETE');await refreshState();setDeck([]);setRound(k=>k+1)}
- function start(review:boolean){const status=new Map(state.answers.map(a=>[a.cardId,a.known]));begin(review?state.cards.filter(c=>status.get(c.id)===false):state.cards)}
+ async function reset(){await request(decks.length>1?'answers?deck='+current.id:'answers','DELETE');await refreshState();setDeck([]);setRound(k=>k+1)}
+ function start(review:boolean){const status=new Map(deckAnswers.map(a=>[a.cardId,a.known]));begin(review?deckCards.filter(c=>status.get(c.id)===false):deckCards)}
  function speaking(test:SpeakingTest|null){setSpeakTest(test);setTab(4)}
  function select(i:number){if(i===4){speaking(null);return}if(!state)return;if(i===1&&!deck.length)start(false);else {if(i===2)setCategory('전체');setTab(i)}}
  return <><header className="app-header"><div className="header-inner">
@@ -70,10 +79,11 @@ export default function App(){
    <Icon name={state?.settings.dark?'sun':'moon'} size={16}/><span>{state?.settings.dark?'라이트 모드':'다크 모드'}</span></button>
  </div></header>
  <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud/>}{tab===4&&<Speaking initial={speakTest}/>}{!state?tab!==4&&<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
-  {tab===0&&<Home state={state} start={start} library={name=>{setCategory(name);setTab(2)}} speaking={speaking}/>}
+  {decks.length>1&&(tab===0||tab===2||tab===3)&&<DeckSwitch decks={decks} current={current.id} onChange={chooseDeck}/>}
+  {tab===0&&<Home deck={current} cards={deckCards} answers={deckAnswers} shuffle={state.settings.shuffle} start={start} library={name=>{setCategory(name);setTab(2)}} speaking={speaking}/>}
   {deck.length>0&&<div hidden={tab!==1}><Study key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)} active={tab===1}/></div>}
-  {tab===2&&<Library cards={state.cards} answers={state.answers} initialCategory={category}/>}
-  {tab===3&&<Stats {...state} onSettings={settings} onReset={reset}/>}
+  {tab===2&&<Library key={current.id} deck={current} cards={deckCards} answers={deckAnswers} initialCategory={category}/>}
+  {tab===3&&<Stats key={current.id} deck={current} shared={decks.length>1} cards={deckCards} answers={deckAnswers} settings={state.settings} onSettings={settings} onReset={reset}/>}
  </>}</main>
  <nav className="bottom-nav" aria-label="주 메뉴"><div>{tabs.map(([icon,label],i)=><button key={label} aria-current={tab===i?'page':undefined} onClick={()=>select(i)}><Icon name={icon} size={21}/><span>{label}</span></button>)}</div></nav>
  {message&&<div className="toast" role="status">{message}<button aria-label="닫기" onClick={()=>notify('')}>×</button></div>}

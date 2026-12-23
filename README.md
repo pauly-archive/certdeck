@@ -1,6 +1,6 @@
 # certdeck
 
-[웹에서 바로 학습하기](https://pauly-archive.github.io/certdeck/) | [카드 40장 바로 보기](docs/study.md) | [말하기 모의고사 안내](docs/speaking.md) | [GitHub Codespaces에서 앱 열기](https://codespaces.new/pauly-archive/certdeck?ref=main)
+[웹에서 바로 학습하기](https://pauly-archive.github.io/certdeck/) | [AICE 카드 보기](docs/study.md) | [한국사 카드 보기](docs/history.md) | [말하기 모의고사 안내](docs/speaking.md) | [GitHub Codespaces에서 앱 열기](https://codespaces.new/pauly-archive/certdeck?ref=main)
 
 Codespaces에서 생성 버튼을 누르면 앱을 빌드합니다. 자동으로 열리지 않으면 포트 탭에서 4173을 엽니다. 기존 Codespace는 다시 시작하면 최신 체크아웃을 빌드합니다. 사용 후에는 Codespace를 중지하세요.
 
@@ -8,7 +8,7 @@ Codespaces에서 생성 버튼을 누르면 앱을 빌드합니다. 자동으로
 
 자격증 시험 준비를 위한 개인 암기 카드 앱입니다. 카드 앞면의 문제를 보고 답을 떠올린 뒤 뒤집어 확인하고, 외웠는지 여부를 기록합니다. 기록이 쌓이면 카테고리별 진행률과 자주 틀린 카드를 보고 약한 부분만 다시 복습할 수 있습니다.
 
-현재는 AICE 시험 대비용 파이썬 예제 카드 40장이 들어 있으며, 앞으로 다른 자격증 카드 묶음도 추가할 수 있는 구조로 확장할 예정입니다.
+현재는 AICE 시험 대비용 파이썬 예제 카드 40장과 한국사능력검정시험 대비용 한국사 카드 40장이 들어 있습니다. 한국사 카드는 웹 버전에만 있고, 홈과 카드 목록과 통계 위의 카드 묶음 버튼으로 바꿔 가며 공부합니다. 서버 버전(Docker)은 지금처럼 AICE 카드만 다룹니다. 다른 자격증 카드 묶음을 더하는 방법은 [docs/cards.md](docs/cards.md) 에 있습니다.
 
 말하기 탭에는 TOEIC Speaking과 OPIc 모의고사가 있습니다. 실제 시험 순서와 시간으로 진행하고 답변을 녹음해 다시 듣습니다. 문항은 모두 새로 만든 연습용이며 녹음은 서버로 보내지 않습니다.
 
@@ -19,7 +19,8 @@ Codespaces에서 생성 버튼을 누르면 앱을 빌드합니다. 자동으로
 - **복습 모드**: 마지막 응답이 "아직이에요"인 카드만 모아서 다시 학습
 - **카드 목록**: 카테고리 필터와 못 외운 카드만 보기 기능
 - **학습 통계**: 최근 7일 학습 빈도, 카테고리별 정답률, 가장 많이 틀린 카드
-- **설정**: 카드 순서 섞기, 다크 모드, 학습 기록 초기화
+- **카드 묶음 고르기**: 웹 버전에서 AICE 파이썬과 한국사 카드를 바꿔 가며 학습. 진행률과 통계는 고른 묶음 기준
+- **설정**: 카드 순서 섞기, 다크 모드, 학습 기록 초기화(웹 버전은 고른 카드 묶음의 기록만)
 - **말하기 모의고사**: TOEIC Speaking 3회분과 설문 기반 OPIc 15문항을 실제 시간 규칙으로 연습하고 자가 채점 결과를 브라우저에 기록
 
 ## 기술 스택
@@ -60,6 +61,8 @@ certdeck/
 │   ├── components/      홈 화면, 아이콘 등 공용 컴포넌트
 │   ├── views/           학습, 카드 목록, 통계, 말하기 모의고사 화면
 │   ├── speaking/        말하기 모의고사 문항과 음성, 녹음 도구
+│   ├── decks/           한국사 카드 데이터 (웹 버전 전용)
+│   ├── decks.ts         카드 묶음 정의와 묶음별 기록 계산
 │   ├── lib/api.ts       API 호출 함수
 │   └── model.ts         카드, 응답, 설정 타입 정의
 ├── spring/              Spring Boot 학습 서버
@@ -68,7 +71,7 @@ certdeck/
 │   ├── tools/           SQLite 이관 도구, 지속성 확인 스크립트
 │   └── Dockerfile       React 빌드와 JAR 빌드를 한 이미지로 묶는 설정
 ├── backend/main.py      미리보기용 FastAPI 서버 (배포 이미지에는 포함되지 않음)
-├── cards.json           카드 데이터
+├── cards.json           AICE 카드 데이터 (서버 버전과 웹 버전 공용)
 ├── public/speaking/     사진 묘사 문항용 SVG 그림
 ├── compose.yaml         MySQL과 API 서버 실행 설정
 └── docs/                상세 문서

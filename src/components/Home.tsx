@@ -1,25 +1,20 @@
 import { Icon } from './Icon'
 import { DeskArt } from './DeskArt'
-import type { State } from '../model'
+import type { Answer, Card } from '../model'
+import type { DeckInfo } from '../decks'
 import type { CSSProperties } from 'react'
 import type { SpeakingTest } from '../views/Speaking'
 import '../views/speaking.css'
-const groups = [
- {name:'라이브러리 기초', label:'LIBRARY', icon:'code', desc:'라이브러리 import와 기본 문법', color:'#587fb5', chip:'#eaf1fb'},
- {name:'데이터 전처리', label:'PREPROCESSING', icon:'sliders', desc:'결측치 처리부터 데이터 변환까지', color:'#559a7b', chip:'#e6f3eb'},
- {name:'데이터 시각화', label:'VISUALIZATION', icon:'chart', desc:'그래프로 이해하는 데이터', color:'#b18b49', chip:'#faf1d9'},
- {name:'머신러닝', label:'MACHINE LEARNING', icon:'brain', desc:'모델 학습과 성능 평가', color:'#9476b4', chip:'#f0eaf8'},
-]
-interface Props {state:State; start:(review:boolean)=>void; library:(name:string)=>void; speaking:(test:SpeakingTest)=>void}
-export default function Home({state,start,library,speaking}:Props){
- const {cards,answers}=state
+interface Props {deck:DeckInfo; cards:Card[]; answers:Answer[]; shuffle:boolean; start:(review:boolean)=>void; library:(name:string)=>void; speaking:(test:SpeakingTest)=>void}
+export default function Home({deck,cards,answers,shuffle,start,library,speaking}:Props){
+ const groups=deck.categories
  const known=new Map(answers.map(a=>[a.cardId,a.known]))
  const count=cards.filter(c=>known.get(c.id)).length
  const missed=cards.filter(c=>known.get(c.id)===false).length
  const pct=(a:number,b:number)=>b?Math.round(a/b*100):0
  return <div className="home-view">
   <div className="intro"><p className="kicker"><i/> STUDY DASHBOARD</p><h1>나의 학습 대시보드</h1>
-  <p className="intro-desc">AICE 파이썬 예제 카드를 외우고 TOEIC Speaking과 OPIc 말하기 모의고사를 연습합니다.</p></div>
+  <p className="intro-desc">{deck.intro}</p></div>
   <section className="overview" aria-label="전체 학습 현황">
    <div className="overview-content"><span className="hero-label"><span className="led"/>LEARNING PROGRESS</span>
     <h2>전체 암기 진행률</h2><div className="hero-stat"><b>{pct(count,cards.length)}</b><span>%</span><small>완료</small></div>
@@ -29,11 +24,11 @@ export default function Home({state,start,library,speaking}:Props){
   </section>
   <section className="start-actions" aria-label="학습 시작">
   <button className="start-btn all" onClick={()=>start(false)}><span className="action-icon"><Icon name="shuffle" size={24}/></span>
-   <span><strong>{state.settings.shuffle?'전체 섞어서 시작':'전체 순서대로 시작'}</strong><small>전체 {cards.length}장의 카드로 학습해요</small></span><Icon name="arrow"/></button>
+   <span><strong>{shuffle?'전체 섞어서 시작':'전체 순서대로 시작'}</strong><small>전체 {cards.length}장의 카드로 학습해요</small></span><Icon name="arrow"/></button>
   <button className="start-btn review" onClick={()=>start(true)}><span className="action-icon"><Icon name="rotate" size={24}/></span>
    <span><strong>못 외운 카드만 복습</strong><small>다시 볼 카드 {missed}장</small></span><Icon name="arrow"/></button>
   </section>
-  <section className="categories"><header className="cat-heading"><h2><Icon name="grid" size={19}/>카테고리별 진행률</h2><span>4개 카테고리</span></header>
+  <section className="categories"><header className="cat-heading"><h2><Icon name="grid" size={19}/>카테고리별 진행률</h2><span>{groups.length}개 카테고리</span></header>
    <div className="cat-grid">{groups.map(g=>{
     const list=cards.filter(c=>c.category===g.name), done=list.filter(c=>known.get(c.id)).length
     return <button key={g.name} className="cat-card" style={{'--cat':g.color,'--chip':g.chip} as CSSProperties}

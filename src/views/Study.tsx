@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import type { Card } from '../model'
 import { studyKeyAction } from '../lib/keys'
+import { categoryClass as catClass, deckInfo, deckOf } from '../decks'
 import './views.css'
 interface StudyProps {
   deck: Card[]
@@ -9,13 +10,6 @@ interface StudyProps {
   onHome: () => void
   /** 학습 탭이 보일 때만 키보드 단축키를 받는다 */
   active?: boolean
-}
-function catClass(cat: string): string {
-  if (cat === '라이브러리 기초') return 'cat-lib'
-  if (cat === '데이터 전처리') return 'cat-prep'
-  if (cat === '데이터 시각화') return 'cat-viz'
-  if (cat === '머신러닝') return 'cat-ml'
-  return 'cat-lib'
 }
 type SessionAnswer = { card: Card; known: boolean }
 export default function Study({ deck, onAnswer, onRetry, onHome, active = true }: StudyProps) {
@@ -166,7 +160,9 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
             <p className="card-text" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginBottom: 4 }}>
               {card.front}
             </p>
-            <pre className="card-code">{card.back}</pre>
+            {deckInfo(deckOf(card)).code
+              ? <pre className="card-code">{card.back}</pre>
+              : <p className="card-answer">{card.back}</p>}
           </div>
         </div>
       </div>

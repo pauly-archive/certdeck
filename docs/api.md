@@ -105,3 +105,5 @@ Spring 기본 오류 형식을 사용하며, 보안을 위해 오류 메시지 �
 ## GitHub Pages 계정 동기화
 
 Pages 버전은 공통 서버 https://pauly-api.pauly1234.workers.dev 의 Google ID 토큰 검증 및 프로젝트 기록 API를 사용합니다. /api/v1/projects/certdeck/records/data 에 학습 응답과 설정만 저장합니다. 최초 저장과 수정에는 If-None-Match 또는 If-Match 조건을 보냅니다. 기존 Spring API 계약은 그대로 유지합니다.
+
+웹 버전은 이 문서의 요청을 브라우저 저장소에서 처리합니다(`src/lib/browser.ts`). 이때 `GET state` 의 카드에는 묶음 값 `deck`(`aice` 또는 `history`)이 붙고, `DELETE answers?deck=history` 처럼 묶음을 주면 그 묶음의 응답만 지웁니다. Spring 과 FastAPI 의 `DELETE /api/answers` 는 그대로 전체 삭제입니다.
