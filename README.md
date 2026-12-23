@@ -76,8 +76,12 @@ certdeck/
 
 ## 문서
 
+문서 전체 목록은 [docs/README.md](docs/README.md) 에 있습니다.
+
 | 문서 | 내용 |
 |---|---|
+| [docs/features.md](docs/features.md) | 기능 설명서. 탭마다 하는 일과 키보드 단축키 |
+| [docs/sync.md](docs/sync.md) | 웹 버전의 구글 로그인과 공통 서버 pauly-api 동기화 |
 | [docs/architecture.md](docs/architecture.md) | 전체 구조, 화면 구성, 학습 상태 계산 방식 |
 | [docs/api.md](docs/api.md) | REST API 명세 |
 | [docs/database.md](docs/database.md) | 테이블 구조와 데이터 규칙 |
