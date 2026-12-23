@@ -1,6 +1,6 @@
 # certdeck
 
-[웹에서 바로 학습하기](https://pauly-archive.github.io/certdeck/) | [카드 40장 바로 보기](docs/study.md) | [GitHub Codespaces에서 앱 열기](https://codespaces.new/pauly-archive/certdeck?ref=main)
+[웹에서 바로 학습하기](https://pauly-archive.github.io/certdeck/) | [카드 40장 바로 보기](docs/study.md) | [말하기 모의고사 안내](docs/speaking.md) | [GitHub Codespaces에서 앱 열기](https://codespaces.new/pauly-archive/certdeck?ref=main)
 
 Codespaces에서 생성 버튼을 누르면 앱을 빌드합니다. 자동으로 열리지 않으면 포트 탭에서 4173을 엽니다. 기존 Codespace는 다시 시작하면 최신 체크아웃을 빌드합니다. 사용 후에는 Codespace를 중지하세요.
 
@@ -10,6 +10,8 @@ Codespaces에서 생성 버튼을 누르면 앱을 빌드합니다. 자동으로
 
 현재는 AICE 시험 대비용 파이썬 예제 카드 40장이 들어 있으며, 앞으로 다른 자격증 카드 묶음도 추가할 수 있는 구조로 확장할 예정입니다.
 
+말하기 탭에는 TOEIC Speaking과 OPIc 모의고사가 있습니다. 실제 시험 순서와 시간으로 진행하고 답변을 녹음해 다시 듣습니다. 문항은 모두 새로 만든 연습용이며 녹음은 서버로 보내지 않습니다.
+
 ## 주요 기능
 
 - **학습 대시보드**: 전체 암기 진행률과 카테고리별 진행률을 한눈에 확인
@@ -18,6 +20,7 @@ Codespaces에서 생성 버튼을 누르면 앱을 빌드합니다. 자동으로
 - **카드 목록**: 카테고리 필터와 못 외운 카드만 보기 기능
 - **학습 통계**: 최근 7일 학습 빈도, 카테고리별 정답률, 가장 많이 틀린 카드
 - **설정**: 카드 순서 섞기, 다크 모드, 학습 기록 초기화
+- **말하기 모의고사**: TOEIC Speaking 2회분과 설문 기반 OPIc 15문항을 실제 시간 규칙으로 연습
 
 ## 기술 스택
 
@@ -55,7 +58,8 @@ npm run dev
 certdeck/
 ├── src/                 React 화면
 │   ├── components/      홈 화면, 아이콘 등 공용 컴포넌트
-│   ├── views/           학습, 카드 목록, 통계 화면
+│   ├── views/           학습, 카드 목록, 통계, 말하기 모의고사 화면
+│   ├── speaking/        말하기 모의고사 문항과 음성, 녹음 도구
 │   ├── lib/api.ts       API 호출 함수
 │   └── model.ts         카드, 응답, 설정 타입 정의
 ├── spring/              Spring Boot 학습 서버
@@ -65,6 +69,7 @@ certdeck/
 │   └── Dockerfile       React 빌드와 JAR 빌드를 한 이미지로 묶는 설정
 ├── backend/main.py      미리보기용 FastAPI 서버 (배포 이미지에는 포함되지 않음)
 ├── cards.json           카드 데이터
+├── public/speaking/     사진 묘사 문항용 SVG 그림
 ├── compose.yaml         MySQL과 API 서버 실행 설정
 └── docs/                상세 문서
 ```
@@ -78,6 +83,7 @@ certdeck/
 | [docs/database.md](docs/database.md) | 테이블 구조와 데이터 규칙 |
 | [docs/cards.md](docs/cards.md) | 카드 데이터 형식과 새 자격증 카드 추가 방법 |
 | [docs/deployment.md](docs/deployment.md) | 설치, 실행, 외부 MySQL 사용, SQLite 이관 절차 |
+| [docs/speaking.md](docs/speaking.md) | 말하기 모의고사 형식과 출처와 문항 추가 규칙 |
 
 ## 주의 사항
 
