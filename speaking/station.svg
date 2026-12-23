@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="t">
+<title id="t">People on a train station platform</title>
+<rect x="0" y="0" width="800" height="500" fill="#e4e7ea"/>
+<rect x="0" y="0" width="800" height="28" fill="#4a5560"/>
+<rect x="90" y="28" width="60" height="6" fill="#fff4c2"/>
+<rect x="290" y="28" width="60" height="6" fill="#fff4c2"/>
+<rect x="490" y="28" width="60" height="6" fill="#fff4c2"/>
+<rect x="690" y="28" width="60" height="6" fill="#fff4c2"/>
+<rect x="0" y="360" width="800" height="140" fill="#bdbdb5"/>
+<rect x="0" y="358" width="800" height="10" fill="#e0b43a"/>
+<rect x="-10" y="120" width="500" height="232" rx="18" fill="#d9dde1"/>
+<rect x="-10" y="300" width="500" height="22" fill="#3f73b8"/>
+<rect x="-10" y="330" width="500" height="22" fill="#9aa3ab"/>
+<rect x="20" y="150" width="120" height="70" rx="6" fill="#2f3a45"/>
+<rect x="26" y="156" width="108" height="58" rx="4" fill="#9fc3dc"/>
+<rect x="260" y="150" width="120" height="70" rx="6" fill="#2f3a45"/>
+<rect x="266" y="156" width="108" height="58" rx="4" fill="#9fc3dc"/>
+<rect x="170" y="150" width="70" height="172" rx="4" fill="#2a2f35"/>
+<rect x="150" y="150" width="20" height="172" fill="#c3c9cf"/>
+<rect x="240" y="150" width="20" height="172" fill="#c3c9cf"/>
+<rect x="400" y="150" width="60" height="172" rx="4" fill="#2a2f35"/>
+<rect x="386" y="150" width="14" height="172" fill="#c3c9cf"/>
+<rect x="460" y="150" width="14" height="172" fill="#c3c9cf"/>
+<text x="250" y="104" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#2f3a45" text-anchor="middle">PLATFORM 2</text>
+<line x1="560" y1="28" x2="560" y2="52" stroke="#4a5560" stroke-width="4" stroke-linecap="round"/>
+<circle cx="560" cy="84" r="32" fill="#ffffff" stroke="#4a5560" stroke-width="5"/>
+<line x1="560" y1="84" x2="560" y2="62" stroke="#2f3a45" stroke-width="4" stroke-linecap="round"/>
+<line x1="560" y1="84" x2="576" y2="92" stroke="#2f3a45" stroke-width="4" stroke-linecap="round"/>
+<line x1="640" y1="28" x2="640" y2="48" stroke="#4a5560" stroke-width="4" stroke-linecap="round"/>
+<line x1="760" y1="28" x2="760" y2="48" stroke="#4a5560" stroke-width="4" stroke-linecap="round"/>
+<rect x="610" y="48" width="180" height="110" rx="4" fill="#1f262d"/>
+<text x="700" y="72" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#f2c14e" text-anchor="middle">DEPARTURES</text>
+<text x="622" y="98" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#f2c14e" text-anchor="start">10:15 LAKEWOOD 2</text>
+<text x="622" y="120" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#f2c14e" text-anchor="start">10:40 RIVERTON 4</text>
+<text x="622" y="142" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#f2c14e" text-anchor="start">11:05 BAYSIDE 1</text>
+<line x1="414.7" y1="396" x2="398.9" y2="462" stroke="#2f3540" stroke-width="13.2" stroke-linecap="round"/>
+<line x1="425.3" y1="396" x2="439.8" y2="462" stroke="#2f3540" stroke-width="13.2" stroke-linecap="round"/>
+<ellipse cx="397.6" cy="462" rx="9.2" ry="4.6" fill="#2b2b2b"/>
+<ellipse cx="441.1" cy="462" rx="9.2" ry="4.6" fill="#2b2b2b"/>
+<path d="M400.2,348.5 Q400.2,340.6 408.1,340.6 L431.9,340.6 Q439.8,340.6 439.8,348.5 L438.5,401.3 L401.5,401.3 Z" fill="#2f3540"/>
+<polyline points="402.8,347.2 393.6,377.5 383,401.3" fill="none" stroke="#2f3540" stroke-width="10.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="383" cy="401.3" r="5.3" fill="#e3b48d"/>
+<polyline points="437.2,347.2 446.4,377.5 459.6,401.3" fill="none" stroke="#2f3540" stroke-width="10.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="459.6" cy="401.3" r="5.3" fill="#e3b48d"/>
+<rect x="414.7" y="328.7" width="10.6" height="11.9" fill="#e3b48d"/>
+<circle cx="420" cy="316.8" r="17.2" fill="#e3b48d"/>
+<path d="M402.2,318.1 Q401.5,297 420,297.7 Q438.5,297 437.8,318.1 Q427.9,308.9 417.4,307.6 Q408.1,308.9 402.2,318.1 Z" fill="#1d1d1d"/>
+<path d="M413.4,340.6 L426.6,340.6 L420,356.4 Z" fill="#ffffff"/>
+<path d="M418,349.8 L422,349.8 L423.3,374.9 L420,380.2 L416.7,374.9 Z" fill="#c0483b"/>
+<line x1="459.6" y1="401.3" x2="485.6" y2="423.3" stroke="#3a3a3a" stroke-width="3" stroke-linecap="round"/>
+<rect x="475.6" y="423.3" width="40" height="58" rx="5" fill="#2b2b2b"/>
+<rect x="481.6" y="431.3" width="28" height="4" rx="2" fill="#555555"/>
+<circle cx="483.6" cy="483.3" r="4" fill="#555555"/>
+<circle cx="507.6" cy="483.3" r="4" fill="#555555"/>
+<rect x="596" y="404" width="180" height="12" rx="2" fill="#8a5f3e"/>
+<rect x="596" y="372" width="180" height="10" rx="2" fill="#8a5f3e"/>
+<rect x="606" y="416" width="8" height="44" fill="#4a4a4a"/>
+<rect x="758" y="416" width="8" height="44" fill="#4a4a4a"/>
+<polyline points="695,404.5 657.5,402 657.5,462" fill="none" stroke="#3a5c86" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="653.8" cy="462" rx="8.8" ry="4.4" fill="#2b2b2b"/>
+<polyline points="705,404.5 667.5,402 667.5,462" fill="none" stroke="#3a5c86" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="663.8" cy="462" rx="8.8" ry="4.4" fill="#2b2b2b"/>
+<path d="M681.2,354.5 Q681.2,347 688.8,347 L711.2,347 Q718.8,347 718.8,354.5 L717.5,409.5 L682.5,409.5 Z" fill="#a8454f"/>
+<polyline points="683.8,353.2 682.5,372 675,354.5" fill="none" stroke="#a8454f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="675" cy="354.5" r="5" fill="#f0c9a2"/>
+<polyline points="716.2,353.2 712.5,372 682.5,354.5" fill="none" stroke="#a8454f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="682.5" cy="354.5" r="5" fill="#f0c9a2"/>
+<rect x="695" y="335.8" width="10" height="11.2" fill="#f0c9a2"/>
+<path d="M681.2,324.5 Q680,362 688.8,364.5 L711.2,364.5 Q720,362 718.8,324.5 Z" fill="#2b1d14"/>
+<circle cx="700" cy="324.5" r="16.2" fill="#f0c9a2"/>
+<path d="M683.1,325.8 Q682.5,305.8 700,306.4 Q717.5,305.8 716.9,325.8 Q707.5,317 697.5,315.8 Q688.8,317 683.1,325.8 Z" fill="#2b1d14"/>
+<rect x="670" y="339.5" width="11.2" height="18.8" rx="2" fill="#1f262d"/>
+<rect x="671.2" y="341.4" width="8.8" height="15" rx="1" fill="#9fc3dc"/>
+</svg>
