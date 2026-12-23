@@ -19,7 +19,7 @@ export default function Home({state,start,library,speaking}:Props){
  const pct=(a:number,b:number)=>b?Math.round(a/b*100):0
  return <div className="home-view">
   <div className="intro"><p className="kicker"><i/> STUDY DASHBOARD</p><h1>나의 학습 대시보드</h1>
-  <p className="intro-desc">한 장씩 차근차근, AICE를 준비하는 나만의 학습 공간</p></div>
+  <p className="intro-desc">AICE 파이썬 예제 카드를 외우고 TOEIC Speaking과 OPIc 말하기 모의고사를 연습합니다.</p></div>
   <section className="overview" aria-label="전체 학습 현황">
    <div className="overview-content"><span className="hero-label"><span className="led"/>LEARNING PROGRESS</span>
     <h2>전체 암기 진행률</h2><div className="hero-stat"><b>{pct(count,cards.length)}</b><span>%</span><small>완료</small></div>

@@ -63,7 +63,7 @@ export default function App(){
  function speaking(test:SpeakingTest|null){setSpeakTest(test);setTab(4)}
  function select(i:number){if(i===4){speaking(null);return}if(!state)return;if(i===1&&!deck.length)start(false);else {if(i===2)setCategory('전체');setTab(i)}}
  return <><header className="app-header"><div className="header-inner">
-  <button className="brand" onClick={()=>setTab(0)} aria-label="AICE 암기노트 홈"><span className="brand-icon"><Icon name="book" size={23}/></span><span>AICE <b>암기노트</b></span></button>
+  <button className="brand" onClick={()=>setTab(0)} aria-label="CertDeck 홈"><span className="brand-icon"><Icon name="book" size={23}/></span><span>CertDeck</span></button>
   <span className="header-divider"/><span className="brand-caption">{import.meta.env.MODE === 'pages' ? '학습 기록' : 'PYTHON FLASHCARDS'}</span>
   <button className="theme-btn" aria-label={state?.settings.dark?'라이트 모드로 전환':'다크 모드로 전환'} disabled={!state}
     onClick={()=>settings({...state.settings,dark:!state.settings.dark}).catch(()=>notify('설정을 저장하지 못했어요. 다시 시도해 주세요.'))}>
