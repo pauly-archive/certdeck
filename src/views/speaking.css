@@ -89,3 +89,10 @@
   .sp-table th, .sp-table td { padding: 5px 6px; }
   .sp-actions .sp-end { margin-left: 0; }
 }
+
+.sp-history { margin-top: 18px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); padding: 14px 16px; }
+.sp-history h2 { font-size: 16px; margin-bottom: 8px; }
+.sp-history .sp-table td:last-child { width: 1%; white-space: nowrap; }
+.sp-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sp-save { margin-top: 8px; }
+@media (max-width: 560px) { .sp-history .sp-table { font-size: 12px; } }

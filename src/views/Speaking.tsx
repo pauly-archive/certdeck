@@ -1,14 +1,32 @@
 import { useState } from 'react'
 import ToeicMock from './ToeicMock'
 import OpicMock from './OpicMock'
+import { TOEIC_SETS } from '../speaking/toeic'
+import { bestToeic } from '../speaking/results'
+import type { SpeakingResult } from '../speaking/results'
+import { deleteSpeakingResult, readSpeakingResults } from '../speaking/resultStore'
 import './speaking.css'
 
 export type SpeakingTest = 'toeic' | 'opic'
 
+const readSafe = (): SpeakingResult[] => {
+  try { return readSpeakingResults() } catch { return [] }
+}
+const when = (at: string) => new Date(at).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
+const summary = (r: SpeakingResult) => r.test === 'toeic'
+  ? `${r.total} / ${r.max}점, 채점 ${r.rated}/11문항`
+  : `${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}, ${r.answered}문항, 점검 영역 ${r.checks.length}/4`
+
 export default function Speaking({ initial }: { initial?: SpeakingTest | null }) {
   const [test, setTest] = useState<SpeakingTest | null>(initial ?? null)
-  if (test === 'toeic') return <ToeicMock onExit={() => setTest(null)} />
-  if (test === 'opic') return <OpicMock onExit={() => setTest(null)} />
+  const [results, setResults] = useState<SpeakingResult[]>(readSafe)
+  const exit = () => { setTest(null); setResults(readSafe()) }
+  if (test === 'toeic') return <ToeicMock onExit={exit} />
+  if (test === 'opic') return <OpicMock onExit={exit} />
+  const best = bestToeic(results)
+  const remove = (id: string) => {
+    try { setResults(deleteSpeakingResult(id)) } catch { setResults(readSafe()) }
+  }
   return <div className="sp-view">
     <h1 className="sp-title">말하기 모의고사</h1>
     <p className="sp-lead">실제 시험 순서와 시간에 맞춘 연습 문제입니다. 문항은 모두 이 앱에서 새로 만든 연습용입니다.</p>
@@ -16,7 +34,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
       <section className="sp-card">
         <h2>TOEIC Speaking</h2>
         <p>11문항, 약 20분. 문항마다 준비 시간과 답변 시간이 정해져 있고 시간이 끝나면 다음 문항으로 넘어갑니다.</p>
-        <p className="sp-muted">모의고사 2회분</p>
+        <p className="sp-muted">모의고사 {TOEIC_SETS.length}회분</p>
         <button type="button" className="sp-btn primary" onClick={() => setTest('toeic')}>시작</button>
       </section>
       <section className="sp-card">
@@ -26,9 +44,24 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         <button type="button" className="sp-btn primary" onClick={() => setTest('opic')}>시작</button>
       </section>
     </div>
+    <section className="sp-history">
+      <h2>최근 기록</h2>
+      {results.length ? <>
+        <table className="sp-table">
+          <thead><tr><th>날짜</th><th>시험</th><th>결과</th><th><span className="sp-hidden">삭제</span></th></tr></thead>
+          <tbody>{results.slice(0, 10).map(r => <tr key={r.id}>
+            <td>{when(r.at)}</td>
+            <td>{r.test === 'toeic' ? `TOEIC ${r.title}` : 'OPIc'}</td>
+            <td>{summary(r)}</td>
+            <td><button type="button" className="sp-link" onClick={() => remove(r.id)}>삭제</button></td>
+          </tr>)}</tbody>
+        </table>
+        <p className="sp-note">11문항을 모두 채점한 TOEIC 기록의 회차별 최고 합계: {TOEIC_SETS.map(s => `${s.title.replace('모의고사 ', '')} ${best[s.id] ?? '-'}`).join(', ')}</p>
+      </> : <p className="sp-muted">아직 저장한 결과가 없어요. 돌아보기 화면에서 결과 저장을 누르면 여기에 남아요.</p>}
+    </section>
     <ul className="sp-notes">
       <li>마이크를 허용하면 답변을 녹음해 끝난 뒤 다시 들을 수 있습니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>
-      <li>모의고사 결과와 녹음은 학습 기록이나 계정 동기화에 저장하지 않습니다.</li>
+      <li>저장한 결과는 이 브라우저에만 남고 학습 기록이나 계정 동기화에는 넣지 않아요. 녹음은 저장하지 않아요.</li>
       <li>시험 형식의 출처는 <a href="https://www.ets.org/toeic/test-takers/about/speaking-writing.html" target="_blank" rel="noreferrer">ETS TOEIC Speaking</a>과 <a href="https://www.opic.or.kr/" target="_blank" rel="noreferrer">OPIc 공식 사이트</a>입니다.</li>
     </ul>
   </div>

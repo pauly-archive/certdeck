@@ -3,6 +3,7 @@ import { TOEIC_LEVELS, TOEIC_PARTS, TOEIC_SETS, maxRaw, partOf, toeicSteps } fro
 import type { ToeicQuestion, ToeicSchedule, ToeicSet } from '../speaking/toeic'
 import { Recorder, beep, canSpeak, clock, readingTime, speak, stopSpeaking, unlockAudio } from '../speaking/media'
 import ClipPlayer from './ClipPlayer'
+import { saveSpeakingResult } from '../speaking/resultStore'
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 
@@ -40,6 +41,8 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   const [now, setNow] = useState(() => Date.now())
   const [clips, setClips] = useState<Record<number, string>>({})
   const [scores, setScores] = useState<Record<number, number>>({})
+  const [saved, setSaved] = useState<'' | 'ok' | 'error'>('')
+  const runId = useRef('')
   const recorder = useRef(new Recorder())
   const urls = useRef<Record<number, string>>({})
   const set = TOEIC_SETS.find(s => s.id === setId) ?? TOEIC_SETS[0]
@@ -104,6 +107,8 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     setMic(ok)
     forget()
     setScores({})
+    setSaved('')
+    runId.current = 'toeic-' + Date.now()
     setIndex(0)
     setBusy(false)
     setStage('run')
@@ -168,6 +173,14 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
 
   const total = Object.values(scores).reduce((a, b) => a + b, 0)
   const rated = Object.keys(scores).length
+  const saveResult = () => {
+    try {
+      saveSpeakingResult({ test: 'toeic', id: runId.current || 'toeic-' + Date.now(), at: new Date().toISOString(), setId: set.id, title: set.title, total, max: maxRaw(), rated })
+      setSaved('ok')
+    } catch {
+      setSaved('error')
+    }
+  }
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">{set.title} 돌아보기</h1>
@@ -186,6 +199,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
           <select value={scores[q.no] ?? ''} onChange={e => {
             const v = e.target.value
             setScores(s => { const n = { ...s }; if (v === '') delete n[q.no]; else n[q.no] = Number(v); return n })
+            setSaved('')
           }}><option value="">선택</option>{part.rubric.map((r, i) => <option key={i} value={i}>{i}점: {r}</option>)}</select>
         </label>
       </li>
@@ -193,6 +207,10 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     <section className="sp-summary">
       <h2>자가 채점 합계</h2>
       <p><b className="sp-total">{total}</b> / {maxRaw()}점 <span className="sp-muted">채점한 문항 {rated} / 11</span></p>
+      <div className="sp-actions sp-save">
+        <button type="button" className="sp-btn" onClick={saveResult} disabled={!rated || saved === 'ok'}>{saved === 'ok' ? '저장함' : '결과 저장'}</button>
+        <span className="sp-muted" aria-live="polite">{saved === 'ok' ? '말하기 첫 화면의 최근 기록에서 볼 수 있어요.' : saved === 'error' ? '브라우저 저장 공간에 저장하지 못했어요.' : rated ? '자가 채점 합계를 이 브라우저에 남겨요.' : '한 문항 이상 채점하면 저장할 수 있어요.'}</span>
+      </div>
       <p className="sp-note">실제 점수는 문항별 점수를 합산해 0~200점, 10점 단위로 환산합니다. ETS는 환산표를 공개하지 않으므로 이 화면은 예상 점수를 계산하지 않습니다.</p>
       <table className="sp-table"><thead><tr><th>레벨</th><th>점수 범위</th></tr></thead>
         <tbody>{TOEIC_LEVELS.map(l => <tr key={l.level}><td>Level {l.level}</td><td>{l.range}</td></tr>)}</tbody></table>

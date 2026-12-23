@@ -154,6 +154,39 @@ export const TOEIC_SETS: ToeicSet[] = [
       { no: 11, kind: 'opinion', text: 'Some people think that students should be required to do volunteer work, while others think it should be a personal choice. What is your opinion? Give specific reasons and examples to support your opinion.', sample: 'In my opinion, volunteer work should be a personal choice. First, students are already busy with classes, homework, and part-time jobs, so a required program can feel like another burden. Second, volunteering is more meaningful when people choose it freely. For example, in high school, my school required twenty hours of volunteer work, and many of my classmates just tried to finish the hours quickly. In contrast, when I volunteered at an animal shelter on my own in college, I enjoyed it and kept going for a year. That is why I think schools should encourage volunteering but not require it.' },
     ],
   },
+  {
+    id: 'c',
+    title: '모의고사 3회',
+    interview: 'Imagine that a health magazine is preparing an article about exercise habits. You have agreed to take part in a telephone interview about exercise.',
+    call: "Hi, this is Ryan Cho. I'm starting work next Monday, and I'd like to check a few details about the orientation.",
+    schedule: {
+      title: 'New Employee Orientation, Hanbit Software',
+      notes: ['Monday, March 2', 'Main Office, 5th Floor, Training Room A', 'Please bring a photo ID. Company laptops are provided.'],
+      head: ['Time', 'Session', 'Presenter'],
+      rows: [
+        ['9:00 A.M.', 'Welcome and Company Overview', 'Grace Kim, CEO'],
+        ['10:00 A.M.', 'Employee Card Photos', 'Security Office'],
+        ['10:30 A.M.', 'Benefits and Payroll', 'Daniel Shin'],
+        ['12:00 P.M.', 'Lunch with Team Leaders (Cafeteria, 2nd Floor)', ''],
+        ['1:30 P.M.', 'Laptop Setup and Security Training', 'IT Team'],
+        ['3:00 P.M.', 'Office Tour', 'Daniel Shin'],
+        ['4:00 P.M.', 'Questions and Answers', 'Grace Kim, CEO'],
+      ],
+    },
+    questions: [
+      { no: 1, kind: 'read', text: 'Good afternoon, passengers. This is an announcement for travelers on the express train to Lakewood. Because of heavy snow, the train will depart from platform six instead of platform two. The new departure time is four fifteen, about twenty minutes later than scheduled. Hot drinks, sandwiches, and snacks are available at the cafe near the main entrance. We are sorry for the delay, and we thank you for your patience.', sample: '' },
+      { no: 2, kind: 'read', text: 'Is your kitchen ready for a fresh new look? This weekend only, Maple Home Store is having its biggest sale of the year. Customers can save up to forty percent on tables, chairs, and kitchen cabinets. Our design experts will also give free advice on colors, lighting, and space. Delivery is free for orders over two hundred dollars. Visit our store on Oak Avenue, or shop online at any time.', sample: '' },
+      { no: 3, kind: 'picture', text: '', picture: { src: 'speaking/library.svg', alt: '도서관 대출 창구에서 사서가 책을 스캔하고, 배낭을 멘 사람이 창구 앞에서 기다리며, 오른쪽 탁자에서 안경 쓴 사람이 책을 읽는 그림' }, sample: 'This picture was taken in a library. On the left, a librarian with short black hair is standing behind the front desk and scanning a book. There is a computer monitor on the desk, and a large bookshelf full of colorful books stands behind it. In the middle, a woman with long brown hair and a green backpack is standing in front of the desk, so she is probably waiting to check out the book. On the right, a man wearing glasses is sitting at a wooden table and reading a book. There is a green lamp on the table and a large window on the wall. The library looks quiet and peaceful.' },
+      { no: 4, kind: 'picture', text: '', picture: { src: 'speaking/station.svg', alt: '기차역 승강장에서 정장 차림의 사람이 여행 가방을 끌고 문이 열린 기차 쪽으로 걷고, 벤치에 앉은 사람이 휴대폰을 보며, 위에는 시계와 출발 안내판이 있는 그림' }, sample: 'This picture shows a train station platform. On the left, a train has stopped at the platform, and its doors are open. In the middle, a man in a dark suit and a red tie is walking toward the train while pulling a black suitcase. On the right, a woman with long dark hair is sitting on a wooden bench and looking at her phone. Above the platform, there is a large clock and a departure board. There is also a yellow safety line along the edge of the platform. It looks like people are getting ready for their trips.' },
+      { no: 5, kind: 'respond', text: 'How often do you exercise, and what kind of exercise do you usually do?', sample: 'I exercise about three times a week. I usually go jogging along the river near my home in the evening.' },
+      { no: 6, kind: 'respond', text: 'Do you usually exercise alone or with other people? Why?', sample: 'I usually exercise alone, because I can choose my own time and pace, and it helps me clear my mind after work.' },
+      { no: 7, kind: 'respond', text: 'If a new fitness center opened near your home, which would be more important to you, a low membership fee or a wide variety of classes? Why?', sample: 'A low membership fee would be more important to me. First, I usually exercise by myself, so I do not need many different classes. Second, if the fee is low, I can keep my membership for a long time without worrying about money. For example, last year I joined an expensive gym with many classes, but I only used the treadmill, so I felt I was wasting money.' },
+      { no: 8, kind: 'info', text: 'What time does the orientation start, and where should I go?', sample: "The orientation starts at nine o'clock in the morning on Monday, March second. Please go to Training Room A on the fifth floor of the main office." },
+      { no: 9, kind: 'info', text: 'I heard that I need to bring my own laptop. Is that right?', sample: 'Actually, you do not need to bring a laptop, because company laptops are provided. The IT team will help you set it up at one thirty in the afternoon. You only need to bring a photo ID.' },
+      { no: 10, kind: 'info', text: 'Could you tell me about all the sessions that Daniel Shin is leading?', sample: 'Sure. Daniel Shin is leading two sessions. First, at ten thirty in the morning, Daniel will explain benefits and payroll. Then, at three in the afternoon, Daniel will give you a tour of the office.' },
+      { no: 11, kind: 'opinion', text: 'Do you agree or disagree with the following statement? It is better for a company to hold meetings online than in person. Give specific reasons and examples to support your opinion.', sample: 'I disagree with the statement. I think meetings in person are usually better. First, people communicate more clearly when they can see each other face to face. It is easier to notice whether others understand an idea or not. Second, online meetings often have technical problems, such as poor sound or a weak internet connection. For example, at my last job, our team had a weekly online meeting, and almost every week someone could not hear the others, so we wasted ten minutes fixing it. When we met in person, we finished faster and made better decisions. For these reasons, I prefer meetings in person.' },
+    ],
+  },
 ]
 
 export type ToeicStep =

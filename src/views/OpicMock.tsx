@@ -3,6 +3,7 @@ import { LEVELS, MIN_SURVEY, OPIC_TYPES, SURVEY, adjustLevel, firstSession, seco
 import type { Adjust, OpicItem } from '../speaking/opic'
 import { Recorder, canSpeak, clock, speak, stopSpeaking, unlockAudio } from '../speaking/media'
 import ClipPlayer from './ClipPlayer'
+import { saveSpeakingResult } from '../speaking/resultStore'
 
 const AREAS = [
   { id: 'function', name: 'Function', text: '묘사, 서술, 비교, 질문, 문제 해결처럼 질문이 요구한 일을 해냈습니다' },
@@ -43,6 +44,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const [now, setNow] = useState(() => Date.now())
   const [clips, setClips] = useState<Record<number, string>>({})
   const [checks, setChecks] = useState<Record<string, boolean>>({})
+  const [saved, setSaved] = useState<'' | 'ok' | 'error'>('')
+  const runId = useRef('')
   const recorder = useRef(new Recorder())
   const urls = useRef<Record<number, string>>({})
   const token = useRef(0)
@@ -106,6 +109,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     }
     forget()
     setChecks({})
+    setSaved('')
+    runId.current = 'opic-' + Date.now()
     rand.current = seeded(Date.now())
     setItems(firstSession(picks, level, rand.current))
     setSecond(0)
@@ -240,11 +245,20 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     <p className="sp-note">6단계에서 어려운 질문을 골라도 6단계로 진행합니다. 실제 시험은 고른 난이도에 따라 남은 문항 수가 달라질 수 있습니다.</p>
   </div>
 
+  const reached = Math.min(items.length, Math.max(...Object.keys(clips).map(Number), index + 1, 1))
+  const saveResult = () => {
+    try {
+      saveSpeakingResult({ test: 'opic', id: runId.current || 'opic-' + Date.now(), at: new Date().toISOString(), level, second: second || null, answered: reached, checks: AREAS.filter(a => checks[a.id]).map(a => a.id) })
+      setSaved('ok')
+    } catch {
+      setSaved('error')
+    }
+  }
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">OPIc 모의고사 돌아보기</h1>
     <p className="sp-lead">난이도 {level}단계{second ? `, 재조정 후 ${second}단계` : ''}. 녹음을 들으며 문항 유형에 맞게 답했는지 확인합니다.</p>
-    <ol className="sp-review">{items.slice(0, Math.max(...Object.keys(clips).map(Number), index + 1, 1)).map(q => <li key={q.no} className="sp-review-item">
+    <ol className="sp-review">{items.slice(0, reached).map(q => <li key={q.no} className="sp-review-item">
       <header><b>Q{q.no}</b><span>{OPIC_TYPES[q.type].label}</span><span className="sp-muted">{q.topic}</span></header>
       <p className="sp-question" lang="en">{q.text}</p>
       <ClipPlayer src={clips[q.no]} />
@@ -253,7 +267,11 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     <section className="sp-summary">
       <h2>평가 영역 자가 점검</h2>
       <p className="sp-note">OPIc은 전체 답변을 종합해 등급을 정하므로 이 화면은 등급을 계산하지 않습니다.</p>
-      <div className="sp-choice">{AREAS.map(a => <label key={a.id}><input type="checkbox" checked={!!checks[a.id]} onChange={() => setChecks(c => ({ ...c, [a.id]: !c[a.id] }))} /><b>{a.name}</b>{a.text}</label>)}</div>
+      <div className="sp-choice">{AREAS.map(a => <label key={a.id}><input type="checkbox" checked={!!checks[a.id]} onChange={() => { setChecks(c => ({ ...c, [a.id]: !c[a.id] })); setSaved('') }} /><b>{a.name}</b>{a.text}</label>)}</div>
+      <div className="sp-actions sp-save">
+        <button type="button" className="sp-btn" onClick={saveResult} disabled={saved === 'ok'}>{saved === 'ok' ? '저장함' : '결과 저장'}</button>
+        <span className="sp-muted" aria-live="polite">{saved === 'ok' ? '말하기 첫 화면의 최근 기록에서 볼 수 있어요.' : saved === 'error' ? '브라우저 저장 공간에 저장하지 못했어요.' : '난이도와 답한 문항 수와 점검한 영역을 이 브라우저에 남겨요.'}</span>
+      </div>
       <h2>등급 설명</h2>
       <table className="sp-table"><tbody>{GRADES.map(([g, t]) => <tr key={g}><th>{g}</th><td>{t}</td></tr>)}</tbody></table>
     </section>

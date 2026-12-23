@@ -26,9 +26,9 @@ MySQL 8.4 (aice 데이터베이스)
 | 학습 | `src/views/Study.tsx` | 카드 한 장씩 보여 주고 뒤집기, "외웠어요" 또는 "아직이에요" 기록, 완료 화면 |
 | 카드 목록 | `src/views/Library.tsx` | 카테고리 필터, 못 외운 카드만 보기, 카드별 현재 상태 표시 |
 | 통계 | `src/views/Stats.tsx`, `WeekChart.tsx` | 최근 7일 학습 빈도, 카테고리별 정답률, 많이 틀린 카드, 설정, 기록 초기화 |
-| 말하기 | `src/views/Speaking.tsx`, `ToeicMock.tsx`, `OpicMock.tsx` | TOEIC Speaking과 OPIc 모의고사 진행, 녹음 다시 듣기, 자가 채점 |
+| 말하기 | `src/views/Speaking.tsx`, `ToeicMock.tsx`, `OpicMock.tsx` | TOEIC Speaking과 OPIc 모의고사 진행, 녹음 다시 듣기, 자가 채점, 결과 기록 |
 
-말하기 탭은 `src/speaking/` 의 정적 문항과 브라우저 음성 합성, 녹음 기능만 사용합니다. API와 학습 기록을 쓰지 않아 기록을 불러오지 못해도 열립니다. 자세한 내용은 [speaking.md](speaking.md) 를 참고하세요.
+말하기 탭은 `src/speaking/` 의 정적 문항과 브라우저 음성 합성, 녹음 기능만 사용합니다. 저장한 결과는 `src/speaking/resultStore.ts` 가 계정별 브라우저 저장 키에 둡니다. API와 학습 기록을 쓰지 않아 기록을 불러오지 못해도 열립니다. 자세한 내용은 [speaking.md](speaking.md) 를 참고하세요.
 
 전체 상태는 `src/App.tsx` 가 관리합니다. 앱이 처음 열릴 때 `GET /api/state` 로 카드, 응답 기록, 설정을 한 번에 받아 오고, 이후 응답 저장이나 설정 변경은 서버에 먼저 저장한 뒤 성공하면 화면 상태에 반영합니다. 저장에 실패하면 화면 상태를 바꾸지 않고 안내 메시지를 보여 줍니다.
 

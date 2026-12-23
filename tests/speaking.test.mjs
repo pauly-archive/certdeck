@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 
 const T = await import('../src/speaking/toeic.ts')
 const O = await import('../src/speaking/opic.ts')
+const R = await import('../src/speaking/results.ts')
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 
 test('TOEIC Speaking 유형별 시간과 배점이 ETS 안내서와 같습니다', () => {
@@ -19,7 +20,12 @@ test('TOEIC Speaking 유형별 시간과 배점이 ETS 안내서와 같습니다
 })
 
 test('회차마다 11문항과 진행 단계가 실제 순서를 따릅니다', () => {
-  assert.ok(T.TOEIC_SETS.length >= 2)
+  assert.ok(T.TOEIC_SETS.length >= 3)
+  assert.equal(new Set(T.TOEIC_SETS.map(s => s.id)).size, T.TOEIC_SETS.length)
+  const pictures = T.TOEIC_SETS.flatMap(s => s.questions.filter(q => q.kind === 'picture').map(q => q.picture.src))
+  assert.equal(new Set(pictures).size, pictures.length, '회차끼리 그림을 다시 쓰지 않습니다')
+  const passages = T.TOEIC_SETS.flatMap(s => s.questions.filter(q => q.kind === 'read').map(q => q.text))
+  assert.equal(new Set(passages).size, passages.length, '회차끼리 지문을 다시 쓰지 않습니다')
   for (const set of T.TOEIC_SETS) {
     assert.deepEqual(set.questions.map(q => q.no), range(1, 11), set.id)
     for (const q of set.questions) {
@@ -100,8 +106,43 @@ test('OPIc 주제와 롤플레이마다 필요한 질문이 모두 있습니다'
   assert.ok(O.SURVEY.length >= O.MIN_SURVEY + 2)
 })
 
+test('모의고사 결과는 최신순으로 50개까지 남기고 깨진 항목은 버립니다', () => {
+  const at = '2026-12-23T06:00:00.000Z'
+  const toeic = (id, total, rated = 11, setId = 'a') => ({ test: 'toeic', id, at, setId, title: '모의고사 1회', total, max: 35, rated })
+  const opic = { test: 'opic', id: 'o1', at, level: 4, second: 5, answered: 15, checks: ['function', 'text'] }
+  assert.ok(R.validResult(toeic('t1', 20)) && R.validResult(opic))
+  assert.ok(!R.validResult(toeic('t2', 36)), '만점보다 큰 합계')
+  assert.ok(!R.validResult({ ...opic, level: 7 }))
+  assert.ok(!R.validResult({ ...opic, at: 'not a date' }))
+  assert.ok(!R.validResult({ ...opic, test: 'ielts' }))
+  assert.ok(R.validResult({ ...opic, second: null }))
+  assert.deepEqual(R.parseResults(null), [])
+  assert.deepEqual(R.parseResults('{broken'), [])
+  assert.deepEqual(R.parseResults('{"a":1}'), [])
+  assert.deepEqual(R.parseResults(JSON.stringify([toeic('t1', 20), { test: 'toeic' }, opic])).map(r => r.id), ['t1', 'o1'])
+  let list = []
+  for (let i = 0; i < 55; i++) list = R.addResult(list, toeic('t' + i, i % 30))
+  assert.equal(list.length, R.RESULT_LIMIT)
+  assert.equal(list[0].id, 't54')
+  list = R.addResult(list, toeic('t54', 1))
+  assert.equal(list.filter(r => r.id === 't54').length, 1, '같은 id는 한 번만')
+  assert.deepEqual(R.removeResult([opic, toeic('t1', 5)], 'o1').map(r => r.id), ['t1'])
+  assert.deepEqual(R.bestToeic([toeic('x', 30, 10), toeic('y', 22), toeic('z', 25), toeic('w', 18, 11, 'b'), opic]), { a: 25, b: 18 })
+  const mem = new Map()
+  const storage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }
+  R.storeResults(storage, 'certdeck:account:abc:', [opic])
+  assert.deepEqual([...mem.keys()], ['certdeck:account:abc:' + R.RESULTS_NAME])
+  assert.deepEqual(R.loadResults(storage, 'certdeck:account:abc:'), [opic])
+  assert.deepEqual(R.loadResults(storage, 'certdeck:'), [], '다른 계정 기록은 읽지 않습니다')
+})
+
+test('모의고사 결과는 동기화 대상에 들어가지 않습니다', () => {
+  const sync = readFileSync(new URL('../src/lib/sync.ts', import.meta.url), 'utf8')
+  assert.ok(!sync.includes('speaking-results'))
+})
+
 test('모의고사 화면 문구에 가운데점과 이모지를 쓰지 않습니다', () => {
-  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css']) {
+  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/speaking/results.ts', 'src/speaking/resultStore.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css']) {
     const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
     assert.ok(!text.includes('\u00b7'), f)
     assert.ok(!/\p{Extended_Pictographic}/u.test(text), f)
