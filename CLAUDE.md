@@ -74,6 +74,7 @@ feat: 카테고리별 복습 시작 버튼 추가
 ## Code rules
 
 - `src/vibe-design/` is managed by an external design template. Only edit `src/vibe-design/overrides.css` there.
+- No gradients in `src/index.css` or the view styles. The light page background is the solid color `#f3f6fc`; cards, header and bottom navigation stay white.
 - Keep the REST contract in `docs/api.md` stable. If you change an endpoint, update `docs/api.md` in the same commit.
 - Answers are an append-only history. The latest answer per card is the card's current status. Do not add update-in-place logic for answers.
 - `Bootstrap` seeds `cards.json` only into an empty database and never overwrites existing data. Keep that guarantee.
