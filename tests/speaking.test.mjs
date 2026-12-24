@@ -20,7 +20,7 @@ test('TOEIC Speaking 유형별 시간과 배점이 ETS 안내서와 같습니다
 })
 
 test('회차마다 11문항과 진행 단계가 실제 순서를 따릅니다', () => {
-  assert.ok(T.TOEIC_SETS.length >= 3)
+  assert.ok(T.TOEIC_SETS.length >= 4)
   assert.equal(new Set(T.TOEIC_SETS.map(s => s.id)).size, T.TOEIC_SETS.length)
   const pictures = T.TOEIC_SETS.flatMap(s => s.questions.filter(q => q.kind === 'picture').map(q => q.picture.src))
   assert.equal(new Set(pictures).size, pictures.length, '회차끼리 그림을 다시 쓰지 않습니다')

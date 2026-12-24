@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480">
+<rect width="800" height="480" fill="#f2e9da"/><path fill="#ccb9a2" d="M0 365H800V480H0z"/>
+<rect x="35" y="40" width="310" height="200" fill="#b1d6dc" stroke="#786854" stroke-width="10"/><path stroke="#fff" stroke-width="8" d="M190 45V235M40 145H340"/>
+<rect x="478" y="48" width="270" height="194" fill="#805e49"/><path stroke="#e2bf8e" stroke-width="7" d="M481 143H744"/>
+<defs><g id="loaf"><ellipse rx="36" ry="21" fill="#cd803c"/><path stroke="#ffe2a1" stroke-width="6" d="M-18 3l9-17M0 3l9-17M18 3l8-14"/></g></defs>
+<g><use href="#loaf" x="530" y="114"/><use href="#loaf" x="614" y="114"/><use href="#loaf" x="698" y="114"/><use href="#loaf" x="530" y="209"/><use href="#loaf" x="614" y="209"/><use href="#loaf" x="698" y="209"/></g>
+<path fill="#fff" d="M218 312V209Q268 167 320 209L362 298Z"/><circle cx="269" cy="148" r="47" fill="#c28b64"/>
+<path fill="#fff" d="M220 130V98C176 33 272 23 274 52C340 22 366 99 319 101V130Z"/>
+<path fill="#3a6670" d="M232 207H253V235H290V207H309V323H232Z"/>
+<circle cx="287" cy="148" r="4"/><path d="M278 169q9 7 19-3" stroke="#704631" stroke-width="3" fill="none"/>
+<path d="M222 224L269 277L390 256M315 222L369 266L474 254" stroke="#c28b64" stroke-width="23" stroke-linecap="round" fill="none"/>
+<path fill="#485967" d="M317 239H536L515 262H335Z"/><use href="#loaf" x="376" y="220"/><use href="#loaf" x="466" y="220"/>
+<path fill="#91735a" d="M90 304H750V455H90Z"/><rect x="70" y="286" width="696" height="28" fill="#6c5141"/><path fill="#efe5ce" d="M595 197H700L686 286H609Z"/><text x="649" y="251" text-anchor="middle" font-family="sans-serif" font-size="23" fill="#65513d">FLOUR</text>
+</svg>

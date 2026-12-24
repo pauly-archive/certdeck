@@ -187,6 +187,38 @@ export const TOEIC_SETS: ToeicSet[] = [
       { no: 11, kind: 'opinion', text: 'Do you agree or disagree with the following statement? It is better for a company to hold meetings online than in person. Give specific reasons and examples to support your opinion.', sample: 'I disagree with the statement. I think meetings in person are usually better. First, people communicate more clearly when they can see each other face to face. It is easier to notice whether others understand an idea or not. Second, online meetings often have technical problems, such as poor sound or a weak internet connection. For example, at my last job, our team had a weekly online meeting, and almost every week someone could not hear the others, so we wasted ten minutes fixing it. When we met in person, we finished faster and made better decisions. For these reasons, I prefer meetings in person.' },
     ],
   },
+  {
+    id: 'd',
+    title: '모의고사 4회',
+    interview: 'A local newspaper is interviewing residents about the way they buy food. You have agreed to answer a few questions by phone.',
+    call: 'Hello, I signed up for the repair fair at Brook Hall. Could you check the program for me?',
+    schedule: {
+      title: 'Brook Hall Community Repair Fair',
+      notes: ['Saturday, April 18', 'Admission is free. Bring your own item. Tools are supplied.'],
+      head: ['Time', 'Activity', 'Room'],
+      rows: [
+        ['9:30 A.M.', 'Registration', 'Lobby'],
+        ['10:00 A.M.', 'Bicycle Tire Repair', 'Courtyard'],
+        ['11:30 A.M.', 'Replacing a Zipper', 'Studio B'],
+        ['1:00 P.M.', 'Bookbinding Basics', 'Studio A'],
+        ['2:30 P.M.', 'Repairing Torn Pockets', 'Studio B'],
+        ['4:00 P.M.', 'Tool Exchange', 'Lobby'],
+      ],
+    },
+    questions: [
+      { no: 1, kind: 'read', text: 'Welcome to North Pier Aquarium. Our morning tour of the new ocean exhibit will begin in ten minutes. Please meet your guide by the large map beside the ticket office. You may take pictures during the tour, but please turn off your flash. If you need a locker for your bags, you can find one just beyond the gift shop.', sample: '' },
+      { no: 2, kind: 'read', text: 'Do you have a box of old photographs that you would like to organize? Join us at the neighborhood history center on Thursday evening. A local photographer will show you how to scan your pictures and label each file so that it is easy to find. Space is limited to twelve people, so please reserve your seat by Tuesday.', sample: '' },
+      { no: 3, kind: 'picture', text: '', picture: { src: 'speaking/bakery.svg', alt: '제빵사가 빵 두 개가 놓인 쟁반을 들고 있습니다. 뒤쪽 선반에는 빵이 있고 작업대 위에는 밀가루 봉지가 있습니다.' }, sample: 'I can see a baker wearing a tall white hat and a dark apron. The baker is holding a tray with two loaves of bread on it. On the right, several more loaves are arranged on wooden shelves. There is a bag of flour on the counter, and a large window is behind the baker.' },
+      { no: 4, kind: 'picture', text: '', picture: { src: 'speaking/bicycles.svg', alt: '주황색 상의를 입은 사람이 빨간 자전거와 파란 자전거 사이에 서 있습니다. 뒤에는 나무 두 그루가 보입니다.' }, sample: 'This is an outdoor scene. A person in an orange shirt is standing between two bicycles on a paved path. The red bicycle is on the left and the blue one is on the right. The person is holding both handlebars. Behind the bicycles I can see some grass and two large trees.' },
+      { no: 5, kind: 'respond', text: 'Where do you usually buy fresh fruit, and how often do you go there?', sample: 'I buy fruit at a market near my apartment. I usually go there twice a week on my way home.' },
+      { no: 6, kind: 'respond', text: 'Do you make a shopping list before buying groceries? Why or why not?', sample: 'Yes, I keep a list on my phone. It helps me remember small things like spices and keeps me from buying extra food.' },
+      { no: 7, kind: 'respond', text: 'What could a grocery store do to make shopping easier for customers who live alone?', sample: 'It could sell smaller packages of fresh food. When I lived alone, I often had to throw away half a bag of vegetables. A store could also offer a small basket with just enough ingredients for one meal. That would save time for people who get home late.' },
+      { no: 8, kind: 'info', text: 'Where should I register, and what time does registration begin?', sample: 'Registration begins at nine thirty in the morning in the lobby of Brook Hall on Saturday, April eighteenth.' },
+      { no: 9, kind: 'info', text: 'A friend told me to buy some tools before the fair. Do I need to do that?', sample: 'No, the organizers will supply the tools. Please bring the item you would like to repair.' },
+      { no: 10, kind: 'info', text: 'I want to learn how to fix my clothes. Could you give me the times and locations of both clothing workshops?', sample: 'Both workshops are in Studio B. The first one, on replacing a zipper, starts at eleven thirty in the morning. The second workshop begins at two thirty in the afternoon and covers how to repair torn pockets.' },
+      { no: 11, kind: 'opinion', text: 'Should public libraries lend tools and household equipment as well as books? Explain your opinion with reasons and examples.', sample: 'I think libraries should lend tools if they have enough space. Many people only need a tool for a single project. When I moved into my apartment, for example, I bought a drill to put up two shelves. I have not used it since then. Borrowing one would have saved money and storage space. A lending program could also help people try a new hobby. Someone could borrow a sewing machine for a weekend before deciding whether to buy one. I would start with a small collection and ask borrowers which items they found most useful.' },
+    ],
+  },
 ]
 
 export type ToeicStep =
