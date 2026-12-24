@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480">
+<rect width="800" height="480" fill="#cbe2ed"/><rect y="222" width="800" height="110" fill="#9fb985"/><rect y="332" width="800" height="148" fill="#d2cfc1"/>
+<path fill="#806448" d="M84 315V128H110V315ZM682 315V125H711V315Z"/><g fill="#53855d"><circle cx="97" cy="113" r="85"/><circle cx="697" cy="115" r="85"/></g>
+<path stroke="#faf9f3" stroke-width="7" stroke-dasharray="65 37" d="M0 452H800"/>
+<defs><g id="bike" stroke-linejoin="round" fill="none"><g stroke="#303a41" stroke-width="8"><circle r="55"/><circle cx="172" r="55"/><path d="M172 0L143-104H174M52-75L43-95M22-95H65"/></g><path stroke="currentColor" stroke-width="9" d="M0 0L52-75H151L83 0H0M52-75L83 0"/><circle cx="83" r="11" stroke="#495963" stroke-width="6"/></g></defs>
+<path stroke="#394b61" stroke-linecap="round" stroke-width="26" d="M353 259L329 405M374 255L400 406"/>
+<path stroke="#2d363d" stroke-width="15" d="M313 418H349M387 418H422"/>
+<path fill="#e39a46" d="M323 267L314 171Q357 143 409 173L404 268Z"/><circle cx="359" cy="120" r="43" fill="#b57952"/><path fill="#473c37" d="M315 130C289 45 414 45 403 117L374 103L350 105Z"/>
+<circle cx="343" cy="125" r="4"/><circle cx="373" cy="125" r="4"/>
+<path d="M318 186L276 235L220 254M407 186L426 231L493 260" fill="none" stroke="#b57952" stroke-width="21" stroke-linecap="round"/>
+<use href="#bike" x="76" y="358" color="#b34339"/><use href="#bike" transform="translate(653 362) scale(-1 1)" color="#356f9a"/>
+</svg>
