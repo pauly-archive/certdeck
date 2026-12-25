@@ -7,6 +7,7 @@ const O = await import('../src/speaking/opic.ts')
 const R = await import('../src/speaking/results.ts')
 const S = await import('../src/speaking/survey.ts')
 const E = await import('../src/speaking/estimate.ts')
+const L = await import('../src/speaking/lockTime.ts')
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 
 test('TOEIC Speaking 유형별 시간과 배점이 ETS 안내서와 같습니다', () => {
@@ -272,9 +273,21 @@ test('모의고사 결과는 동기화 대상에 들어가지 않습니다', () 
 })
 
 test('모의고사 화면 문구에 가운데점과 이모지를 쓰지 않습니다', () => {
-  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/speaking/results.ts', 'src/speaking/resultStore.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css', 'src/speaking/survey.ts', 'src/speaking/estimate.ts', 'src/speaking/transcribe.ts', 'src/speaking/bank.ts', 'src/speaking/lock.ts', 'src/views/ExamAvatar.tsx']) {
+  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/speaking/results.ts', 'src/speaking/resultStore.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css', 'src/speaking/survey.ts', 'src/speaking/estimate.ts', 'src/speaking/transcribe.ts', 'src/speaking/bank.ts', 'src/speaking/lock.ts', 'src/speaking/lockTime.ts', 'src/views/ExamAvatar.tsx']) {
     const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
     assert.ok(!text.includes('\u00b7'), f)
     assert.ok(!/\p{Extended_Pictographic}/u.test(text), f)
   }
+})
+
+test('말하기 탭 잠금 해제는 1시간 뒤 풀립니다', () => {
+  const now = Date.UTC(2026, 11, 25, 12)
+  assert.ok(L.stillOpen(String(now), now))
+  assert.ok(L.stillOpen(String(now - 59 * 60_000), now))
+  assert.ok(!L.stillOpen(String(now - 61 * 60_000), now))
+  assert.ok(!L.stillOpen('1', now), '예전 형식 값은 다시 잠급니다')
+  assert.ok(!L.stillOpen(null, now))
+  assert.ok(!L.stillOpen(String(now + 60_000), now), '앞으로의 시각은 받지 않습니다')
+  const lock = readFileSync(new URL('../src/speaking/lock.ts', import.meta.url), 'utf8')
+  assert.ok(lock.includes('sessionStorage') && !lock.includes('document.cookie') && !lock.includes('localStorage'))
 })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isUnlocked, unlock } from '../speaking/lock'
 import ToeicMock from './ToeicMock'
@@ -36,6 +36,7 @@ function Lock({ onOpen }: { onOpen: () => void }) {
       <p>아직 개발자 모드에서만 작동합니다.</p>
       <label>코드<input type="password" inputMode="numeric" autoComplete="off" value={code} onChange={e => { setCode(e.target.value); if (state !== 'busy') setState('') }} /></label>
       <p className="sp-muted">힌트: 만든 사람 생일</p>
+      <p className="sp-muted">열면 이 탭에서 1시간 동안 쓸 수 있어요. 시간이 지나거나 탭을 닫으면 다시 잠겨요.</p>
       <div className="sp-actions">
         <button type="submit" className="sp-btn primary" disabled={!code.trim() || state === 'busy'}>{state === 'busy' ? '확인 중' : '열기'}</button>
         <span className="sp-muted" aria-live="polite">{state === 'wrong' ? '코드가 맞지 않아요.' : state === 'error' ? '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.' : ''}</span>
@@ -48,7 +49,17 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   const [open, setOpen] = useState(isUnlocked)
   const [test, setTest] = useState<SpeakingTest | null>(initial ?? null)
   const [results, setResults] = useState<SpeakingResult[]>(readSafe)
-  const exit = () => { setTest(null); setResults(readSafe()) }
+  const exit = () => { setTest(null); setResults(readSafe()); if (!isUnlocked()) setOpen(false) }
+  const start = (t: SpeakingTest) => { if (isUnlocked()) setTest(t); else setOpen(false) }
+  // Locks again after an hour, but never in the middle of a test.
+  useEffect(() => {
+    if (!open || test) return
+    const check = () => { if (!isUnlocked()) setOpen(false) }
+    check()
+    const timer = setInterval(check, 60_000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  }, [open, test])
   if (!open) return <Lock onOpen={() => setOpen(true)} />
   if (test === 'toeic') return <ToeicMock onExit={exit} />
   if (test === 'opic') return <OpicMock onExit={exit} />
@@ -64,13 +75,13 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         <h2>TOEIC Speaking</h2>
         <p>11문항, 약 20분. 문항마다 준비 시간과 답변 시간이 정해져 있고 시간이 끝나면 다음 문항으로 넘어갑니다.</p>
         <p className="sp-muted">모의고사 {TOEIC_SETS.length}회분</p>
-        <button type="button" className="sp-btn primary" onClick={() => setTest('toeic')}>시작</button>
+        <button type="button" className="sp-btn primary" onClick={() => start('toeic')}>시작</button>
       </section>
       <section className="sp-card">
         <h2>OPIc</h2>
         <p>설문과 자가 평가 뒤 15문항. 질문은 두 번까지 듣고 답변 시간 제한 없이 말합니다. 7번 뒤에 난이도를 다시 고릅니다.</p>
         <p className="sp-muted">실제 설문 4부분, 응시 후기 기반 문항은 주인 계정에서만</p>
-        <button type="button" className="sp-btn primary" onClick={() => setTest('opic')}>시작</button>
+        <button type="button" className="sp-btn primary" onClick={() => start('opic')}>시작</button>
       </section>
     </div>
     <section className="sp-history">

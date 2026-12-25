@@ -2,6 +2,7 @@
 // neither the code nor its hash is in this public repository. A static page
 // cannot enforce access, so this only keeps casual visitors out.
 import { API_BASE } from '../lib/sync'
+import { stillOpen } from './lockTime'
 
 const KEY = 'certdeck:speaking-unlocked'
 
@@ -13,7 +14,7 @@ export async function unlock(code: string, fetcher: typeof fetch = fetch): Promi
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.trim() }),
     })
     if (res.status === 204) {
-      try { sessionStorage.setItem(KEY, '1') } catch { /* memory only */ }
+      try { sessionStorage.setItem(KEY, String(Date.now())) } catch { /* memory only */ }
       return 'ok'
     }
     return res.status === 403 ? 'wrong' : 'error'
@@ -22,7 +23,13 @@ export async function unlock(code: string, fetcher: typeof fetch = fetch): Promi
   }
 }
 
-/** Unlocked state lasts for this tab only. */
-export function isUnlocked(): boolean {
-  try { return sessionStorage.getItem(KEY) === '1' } catch { return false }
+/** Unlocked state lasts one hour and only in this tab. */
+export function isUnlocked(now = Date.now()): boolean {
+  try {
+    if (stillOpen(sessionStorage.getItem(KEY), now)) return true
+    sessionStorage.removeItem(KEY)
+    return false
+  } catch {
+    return false
+  }
 }
