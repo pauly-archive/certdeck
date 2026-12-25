@@ -4,13 +4,14 @@ import { isUnlocked, unlock } from '../speaking/lock'
 import ToeicMock from './ToeicMock'
 import OpicMock from './OpicMock'
 import OpicRoleplay from './OpicRoleplay'
+import OpicTypeQuiz from './OpicTypeQuiz'
 import { TOEIC_SETS } from '../speaking/toeic'
 import { bestToeic } from '../speaking/results'
 import type { RoleplayResult, SpeakingResult } from '../speaking/results'
 import { deleteSpeakingResult, readSpeakingResults } from '../speaking/resultStore'
 import './speaking.css'
 
-export type SpeakingTest = 'toeic' | 'opic' | 'roleplay'
+export type SpeakingTest = 'toeic' | 'opic' | 'roleplay' | 'types'
 
 const readSafe = (): SpeakingResult[] => {
   try { return readSpeakingResults() } catch { return [] }
@@ -69,6 +70,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   if (test === 'toeic') return <ToeicMock onExit={exit} />
   if (test === 'opic') return <OpicMock onExit={exit} />
   if (test === 'roleplay') return <OpicRoleplay onExit={exit} />
+  if (test === 'types') return <OpicTypeQuiz onExit={exit} />
   const best = bestToeic(results)
   const remove = (id: string) => {
     try { setResults(deleteSpeakingResult(id)) } catch { setResults(readSafe()) }
@@ -96,6 +98,11 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         <h3>OPIc 롤플레이 연습</h3>
         <p>11번 질문하기, 12번 문제 해결, 13번 관련 경험만 실제 흐름으로 풀어요. 전체 등급 없이 롤플레이 근거와 보완할 점을 봐요.</p>
         <button type="button" className="sp-btn primary" onClick={() => start('roleplay')}>시작</button>
+      </section>
+      <section className="sp-card">
+        <h3>유형 맞히기</h3>
+        <p>OPIc 질문을 듣고 묘사, 습관, 과거 경험, 비교, 질문하기, 문제 해결, 이슈 중 유형을 골라요. 고르면 정답과 답변 구조 요령을 바로 봐요.</p>
+        <button type="button" className="sp-btn primary" onClick={() => start('types')}>시작</button>
       </section>
     </div>
     <section className="sp-history">

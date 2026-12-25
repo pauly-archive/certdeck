@@ -80,3 +80,103 @@ test('롤플레이 결과는 예전 기록과 섞여도 함께 읽히고 TOEIC �
   assert.deepEqual(R.bestToeic(list), { a: 30 })
   assert.deepEqual(R.addResult(list, { ...rp, id: 'r2' }).map(r => r.id), ['r2', 'r1', 'o1', 't1'])
 })
+
+const P = await import('../src/speaking/practice.ts')
+
+test('유형 맞히기는 일곱 유형을 고르게 내고 13번 관련 경험은 과거 경험으로 맞힙니다', () => {
+  assert.deepEqual(P.QUIZ_TYPES.map(t => P.QUIZ_LABELS[t]), ['묘사', '습관', '과거 경험', '비교', '질문하기', '문제 해결', '이슈'])
+  assert.equal(P.quizAnswer('experience'), 'past')
+  assert.equal(P.quizAnswer('intro'), null)
+  const pool = P.quizPool(O.BUILTIN_BANK)
+  assert.ok(pool.length > 50)
+  assert.ok(pool.every(x => P.QUIZ_TYPES.includes(x.answer) && x.text))
+  assert.ok(pool.some(x => x.type === 'experience' && x.answer === 'past'))
+  const rand = O.seeded(11)
+  const seen = {}
+  let last = ''
+  for (let i = 0; i < 700; i++) {
+    const x = P.drawQuiz(pool, rand, last)
+    assert.notEqual(x.text, last)
+    seen[x.answer] = (seen[x.answer] ?? 0) + 1
+    last = x.text
+  }
+  // 이슈 문항은 5개뿐이지만 다른 유형과 비슷하게 나옵니다.
+  for (const t of P.QUIZ_TYPES) assert.ok(seen[t] > 60, t + ' ' + seen[t])
+  assert.equal(P.drawQuiz([], rand), null)
+})
+
+test('유형별 요령은 출처를 붙이고 이 앱이 정한 것은 연습용 기준으로 표시합니다', () => {
+  for (const t of P.QUIZ_TYPES) {
+    const tips = P.QUIZ_TIPS[t]
+    assert.ok(tips.length >= 2, t)
+    assert.ok(tips.some(x => x.source !== 'practice'), t + ' 출처가 있는 요령이 하나 이상 있습니다')
+    for (const x of tips) {
+      assert.ok(x.text.trim().endsWith('요.'), x.text)
+      assert.ok(Object.keys(P.TIP_SOURCES).includes(x.source))
+      if (x.source === 'actfl') assert.ok(/ACTFL|OPIc 등급 설명/.test(x.text), x.text)
+      if (x.source === 'guide') assert.ok(x.text.includes('TalkDrill'), x.text)
+      if (x.source === 'review') assert.ok(x.text.includes('후기'), x.text)
+    }
+  }
+  assert.deepEqual(P.TIP_SOURCES, { actfl: 'ACTFL 기준', review: '응시 후기', guide: 'TalkDrill', practice: '연습용 기준' })
+  assert.deepEqual(P.quizCues('What do you USUALLY do on weekends?', 'habit'), ['usually', 'on weekends'])
+  assert.deepEqual(P.quizCues('Tell me about a recall.', 'ask'), [], '단어 일부는 단서로 보지 않습니다')
+  assert.deepEqual(P.quizCues("That’s the end of the situation. Have you ever had a problem?", 'past'), ["that's the end of the situation", 'have you ever'])
+})
+
+test('유형별 정답 기록은 모양이 맞는 항목만 읽고 더합니다', () => {
+  assert.deepEqual(P.parseQuizStats(null), {})
+  assert.deepEqual(P.parseQuizStats('{bad'), {})
+  assert.deepEqual(P.parseQuizStats('[1]'), {})
+  assert.deepEqual(P.parseQuizStats(JSON.stringify({ habit: { right: 2, total: 3 }, past: { right: 4, total: 3 }, intro: { right: 1, total: 1 }, issue: { right: -1, total: 2 }, ask: { right: 1.5, total: 2 } })), { habit: { right: 2, total: 3 } })
+  let s = P.addQuizAnswer({}, 'habit', true)
+  s = P.addQuizAnswer(s, 'habit', false)
+  s = P.addQuizAnswer(s, 'issue', true)
+  assert.deepEqual(s, { habit: { right: 1, total: 2 }, issue: { right: 1, total: 1 } })
+  assert.equal(P.quizRate(s.habit), 50)
+  assert.equal(P.quizRate(undefined), null)
+  assert.deepEqual(P.parseQuizStats(JSON.stringify(s)), s)
+})
+
+class MemoryStorage {
+  data = new Map()
+  full = false
+  get length() { return this.data.size }
+  key(i) { return [...this.data.keys()][i] ?? null }
+  getItem(k) { return this.data.get(k) ?? null }
+  setItem(k, v) { if (this.full) { const e = new Error('full'); e.name = 'QuotaExceededError'; throw e } this.data.set(k, String(v)) }
+  removeItem(k) { this.data.delete(k) }
+}
+const storage = new MemoryStorage()
+Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
+globalThis.window ??= new EventTarget()
+const PS = await import('../src/speaking/practiceStore.ts')
+const St = await import('../src/lib/status.ts')
+const Sc = await import('../src/lib/scope.ts')
+const S = await import('../src/lib/sync.ts')
+
+test('연습 기록은 계정별 저장 키에만 두고 동기화하지 않으며 저장 공간이 가득 차도 깨지지 않습니다', () => {
+  assert.ok(PS.saveQuizStats({ habit: { right: 1, total: 2 } }))
+  assert.equal(storage.getItem('certdeck:speaking-type-quiz:v1'), JSON.stringify({ habit: { right: 1, total: 2 } }))
+  storage.setItem('certdeck:active-owner', 'u1')
+  assert.deepEqual(PS.readQuizStats(), {})
+  assert.ok(PS.saveQuizStats({ ask: { right: 1, total: 1 } }))
+  assert.ok(storage.getItem('certdeck:account:u1:speaking-type-quiz:v1'))
+  assert.deepEqual(Object.keys(Sc.records()), [], '동기화하는 기록은 학습 기록뿐입니다')
+  assert.ok(!S.LOCAL_ONLY.has('speaking-type-quiz:v1'), '동기화 목록에 없으니 따로 막을 필요도 없습니다')
+  storage.full = true
+  St.statusLog.clear()
+  assert.equal(PS.saveQuizStats({ ask: { right: 2, total: 2 } }), false)
+  assert.equal(St.statusLog.list()[0].kind, 'storage')
+  storage.full = false
+  PS.clearQuizStats()
+  assert.deepEqual(PS.readQuizStats(), {})
+  storage.removeItem('certdeck:active-owner')
+  assert.deepEqual(PS.readQuizStats(), { habit: { right: 1, total: 2 } })
+})
+
+test('맞힌 결과 문구는 받침에 맞춰 이에요와 예요를 붙입니다', () => {
+  assert.deepEqual(P.QUIZ_TYPES.map(t => P.itIs(P.QUIZ_LABELS[t])), ['묘사예요', '습관이에요', '과거 경험이에요', '비교예요', '질문하기예요', '문제 해결이에요', '이슈예요'])
+  assert.deepEqual(['습관', '묘사'].map(P.itWas), ['습관이었어요', '묘사였어요'])
+  assert.ok(Object.values(P.QUIZ_WHERE).every(t => t.endsWith('요.')))
+})
