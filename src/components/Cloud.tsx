@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { connect, disconnect, importGuest, renderGoogleButton, resolveConflict, syncNow, useCloud, withdraw } from '../lib/sync'
+import { logProblem } from '../lib/status'
 import BackupFiles from './BackupFiles'
-const label = {off:'연결 안 됨',reconnect:'다시 연결 필요',syncing:'동기화 중',synced:'동기화됨',error:'동기화 오류',conflict:'기록 충돌',pending:'저장 대기'}
-export default function Cloud() {
+export const CLOUD_LABEL = {off:'연결 안 됨',reconnect:'다시 연결 필요',syncing:'동기화 중',synced:'동기화됨',error:'동기화 오류',conflict:'기록 충돌',pending:'저장 대기'}
+const label = CLOUD_LABEL
+export default function Cloud({ onStatus }: { onStatus?: () => void }) {
  const cloud = useCloud(), button = useRef<HTMLDivElement>(null)
  const [open,setOpen] = useState(false)
  const [error,setError] = useState(''), [busy,setBusy] = useState(false)
@@ -24,6 +26,7 @@ export default function Cloud() {
  </div>}
  <h2 className="account-sub">기록 파일</h2>
  <p>지금 보고 있는 기록({cloud.enabled?'로그인한 계정':'로그인 전 브라우저'})의 학습 응답과 설정을 파일로 내보내거나 가져와요. 말하기 결과는 넣지 않아요.</p>
- <BackupFiles/>
+ <BackupFiles onProblem={logProblem}/>
+ {onStatus&&<p>저장 공간과 최근 문제는 <button type="button" className="account-link" onClick={onStatus}>저장 상태</button> 화면에서 볼 수 있어요.</p>}
  </details>
 }

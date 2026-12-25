@@ -12,6 +12,8 @@ import Study from './views/Study'
 import Library from './views/Library'
 import Stats from './views/Stats'
 import Speaking from './views/Speaking'
+import StorageStatus from './views/StorageStatus'
+import { logProblem } from './lib/status'
 import type { SpeakingTest } from './views/Speaking'
 import './index.css'
 const tabs = [['home','홈'],['book','학습'],['cards','카드 목록'],['chart','통계'],['mic','말하기']]
@@ -32,7 +34,7 @@ export default function App(){
    const next: State = await (await request('state')).json()
    if (version === stateRequest.current && scope === owner()) setState(next)
  }
- async function load(){setFail(false);try{await refreshState()}catch{setFail(true)}}
+ async function load(){setFail(false);try{await refreshState()}catch{setFail(true);logProblem('storage','학습 기록을 불러오지 못했습니다.')}}
  useEffect(() => {
    function resetScope() {
      if (activeScope.current !== owner()) { activeScope.current=owner();stateRequest.current++;setState(null);setDeck([]);setRound(k=>k+1);setTab(0) }
@@ -74,11 +76,12 @@ export default function App(){
  return <><header className="app-header"><div className="header-inner">
   <button className="brand" onClick={()=>setTab(0)} aria-label="CertDeck 홈"><span className="brand-icon"><Icon name="book" size={23}/></span><span>CertDeck</span></button>
   <span className="header-divider"/><span className="brand-caption">{import.meta.env.MODE === 'pages' ? '학습 기록' : 'PYTHON FLASHCARDS'}</span>
+  {import.meta.env.MODE==='pages'&&<button className="theme-btn status-btn" aria-current={tab===5?'page':undefined} onClick={()=>setTab(5)}><Icon name="stack" size={16}/><span>저장 상태</span></button>}
   <button className="theme-btn" aria-label={state?.settings.dark?'라이트 모드로 전환':'다크 모드로 전환'} disabled={!state}
     onClick={()=>settings({...state.settings,dark:!state.settings.dark}).catch(()=>notify('설정을 저장하지 못했어요. 다시 시도해 주세요.'))}>
    <Icon name={state?.settings.dark?'sun':'moon'} size={16}/><span>{state?.settings.dark?'라이트 모드':'다크 모드'}</span></button>
  </div></header>
- <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud/>}{tab===4&&<Speaking initial={speakTest}/>}{!state?tab!==4&&<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
+ <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud onStatus={()=>setTab(5)}/>}{tab===4&&<Speaking initial={speakTest}/>}{tab===5&&<StorageStatus/>}{!state?tab<4&&<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
   {decks.length>1&&(tab===0||tab===2||tab===3)&&<DeckSwitch decks={decks} current={current.id} onChange={chooseDeck}/>}
   {tab===0&&<Home deck={current} cards={deckCards} answers={deckAnswers} shuffle={state.settings.shuffle} start={start} library={name=>{setCategory(name);setTab(2)}}/>}
   {deck.length>0&&<div hidden={tab!==1}><Study key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)} active={tab===1}/></div>}

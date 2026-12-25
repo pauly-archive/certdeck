@@ -2,7 +2,8 @@ import deck from '../../cards.json'
 import history from '../decks/history.json'
 import type { State } from '../model'
 import { isDeckId, tagDeck, withoutDeck } from '../decks'
-import { owner, progressKey, readProgress, saveProgress } from './scope'
+import { APP, owner, progressKey, readProgress, saveProgress } from './scope'
+import { isQuotaError } from './status'
 
 // AICE 카드와 한국사 카드를 함께 내려준다. 화면이 고른 묶음의 카드만 골라 쓴다.
 const aice = Array.isArray(deck) ? deck : (deck as { cards: State['cards'] }).cards
@@ -43,8 +44,18 @@ function handle(path: string, init: RequestInit, id: string | null) {
   }
 }
 
+// 저장 공간이 가득 차면 동기화 상태와 저장 상태 화면의 최근 문제에 알립니다. 요청은 그대로 실패합니다.
+function run(path: string, init: RequestInit, id: string | null) {
+  try {
+    return handle(path, init, id)
+  } catch (e) {
+    if (isQuotaError(e)) window.dispatchEvent(new Event(APP + ':storage-error'))
+    throw e
+  }
+}
+
 export function browserRequest(path: string, init: RequestInit) {
   const id = owner()
-  if (navigator.locks) return navigator.locks.request(progressKey(id), () => handle(path, init, id))
-  return handle(path, init, id)
+  if (navigator.locks) return navigator.locks.request(progressKey(id), () => run(path, init, id))
+  return run(path, init, id)
 }

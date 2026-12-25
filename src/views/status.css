@@ -1,0 +1,32 @@
+/* 저장 상태 화면: 무채색 면과 1px 테두리, 강조색 하나. */
+.st-view { max-width: 860px; margin: 0 auto; color: var(--color-text); display: grid; gap: 14px; }
+.st-title { font-size: 26px; letter-spacing: -0.02em; margin-top: 6px; }
+.st-lead { color: var(--color-text-2); font-size: 14px; line-height: 1.6; }
+.st-card { border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); padding: 14px 16px; display: grid; gap: 10px; font-size: 14px; line-height: 1.6; }
+.st-card h2 { font-size: 16px; }
+.st-muted { color: var(--color-muted); font-size: 13px; }
+.st-warn { color: var(--color-danger); font-size: 13px; }
+.st-scroll { overflow-x: auto; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.st-table th, .st-table td { border: 1px solid var(--color-border); padding: 6px 9px; text-align: left; vertical-align: top; }
+.st-table thead th, .st-table tfoot th, .st-table tfoot td { background: var(--color-surface-2); font-weight: 600; }
+.st-table tbody th { font-weight: 400; font-family: var(--font-mono); font-size: 12px; }
+.st-table td:not(:first-child), .st-table thead th { white-space: nowrap; }
+.st-mine th, .st-mine td { font-weight: 700; }
+.st-mine th { box-shadow: inset 3px 0 0 var(--color-accent); }
+.st-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--color-border-strong); border-radius: 3px; font: 600 12px var(--font-sans); color: var(--color-text-2); white-space: nowrap; }
+.st-list { display: grid; gap: 4px; margin: 0; }
+.st-list div { display: grid; grid-template-columns: 9em 1fr; gap: 8px; }
+.st-list dt { color: var(--color-muted); }
+.st-list dd { margin: 0; }
+.st-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.st-events li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; border-bottom: 1px solid var(--color-border); padding-bottom: 6px; font-size: 13px; }
+.st-events .st-tag { margin-left: 0; }
+.st-events time { color: var(--color-muted); font-family: var(--font-mono); font-size: 12px; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-btn { min-height: 36px; padding: 0 14px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); font-size: 13px; font-weight: 600; }
+.st-btn:disabled { opacity: .5; }
+@media (max-width: 640px) {
+  .st-title { font-size: 22px; }
+  .st-list div { grid-template-columns: 1fr; gap: 0; }
+}

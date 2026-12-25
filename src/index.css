@@ -12,3 +12,5 @@
 .account-actions button:disabled{opacity:.55}
 .account-sub{font-size:13px;margin-top:12px;letter-spacing:0}
 .backup-message:empty{display:none}
+.status-btn{margin-left:auto}.status-btn+.theme-btn{margin-left:0}.status-btn[aria-current]{border-color:var(--color-accent);color:var(--color-text)}
+.account-link{background:none;border:0;padding:0;color:var(--color-accent);font-weight:600;text-decoration:underline}
