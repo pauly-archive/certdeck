@@ -3,7 +3,7 @@ import { BUILTIN_BANK, LEVELS, OPIC_TYPES, adjustLevel, firstSession, refsFor, s
 import type { Adjust, OpicBank, OpicItem } from '../speaking/opic'
 import { ACTIVITIES, COURSE, EMPTY_SURVEY, JOB, MIN_ACTIVITIES, RESIDENCE, STUDENT, activityCount, surveyGaps } from '../speaking/survey'
 import type { SurveyAnswers, SurveyChoice } from '../speaking/survey'
-import { estimate, words } from '../speaking/estimate'
+import { estimate, sentences, SOURCE_NAMES, words } from '../speaking/estimate'
 import type { Answer } from '../speaking/estimate'
 import { Recorder, canSpeak, clock, speak, stopSpeaking, unlockAudio } from '../speaking/media'
 import { Transcriber, canTranscribe } from '../speaking/transcribe'
@@ -344,10 +344,10 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       {result ? <>
         <p><b className="sp-total">{result.low === result.high ? result.low : `${result.low} ~ ${result.high}`}</b> <span className="sp-muted">{result.method === 'transcript' ? '인식한 답변 기준' : '답변 시간 기준'}</span></p>
         <h3>근거</h3>
-        <ul className="sp-notes">{result.basis.map(b => <li key={b}>{b}</li>)}</ul>
+        <ul className="sp-notes">{result.basis.map(b => <li key={b.text}>{b.text} <span className="sp-src">{SOURCE_NAMES[b.source]}</span></li>)}</ul>
         <h3>보완할 점</h3>
         <ol className="sp-notes">{result.tips.map(t => <li key={t}>{t}</li>)}</ol>
-        <p className="sp-note">ACTFL은 채점 방식을 공개하지 않습니다. 이 범위는 발화량, 시제, 롤플레이 질문과 대안 수, 건너뛴 문항을 보고 낸 연습용 추정이며 실제 등급과 다를 수 있습니다. 발음, 문법 정확도, 내용의 질은 계산하지 않으니 아래 녹음과 자가 점검으로 확인합니다.</p>
+        <p className="sp-note">ACTFL은 채점 방식을 공개하지 않습니다. 근거마다 ACTFL 등급 설명, 응시 후기, 이 앱이 정한 연습용 기준 중 어디서 왔는지 붙였습니다. 실제 등급과 다를 수 있고, 발음과 문법 정확도와 내용의 질은 계산하지 않으니 아래 녹음과 자가 점검으로 확인합니다.</p>
       </> : <p className="sp-muted">답한 문항이 없어 예상 등급을 낼 수 없습니다.</p>}
     </section>
     <ol className="sp-review">{shown.map(q => {
@@ -355,7 +355,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       const all = refsFor(bank, q.topicId)
       return <li key={q.no} className="sp-review-item">
         <header><b>Q{q.no}</b><span>{OPIC_TYPES[q.type].label}</span><span className="sp-muted">{q.topic}</span>
-          {a && <span className="sp-muted">{a.seconds}초{a.text !== null ? `, ${words(a.text).length}단어` : ''}</span>}</header>
+          {a && <span className="sp-muted">{a.seconds}초{a.text !== null ? `, ${words(a.text).length}단어, 약 ${sentences(a.text)}문장` : ''}</span>}</header>
         <p className="sp-question" lang="en">{q.text}</p>
         {a?.text && <p className="sp-transcript" lang="en">{a.text}</p>}
         {a && a.text === '' && <p className="sp-muted">인식한 말이 없습니다.</p>}

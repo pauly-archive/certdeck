@@ -158,7 +158,32 @@ test('예상 등급은 인접한 두 등급과 근거, 보완할 점을 돌려�
   const silent = E.estimate(types.map((type, i) => ({ no: i + 1, type, text: '', seconds: 2 })))
   assert.equal(silent.method, 'time')
   assert.deepEqual([silent.low, silent.high], ['NL', 'NM'])
-  assert.ok(E.pastRatio('yesterday i went there and played') > 0.2)
+  assert.ok(E.staysPast('yesterday i went there and played'))
+  assert.ok(!E.staysPast('i usually go there and i like it'))
+  assert.ok(long.basis.every(b => ['actfl', 'review', 'practice'].includes(b.source)))
+})
+
+test('예상 등급 근거는 공식 설명과 후기 기준을 따릅니다', () => {
+  const concert = 'I still remember my first concert I went with my friend last summer We were so far from the stage that we could barely see the singer halfway through my favorite song the band stopped playing so then everyone around us started singing even my shy friend joined in I forgot all about our seats for a minute it felt like we were part of the show'
+  const n = E.sentences(concert)
+  assert.ok(n >= 5 && n <= 9, '여섯 문장짜리 답을 ' + n + '문장으로 셉니다')
+  assert.equal(E.sentences('um yes'), 0)
+  const types = ['intro', 'describe', 'habit', 'past', 'describe', 'habit', 'past', 'describe', 'past', 'compare', 'ask', 'solve', 'experience', 'compare', 'issue']
+  const rich = 'at first i went to a quiet cozy cafe because it was really peaceful and so we stayed there for hours then we walked to a beautiful park and it was crowded but lively and i felt happy after that we ate delicious spicy food and it was cheap and the staff were friendly and we were grateful finally i took a train home and i was exhausted but the place was modern and comfortable and memorable'
+  const run = (extra = {}) => E.estimate(types.map((type, i) => ({ no: i + 1, type, text: extra[i + 1] ?? rich, seconds: 80 })))
+  const ask = rich + ' do you have a room? how much is it? is there parking? what time is checkout?'
+  const solve = rich + ' how about tomorrow? or i could pay more. would it be possible to change?'
+  const best = run({ 11: ask, 12: solve })
+  assert.deepEqual([best.low, best.high], ['IH', 'AL'], 'AL 은 발화량, 시제, 롤플레이, 연결어, 형용사 조건을 모두 넘을 때 나옵니다')
+  const g = E.GRADES
+  assert.ok(g.indexOf(run({ 11: ask }).high) <= g.indexOf('IM3'), '12번에 대안이 없으면 IM3 위로 가지 않습니다')
+  assert.ok(g.indexOf(run({ 12: solve }).high) <= g.indexOf('IM2'), '11번에 질문이 없으면 IM2 위로 가지 않습니다')
+  assert.deepEqual([run({ 11: ask, 12: solve, 14: '', 15: '' }).high], ['AL'], '14번과 15번만 넘기면 내리지 않습니다')
+  const many = run({ 11: ask, 12: solve, 2: '', 3: '', 5: '', 6: '', 8: '', 14: '' })
+  assert.ok(g.indexOf(many.high) <= g.indexOf('IL'), '6문항을 넘기면 IL 위로 가지 않습니다')
+  const present = 'i usually go to a quiet cozy cafe because it is peaceful and so i stay there and i like it and then i walk to a beautiful park and it is crowded but lively and i feel happy'
+  const flat = run({ 4: present, 7: present, 9: present, 13: present, 11: ask, 12: solve })
+  assert.ok(g.indexOf(flat.high) <= g.indexOf('IM3'), '과거 경험을 현재 시제로만 말하면 IM3 위로 가지 않습니다')
 })
 
 test('TOEIC 예상 점수는 10점 단위 두 점수입니다', () => {
