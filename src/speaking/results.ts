@@ -20,6 +20,8 @@ export interface OpicResult {
   second: number | null
   answered: number
   checks: string[]
+  /** Practice estimate shown on the review screen. Older results have none */
+  estimate?: { low: string; high: string; method: 'transcript' | 'time' }
 }
 
 export type SpeakingResult = ToeicResult | OpicResult
@@ -30,6 +32,13 @@ export const RESULTS_NAME = 'speaking-results:v1'
 const int = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi
 const date = (v: unknown) => typeof v === 'string' && Number.isFinite(Date.parse(v))
 
+const GRADE_NAMES = ['NL', 'NM', 'NH', 'IL', 'IM1', 'IM2', 'IM3', 'IH', 'AL']
+function validEstimate(v: unknown): boolean {
+  if (!v || typeof v !== 'object') return false
+  const e = v as Record<string, unknown>
+  return GRADE_NAMES.includes(e.low as string) && GRADE_NAMES.includes(e.high as string) && (e.method === 'transcript' || e.method === 'time')
+}
+
 export function validResult(x: unknown): x is SpeakingResult {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return false
   const r = x as Record<string, unknown>
@@ -39,7 +48,7 @@ export function validResult(x: unknown): x is SpeakingResult {
   }
   if (r.test === 'opic') {
     return int(r.level, 1, 6) && (r.second === null || int(r.second, 1, 6)) && int(r.answered, 0, 15) &&
-      Array.isArray(r.checks) && r.checks.every(c => typeof c === 'string')
+      Array.isArray(r.checks) && r.checks.every(c => typeof c === 'string') && (r.estimate === undefined || validEstimate(r.estimate))
   }
   return false
 }

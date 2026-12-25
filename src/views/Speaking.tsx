@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { isUnlocked, unlock } from '../speaking/lock'
 import ToeicMock from './ToeicMock'
 import OpicMock from './OpicMock'
 import { TOEIC_SETS } from '../speaking/toeic'
@@ -15,12 +17,39 @@ const readSafe = (): SpeakingResult[] => {
 const when = (at: string) => new Date(at).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
 const summary = (r: SpeakingResult) => r.test === 'toeic'
   ? `${r.total} / ${r.max}점, 채점 ${r.rated}/11문항`
-  : `${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}, ${r.answered}문항, 점검 영역 ${r.checks.length}/4`
+  : `${r.estimate ? `예상 ${r.estimate.low === r.estimate.high ? r.estimate.low : r.estimate.low + ' ~ ' + r.estimate.high}, ` : ''}${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}, ${r.answered}문항, 점검 영역 ${r.checks.length}/4`
+
+function Lock({ onOpen }: { onOpen: () => void }) {
+  const [code, setCode] = useState('')
+  const [state, setState] = useState<'' | 'busy' | 'wrong' | 'error'>('')
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!code.trim() || state === 'busy') return
+    setState('busy')
+    const r = await unlock(code)
+    if (r === 'ok') onOpen()
+    else { setState(r); setCode('') }
+  }
+  return <div className="sp-view">
+    <h1 className="sp-title">말하기 모의고사</h1>
+    <form className="sp-lock" onSubmit={e => void submit(e)}>
+      <p>아직 개발자 모드에서만 작동합니다.</p>
+      <label>코드<input type="password" inputMode="numeric" autoComplete="off" value={code} onChange={e => { setCode(e.target.value); if (state !== 'busy') setState('') }} /></label>
+      <p className="sp-muted">힌트: 만든 사람 생일</p>
+      <div className="sp-actions">
+        <button type="submit" className="sp-btn primary" disabled={!code.trim() || state === 'busy'}>{state === 'busy' ? '확인 중' : '열기'}</button>
+        <span className="sp-muted" aria-live="polite">{state === 'wrong' ? '코드가 맞지 않아요.' : state === 'error' ? '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.' : ''}</span>
+      </div>
+    </form>
+  </div>
+}
 
 export default function Speaking({ initial }: { initial?: SpeakingTest | null }) {
+  const [open, setOpen] = useState(isUnlocked)
   const [test, setTest] = useState<SpeakingTest | null>(initial ?? null)
   const [results, setResults] = useState<SpeakingResult[]>(readSafe)
   const exit = () => { setTest(null); setResults(readSafe()) }
+  if (!open) return <Lock onOpen={() => setOpen(true)} />
   if (test === 'toeic') return <ToeicMock onExit={exit} />
   if (test === 'opic') return <OpicMock onExit={exit} />
   const best = bestToeic(results)
@@ -29,7 +58,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   }
   return <div className="sp-view">
     <h1 className="sp-title">말하기 모의고사</h1>
-    <p className="sp-lead">실제 시험 순서와 시간에 맞춘 연습 문제입니다. 문항은 모두 이 앱에서 새로 만든 연습용입니다.</p>
+    <p className="sp-lead">실제 시험 순서와 시간에 맞춘 연습 문제입니다. 끝나면 예상 점수 범위와 근거, 보완할 점을 보여 줍니다.</p>
     <div className="sp-cards">
       <section className="sp-card">
         <h2>TOEIC Speaking</h2>
@@ -40,7 +69,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
       <section className="sp-card">
         <h2>OPIc</h2>
         <p>설문과 자가 평가 뒤 15문항. 질문은 두 번까지 듣고 답변 시간 제한 없이 말합니다. 7번 뒤에 난이도를 다시 고릅니다.</p>
-        <p className="sp-muted">설문 주제 12개, 돌발 주제 5개, 롤플레이 6개</p>
+        <p className="sp-muted">실제 설문 4부분, 응시 후기 기반 문항은 주인 계정에서만</p>
         <button type="button" className="sp-btn primary" onClick={() => setTest('opic')}>시작</button>
       </section>
     </div>

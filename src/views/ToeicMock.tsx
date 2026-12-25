@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TOEIC_LEVELS, TOEIC_PARTS, TOEIC_SETS, maxRaw, partOf, toeicSteps } from '../speaking/toeic'
+import { toeicRange } from '../speaking/estimate'
 import type { ToeicQuestion, ToeicSchedule, ToeicSet } from '../speaking/toeic'
-import { Recorder, beep, canSpeak, clock, readingTime, speak, stopSpeaking, unlockAudio } from '../speaking/media'
+import { Recorder, beep, canSpeak, readingTime, speak, stopSpeaking, unlockAudio } from '../speaking/media'
 import ClipPlayer from './ClipPlayer'
 import { saveSpeakingResult } from '../speaking/resultStore'
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+/** Countdown in the 00:00:45 form the ETS sample test shows. */
+const hms = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `00:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` }
 
 function Schedule({ data }: { data: ToeicSchedule }) {
   return <div className="sp-schedule" lang="en">
@@ -151,28 +154,36 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     const phase = step.type === 'narrate' ? (step.directions ? '안내' : '듣기') : step.type === 'beep' ? '답변 시작' : step.phase === 'prep' ? '준비 시간' : step.phase === 'reading' ? '읽기 시간' : '답변 시간'
     const caption = step.type === 'narrate' && step.caption ? step.say : ''
     const recording = timed && step.phase === 'response'
-    return <div className="sp-view">
-      <div className="sp-run">
-        <div className="sp-bar">
-          <span><b>Question {step.q}</b> of 11</span><span className="sp-muted">{part.name}</span>
-        </div>
-        <div className="sp-status">
-          <span className={'sp-phase' + (recording ? ' sp-rec' : '')} aria-live="polite">{phase}{recording ? (mic ? ' 녹음 중' : ' 녹음 없음') : ''}</span>
-          <span className="sp-time">{timed ? clock(left) : ''}</span>
-        </div>
-        <div className="sp-track" aria-hidden="true"><i style={{ width: timed ? Math.min(100, Math.max(0, 100 - left / (step.seconds * 10))) + '%' : '0%' }} /></div>
-        <div className="sp-body">
+    const label = !timed ? '' : step.phase === 'response' ? 'RESPONSE TIME' : 'PREPARATION TIME'
+    return <div className="sp-view sp-exam-view">
+      <div className="ex ex-toeic">
+        <div className="ex-head"><span className="ex-brand">TOEIC Speaking</span><span className="ex-q">Question {step.q} of 11</span></div>
+        <div className="ex-sub">Questions {part.first === part.last ? part.first : part.first + '-' + part.last}: {part.name}</div>
+        <div className="ex-body">
           {step.type === 'narrate' && step.directions
-            ? <div className="sp-directions"><p className="sp-part">Questions {part.first === part.last ? part.first : part.first + '-' + part.last}: {part.name}</p><p lang="en">{part.directions}</p></div>
+            ? <div className="sp-directions"><p lang="en"><b>Directions:</b> {part.directions}</p></div>
             : <Prompt set={set} q={q} caption={caption || (voice || (timed && step.phase === 'reading') ? '' : q.text)} voice={voice} />}
         </div>
+        {timed && <div className={'ex-timer' + (recording ? ' rec' : '')}><div><span>{label}</span><b>{hms(left)}</b></div></div>}
+        <div className="sp-track" aria-hidden="true"><i style={{ width: timed ? Math.min(100, Math.max(0, 100 - left / (step.seconds * 10))) + '%' : '0%' }} /></div>
+        <div className="ex-foot">
+          <span className={'ex-recline' + (recording ? ' sp-rec' : '')} aria-live="polite"><span className={'ex-dot' + (recording && mic ? ' on' : '')} />{phase}{recording ? (mic ? ' 녹음 중' : ' 녹음 없음') : ''}</span>
+          <button type="button" className="sp-btn ex-next" onClick={end}>종료</button>
+        </div>
       </div>
-      <div className="sp-actions"><button type="button" className="sp-btn" onClick={end}>종료</button></div>
     </div>
   }
 
   const total = Object.values(scores).reduce((a, b) => a + b, 0)
   const rated = Object.keys(scores).length
+  const range = rated === 11 ? toeicRange(total, maxRaw()) : null
+  const levelOf = (score: number) => TOEIC_LEVELS.find(l => { const [lo, hi] = l.range.split('~').map(Number); return score >= lo && score <= hi })?.level ?? 1
+  // Parts whose self-rated share is lowest come first in the advice.
+  const weak = range ? TOEIC_PARTS.map(p => {
+    const nos = Array.from({ length: p.last - p.first + 1 }, (_, i) => p.first + i)
+    const got = nos.reduce((a, n) => a + (scores[n] ?? 0), 0)
+    return { p, share: got / (nos.length * p.scale) }
+  }).filter(x => x.share < 0.67).sort((a, b) => a.share - b.share).slice(0, 2) : []
   const saveResult = () => {
     try {
       saveSpeakingResult({ test: 'toeic', id: runId.current || 'toeic-' + Date.now(), at: new Date().toISOString(), setId: set.id, title: set.title, total, max: maxRaw(), rated })
@@ -211,7 +222,16 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         <button type="button" className="sp-btn" onClick={saveResult} disabled={!rated || saved === 'ok'}>{saved === 'ok' ? '저장함' : '결과 저장'}</button>
         <span className="sp-muted" aria-live="polite">{saved === 'ok' ? '말하기 첫 화면의 최근 기록에서 볼 수 있어요.' : saved === 'error' ? '브라우저 저장 공간에 저장하지 못했어요.' : rated ? '자가 채점 합계를 이 브라우저에 남겨요.' : '한 문항 이상 채점하면 저장할 수 있어요.'}</span>
       </div>
-      <p className="sp-note">실제 점수는 문항별 점수를 합산해 0~200점, 10점 단위로 환산합니다. ETS는 환산표를 공개하지 않으므로 이 화면은 예상 점수를 계산하지 않습니다.</p>
+      {range ? <div className="sp-estimate">
+        <h2>예상 점수</h2>
+        <p><b className="sp-total">{range.low}~{range.high}점</b> <span className="sp-muted">{levelOf(range.low) === levelOf(range.high) ? `Level ${levelOf(range.low)}` : `Level ${levelOf(range.low)} ~ ${levelOf(range.high)}`}</span></p>
+        <h3>근거</h3>
+        <ul className="sp-notes"><li>자가 채점 합계 {total} / {maxRaw()}점을 200점 만점에 비례해 10점 단위로 바꾼 점수와, 자가 채점이 후해지기 쉬워 그 아래 10점을 범위로 잡았습니다.</li>
+          {TOEIC_PARTS.map(p => { const nos = Array.from({ length: p.last - p.first + 1 }, (_, i) => p.first + i); return <li key={p.kind}>{p.label}: {nos.reduce((a, n) => a + (scores[n] ?? 0), 0)} / {nos.length * p.scale}점</li> })}</ul>
+        <h3>보완할 점</h3>
+        <ol className="sp-notes">{weak.length ? weak.map(({ p }) => <li key={p.kind}><b>{p.label}</b> {p.tip}</li>) : <li>모든 유형이 배점의 3분의 2 이상입니다. 11번 의견 말하기를 이유 두 가지와 예시로 60초 채우는 연습을 이어 갑니다.</li>}</ol>
+        <p className="sp-note">ETS는 환산표를 공개하지 않습니다. 실제 점수는 문항별 점수를 합산해 0~200점, 10점 단위로 환산하므로 이 범위는 연습용 추정입니다. 이 시험은 응시 후기 기반 문항 자료가 없어 새로 만든 연습 문항만 씁니다.</p>
+      </div> : <p className="sp-note">11문항을 모두 채점하면 예상 점수 범위와 보완할 점을 보여 줍니다. ETS는 환산표를 공개하지 않으므로 범위는 연습용 추정입니다.</p>}
       <table className="sp-table"><thead><tr><th>레벨</th><th>점수 범위</th></tr></thead>
         <tbody>{TOEIC_LEVELS.map(l => <tr key={l.level}><td>Level {l.level}</td><td>{l.range}</td></tr>)}</tbody></table>
     </section>

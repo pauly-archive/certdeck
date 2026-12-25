@@ -1,6 +1,8 @@
 // OPIc mock test data. The session structure follows opic.or.kr. The question
-// order inside a session is the pattern test takers report, and every question
-// below is original practice material.
+// order inside a session is the pattern test takers report. The questions in
+// this file are original practice material. A signed-in owner can load a
+// private bank from pauly-api instead, written from test taker reports; it
+// has the same shape as BUILTIN_BANK and is never stored in this repository.
 
 export type OpicType = 'intro' | 'describe' | 'habit' | 'past' | 'compare' | 'issue' | 'ask' | 'solve' | 'experience'
 export type Adjust = 'easier' | 'same' | 'harder'
@@ -18,7 +20,7 @@ export interface OpicTopic {
 
 export interface OpicRoleplay { id: string; name: string; ask: string; solve: string; experience: string }
 
-export interface OpicItem { no: number; type: OpicType; topic: string; text: string }
+export interface OpicItem { no: number; type: OpicType; topic: string; topicId: string; text: string }
 
 export const OPIC_TYPES: Record<OpicType, { label: string; tip: string }> = {
   intro: { label: '자기소개', tip: '이름, 하는 일, 관심사를 서너 문장으로 짧게 말하고 다음 문항에 힘을 아낍니다.' },
@@ -174,8 +176,6 @@ export const LEVELS: { level: number; text: string }[] = [
   { level: 6, text: '낯선 주제와 문제 상황도 막힘없이 설명합니다' },
 ]
 
-export const MIN_SURVEY = 4
-
 export function seeded(seed: number): () => number {
   let a = seed >>> 0
   return () => {
@@ -207,26 +207,125 @@ export function finalTypes(level: number): OpicType[] {
   return clampLevel(level) <= 2 ? ['describe', 'habit'] : ['compare', 'issue']
 }
 
-function combo(topic: OpicTopic, types: OpicType[], start: number): OpicItem[] {
-  return types.map((type, i) => ({ no: start + i, type, topic: topic.name, text: topic[type] as string }))
+export type BankType = 'describe' | 'habit' | 'past' | 'compare' | 'issue'
+
+export interface BankTopic {
+  id: string
+  name: string
+  kind: 'survey' | 'unexpected'
+  /** Survey option ids (survey.ts) that make this topic a survey topic */
+  survey: string[]
+  keywords?: string[]
+  questions: Partial<Record<BankType, string[]>>
 }
 
-export function surveyTopics(picks: string[]): OpicTopic[] {
-  return [HOME, ...SURVEY.filter(t => picks.includes(t.id))]
+export interface BankRoleplay { id: string; name: string; keywords?: string[]; ask: string; solve: string; experience: string }
+
+export interface OpicRef { section: string; text: string; topics: string[]; firstSeen: string }
+
+export interface OpicBank {
+  source: 'builtin' | 'private'
+  topics: BankTopic[]
+  roleplays: BankRoleplay[]
+  refs: OpicRef[]
+  syncedAt: string | null
 }
 
-export function firstSession(picks: string[], level: number, rand: () => number): OpicItem[] {
-  const pool = surveyTopics(picks)
-  const a = pick(pool, rand)
-  const b = pick(pool.filter(t => t.id !== a.id), rand)
+const SURVEY_LINKS: Record<string, string[]> = {
+  home: ['alone', 'friends', 'family', 'dorm'], movies: ['movies'], concerts: ['performance', 'concert'], park: ['park'],
+  cafe: ['cafe'], shopping: ['shopping'], music: ['music'], cooking: ['cooking', 'cooking-show'], walking: ['walking'],
+  jogging: ['jogging'], cycling: ['cycling'], domestic: ['domestic'], overseas: ['overseas'],
+}
+
+function toBank(t: OpicTopic, kind: BankTopic['kind']): BankTopic {
+  const questions: BankTopic['questions'] = { describe: [t.describe], habit: [t.habit], past: [t.past], compare: [t.compare] }
+  if (t.issue) questions.issue = [t.issue]
+  return { id: t.id, name: t.name, kind, survey: kind === 'survey' ? SURVEY_LINKS[t.id] ?? [] : [], questions }
+}
+
+export const BUILTIN_BANK: OpicBank = {
+  source: 'builtin',
+  topics: [toBank(HOME, 'survey'), ...SURVEY.map(t => toBank(t, 'survey')), ...UNEXPECTED.map(t => toBank(t, 'unexpected'))],
+  roleplays: ROLEPLAYS,
+  refs: [],
+  syncedAt: null,
+}
+
+/** Checks a bank from the API before use. Anything malformed falls back to the built-in bank. */
+export function validBank(x: unknown): x is Omit<OpicBank, 'source'> {
+  if (!x || typeof x !== 'object') return false
+  const b = x as Record<string, unknown>
+  const str = (v: unknown) => typeof v === 'string' && v.length > 0
+  const list = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every(str)
+  if (!Array.isArray(b.topics) || !Array.isArray(b.roleplays) || !Array.isArray(b.refs)) return false
+  const topicsOk = b.topics.every(t => t && str(t.id) && str(t.name) && (t.kind === 'survey' || t.kind === 'unexpected') && Array.isArray(t.survey) &&
+    t.questions && ['describe', 'habit', 'past', 'compare'].every(k => list(t.questions[k])) && (t.questions.issue === undefined || list(t.questions.issue)))
+  const rolesOk = b.roleplays.every(r => r && str(r.id) && str(r.name) && str(r.ask) && str(r.solve) && str(r.experience))
+  const refsOk = b.refs.every(r => r && typeof r.text === 'string' && Array.isArray(r.topics))
+  return topicsOk && rolesOk && refsOk && b.topics.some(t => t.kind === 'unexpected') && b.roleplays.length > 0
+}
+
+/** Survey topics that match the survey answers: the residence and the Part 4 picks. */
+export function surveyTopics(bank: OpicBank, picks: string[]): BankTopic[] {
+  return bank.topics.filter(t => t.kind === 'survey' && t.survey.some(id => picks.includes(id)))
+}
+
+/** Reports that mention a topic or roleplay. Roleplay ids carry an rp: prefix. */
+export function refsFor(bank: OpicBank, id: string): OpicRef[] {
+  return bank.refs.filter(r => r.topics.includes(id))
+}
+
+// Topics that test takers report more often come up more often.
+function weighted<T extends { id: string }>(bank: OpicBank, list: T[], rand: () => number, prefix = ''): T {
+  const weights = list.map(t => 1 + refsFor(bank, prefix + t.id).length)
+  let n = rand() * weights.reduce((a, b) => a + b, 0)
+  for (let i = 0; i < list.length; i++) if ((n -= weights[i]) < 0) return list[i]
+  return list[list.length - 1]
+}
+
+function combo(topic: BankTopic, types: OpicType[], start: number, rand: () => number): OpicItem[] {
+  return types.map((type, i) => {
+    const qs = topic.questions[type as BankType] ?? []
+    return { no: start + i, type, topic: topic.name, topicId: topic.id, text: qs[Math.floor(rand() * qs.length) % qs.length] }
+  })
+}
+
+const has = (t: BankTopic, types: OpicType[]) => types.every(k => (t.questions[k as BankType] ?? []).length > 0)
+
+/**
+ * Questions 1 to 7. Set one is a survey topic. Set two is a survey topic or an
+ * unexpected one, because test takers say at most half the questions follow
+ * the survey. With fewer than two matching survey topics, unexpected topics fill in.
+ */
+export function firstSession(bank: OpicBank, picks: string[], level: number, rand: () => number): OpicItem[] {
   const types = comboTypes(level)
-  return [{ no: 1, type: 'intro', topic: '자기소개', text: INTRO }, ...combo(a, types, 2), ...combo(b, types, 5)]
+  const survey = surveyTopics(bank, picks).filter(t => has(t, types))
+  const unexpected = bank.topics.filter(t => t.kind === 'unexpected' && has(t, types))
+  const a = survey.length ? weighted(bank, survey, rand) : weighted(bank, unexpected, rand)
+  const rest = survey.filter(t => t.id !== a.id)
+  const b = rest.length && rand() < 0.5 ? weighted(bank, rest, rand) : weighted(bank, unexpected.filter(t => t.id !== a.id), rand)
+  return [{ no: 1, type: 'intro', topic: '자기소개', topicId: 'intro', text: INTRO }, ...combo(a, types, 2, rand), ...combo(b, types, 5, rand)]
 }
 
-export function secondSession(level: number, rand: () => number): OpicItem[] {
-  const third = pick(UNEXPECTED, rand)
-  const role = pick(ROLEPLAYS, rand)
-  const last = pick(UNEXPECTED.filter(t => t.id !== third.id), rand)
-  const roleplay: OpicItem[] = (['ask', 'solve', 'experience'] as const).map((type, i) => ({ no: 11 + i, type, topic: role.name, text: role[type] }))
-  return [...combo(third, comboTypes(level), 8), ...roleplay, ...combo(last, finalTypes(level), 14)]
+/**
+ * Questions 8 to 15 after the level is set again. Set three is an unexpected
+ * topic when the first session had none, else either kind. Then a roleplay,
+ * then two final questions on a topic not used yet.
+ */
+export function secondSession(bank: OpicBank, picks: string[], first: OpicItem[], level: number, rand: () => number): OpicItem[] {
+  const types = comboTypes(level)
+  const used = new Set(first.map(x => x.topicId))
+  const fresh = (t: BankTopic) => !used.has(t.id)
+  const unexpected = bank.topics.filter(t => t.kind === 'unexpected' && fresh(t) && has(t, types))
+  const hadUnexpected = first.some(x => bank.topics.find(t => t.id === x.topicId)?.kind === 'unexpected')
+  const survey = surveyTopics(bank, picks).filter(t => fresh(t) && has(t, types))
+  const third = hadUnexpected && survey.length && rand() < 0.5 ? weighted(bank, survey, rand) : weighted(bank, unexpected.length ? unexpected : survey, rand)
+  used.add(third.id)
+  const role = weighted(bank, bank.roleplays, rand, 'rp:')
+  const roleplay: OpicItem[] = (['ask', 'solve', 'experience'] as const).map((type, i) => ({ no: 11 + i, type, topic: role.name, topicId: 'rp:' + role.id, text: role[type] }))
+  const finals = finalTypes(level)
+  const open = bank.topics.filter(t => !used.has(t.id) && has(t, finals))
+  const pool = open.length ? open : bank.topics.filter(t => has(t, finals))
+  const last = weighted(bank, pool.some(t => t.kind === 'unexpected') ? pool.filter(t => t.kind === 'unexpected') : pool, rand)
+  return [...combo(third, types, 8, rand), ...roleplay, ...combo(last, finals, 14, rand)]
 }

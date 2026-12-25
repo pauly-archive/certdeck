@@ -3,10 +3,8 @@ import { DeskArt } from './DeskArt'
 import type { Answer, Card } from '../model'
 import type { DeckInfo } from '../decks'
 import type { CSSProperties } from 'react'
-import type { SpeakingTest } from '../views/Speaking'
-import '../views/speaking.css'
-interface Props {deck:DeckInfo; cards:Card[]; answers:Answer[]; shuffle:boolean; start:(review:boolean)=>void; library:(name:string)=>void; speaking:(test:SpeakingTest)=>void}
-export default function Home({deck,cards,answers,shuffle,start,library,speaking}:Props){
+interface Props {deck:DeckInfo; cards:Card[]; answers:Answer[]; shuffle:boolean; start:(review:boolean)=>void; library:(name:string)=>void}
+export default function Home({deck,cards,answers,shuffle,start,library}:Props){
  const groups=deck.categories
  const known=new Map(answers.map(a=>[a.cardId,a.known]))
  const count=cards.filter(c=>known.get(c.id)).length
@@ -38,12 +36,6 @@ export default function Home({deck,cards,answers,shuffle,start,library,speaking}
       <p>{g.desc}</p><div className="cat-track"><i style={{width:pct(done,list.length)+'%'}}/></div>
       <div className="cat-bottom"><span>암기 <b>{done}</b> / {list.length}장</span><strong>{pct(done,list.length)}%</strong></div>
     </button>})}</div>
-  </section>
-  <section className="speaking-entry"><header className="cat-heading"><h2><Icon name="mic" size={19}/>말하기 모의고사</h2><span>시험 2종</span></header>
-   <div className="speaking-links">
-    <button onClick={()=>speaking('toeic')}><strong>TOEIC Speaking</strong><small>11문항, 약 20분, 문항별 준비와 답변 시간</small></button>
-    <button onClick={()=>speaking('opic')}><strong>OPIc</strong><small>설문과 자가 평가 뒤 15문항, 난이도 재조정</small></button>
-   </div>
   </section>
  </div>
 }

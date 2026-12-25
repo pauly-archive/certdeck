@@ -143,6 +143,8 @@ function loadToken(): string | null {
     return null;
   }
 }
+/** 지금 계정의 아직 유효한 ID 토큰. 없으면 null */
+export const currentToken = () => loadToken();
 function saveToken(t: string | null) {
   try {
     if (t) sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, owner: owner() }));

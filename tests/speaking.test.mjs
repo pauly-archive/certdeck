@@ -5,6 +5,8 @@ import { existsSync, readFileSync } from 'node:fs'
 const T = await import('../src/speaking/toeic.ts')
 const O = await import('../src/speaking/opic.ts')
 const R = await import('../src/speaking/results.ts')
+const S = await import('../src/speaking/survey.ts')
+const E = await import('../src/speaking/estimate.ts')
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 
 test('TOEIC Speaking 유형별 시간과 배점이 ETS 안내서와 같습니다', () => {
@@ -58,32 +60,122 @@ test('지문과 문항은 ETS 안내서 예시를 옮기지 않습니다', () =>
   }
 })
 
-test('OPIc 모의고사는 설문 주제로 1차 세션을 만들고 재조정 뒤 15문항을 채웁니다', () => {
-  const picks = ['movies', 'park', 'music', 'walking']
-  const allowed = new Set(O.surveyTopics(picks).map(t => t.name))
+test('OPIc 모의고사는 서베이 주제로 시작하고 돌발 주제를 한 세트 이상 넣어 15문항을 채웁니다', () => {
+  const bank = O.BUILTIN_BANK
+  const picks = ['family', 'movies', 'park', 'music', 'walking', 'domestic']
+  const allowed = new Set(O.surveyTopics(bank, picks).map(t => t.name))
+  const kind = Object.fromEntries(bank.topics.map(t => [t.name, t.kind]))
   for (let seed = 1; seed <= 40; seed++) for (const level of range(1, 6)) for (const choice of ['easier', 'same', 'harder']) {
     const rand = O.seeded(seed)
-    const first = O.firstSession(picks, level, rand)
+    const first = O.firstSession(bank, picks, level, rand)
     assert.equal(first.length, 7)
     assert.equal(first[0].type, 'intro')
     const a = first.slice(1, 4), b = first.slice(4, 7)
     for (const set of [a, b]) {
       assert.equal(new Set(set.map(x => x.topic)).size, 1)
-      assert.ok(allowed.has(set[0].topic), set[0].topic)
       assert.deepEqual(set.map(x => x.type), O.comboTypes(level))
     }
+    assert.ok(allowed.has(a[0].topic), a[0].topic)
     assert.notEqual(a[0].topic, b[0].topic)
     const lv = O.adjustLevel(level, choice)
-    const second = O.secondSession(lv, rand)
+    const second = O.secondSession(bank, picks, first, lv, rand)
     const all = [...first, ...second]
     assert.deepEqual(all.map(x => x.no), range(1, 15))
     assert.deepEqual(all.slice(7, 10).map(x => x.type), O.comboTypes(lv))
     assert.deepEqual(all.slice(10, 13).map(x => x.type), ['ask', 'solve', 'experience'])
     assert.equal(new Set(all.slice(10, 13).map(x => x.topic)).size, 1)
     assert.deepEqual(all.slice(13).map(x => x.type), O.finalTypes(lv))
-    assert.notEqual(all[7].topic, all[13].topic)
+    const sets = [a, b, all.slice(7, 10)].map(x => kind[x[0].topic])
+    assert.ok(sets.includes('unexpected'), '콤보 세 세트 중 하나 이상은 돌발 주제입니다')
+    assert.equal(new Set([a, b, all.slice(7, 10), all.slice(13)].map(x => x[0].topic)).size, 4, '콤보와 14, 15번 주제가 겹치지 않습니다')
     assert.equal(new Set(all.map(x => x.text)).size, 15)
-    assert.ok(all.every(x => x.text && O.OPIC_TYPES[x.type]))
+    assert.ok(all.every(x => x.text && O.OPIC_TYPES[x.type] && x.topicId))
+  }
+})
+
+test('서베이에 맞는 주제가 없으면 돌발 주제로 채웁니다', () => {
+  const first = O.firstSession(O.BUILTIN_BANK, ['barracks', 'golf'], 4, O.seeded(3))
+  assert.equal(first.length, 7)
+  assert.ok(first.slice(1).every(x => O.BUILTIN_BANK.topics.find(t => t.id === x.topicId).kind === 'unexpected'))
+})
+
+test('비공개 문항 묶음은 형식을 확인하고 응시 후기가 많은 주제가 더 자주 나옵니다', () => {
+  assert.ok(O.validBank({ topics: O.BUILTIN_BANK.topics, roleplays: O.BUILTIN_BANK.roleplays, refs: [] }))
+  assert.ok(!O.validBank({ topics: [], roleplays: [], refs: [] }))
+  assert.ok(!O.validBank({ topics: [{ id: 'x', name: 'x', kind: 'survey', survey: [], questions: {} }], roleplays: O.ROLEPLAYS, refs: [] }))
+  assert.ok(!O.validBank(null))
+  const refs = Array.from({ length: 40 }, (_, i) => ({ section: 's', text: 'r' + i, topics: ['rp:hotel'], firstSeen: '2026-12-25' }))
+  const bank = { ...O.BUILTIN_BANK, source: 'private', refs }
+  assert.equal(O.refsFor(bank, 'rp:hotel').length, 40)
+  let hotel = 0
+  for (let seed = 1; seed <= 200; seed++) {
+    const first = O.firstSession(bank, ['family', 'movies'], 4, O.seeded(seed))
+    if (O.secondSession(bank, ['family', 'movies'], first, 4, O.seeded(seed + 999))[3].topicId === 'rp:hotel') hotel++
+  }
+  assert.ok(hotel > 120, `hotel ${hotel}`)
+})
+
+test('Background Survey 는 응시 안내 글의 항목 수와 최소 선택 수를 따릅니다', () => {
+  assert.equal(S.JOB.options.length, 5)
+  assert.equal(S.STUDENT.options.length, 2)
+  assert.equal(S.COURSE.yes.options.length, 3)
+  assert.equal(S.COURSE.no.options.length, 4)
+  assert.equal(S.RESIDENCE.options.length, 5)
+  assert.deepEqual(S.ACTIVITIES.map(g => [g.id, g.options.length, g.min]), [['leisure', 25, 2], ['hobby', 14, 1], ['sport', 24, 1], ['vacation', 5, 1]])
+  assert.equal(S.MIN_ACTIVITIES, 12)
+  const ids = S.surveyIds()
+  assert.equal(new Set(ids).size, ids.length)
+  for (const t of O.BUILTIN_BANK.topics) for (const id of t.survey) assert.ok(ids.includes(id), `${t.id} ${id}`)
+  const full = { job: 'none', student: 'no', course: 'none5', residence: 'alone',
+    activities: ['movies', 'park', 'cafe', 'music', 'walking', 'jogging', 'gym', 'domestic', 'overseas', 'staycation', 'beach', 'concert'] }
+  assert.deepEqual(S.surveyGaps(full), [])
+  assert.ok(S.surveyGaps({ ...full, activities: full.activities.slice(0, 11) }).length)
+  assert.ok(S.surveyGaps({ ...full, activities: ['movies', 'park', 'cafe', 'beach', 'concert', 'tv', 'shopping', 'music', 'cooking', 'photo', 'reading', 'domestic', 'overseas'] }).some(g => g.includes('운동')))
+  assert.ok(S.surveyGaps({ ...full, course: '' }).length)
+})
+
+test('예상 등급은 인접한 두 등급과 근거, 보완할 점을 돌려줍니다', () => {
+  const types = ['intro', 'describe', 'habit', 'past', 'describe', 'habit', 'past', 'describe', 'past', 'compare', 'ask', 'solve', 'experience', 'compare', 'issue']
+  const say = n => Array.from({ length: n }, (_, i) => ['i', 'went', 'there', 'because', 'it', 'was', 'really', 'nice', 'and', 'so', 'we', 'enjoyed'][i % 12] + (i % 37 === 36 ? ' ' : '')).join(' ')
+  const make = (n, extra = {}) => types.map((type, i) => ({ no: i + 1, type, text: extra[i + 1] ?? say(n), seconds: Math.round(n / 1.8) }))
+  const g = E.GRADES
+  const short = E.estimate(make(20))
+  const long = E.estimate(make(110, { 11: say(60) + ' do you have a room? how much is it? is there parking? what time is checkout?', 12: say(60) + ' how about tomorrow? or i could pay more. would it be possible to change?' }))
+  for (const r of [short, long]) {
+    assert.equal(g.indexOf(r.high) - g.indexOf(r.low), 1)
+    assert.ok(r.basis.length && r.tips.length)
+    assert.equal(r.method, 'transcript')
+  }
+  assert.ok(g.indexOf(long.low) > g.indexOf(short.low))
+  assert.ok(g.indexOf(long.high) <= g.indexOf('IH'), 'AL 은 모든 조건을 넘을 때만 나옵니다')
+  const skipped = E.estimate(make(110, { 11: '', 12: '' }))
+  assert.ok(g.indexOf(skipped.low) < g.indexOf(long.low), '11번과 12번을 건너뛰면 내려갑니다')
+  assert.ok(skipped.tips.some(t => t.includes('11번과 12번')))
+  const timed = E.estimate(types.map((type, i) => ({ no: i + 1, type, text: null, seconds: 70 })))
+  assert.equal(timed.method, 'time')
+  assert.ok(g.indexOf(timed.high) <= g.indexOf('IH'))
+  assert.equal(E.estimate([{ no: 1, type: 'intro', text: 'hi', seconds: 5 }]), null)
+  const silent = E.estimate(types.map((type, i) => ({ no: i + 1, type, text: '', seconds: 2 })))
+  assert.equal(silent.method, 'time')
+  assert.deepEqual([silent.low, silent.high], ['NL', 'NM'])
+  assert.ok(E.pastRatio('yesterday i went there and played') > 0.2)
+})
+
+test('TOEIC 예상 점수는 10점 단위 두 점수입니다', () => {
+  assert.deepEqual(E.toeicRange(35, 35), { low: 190, high: 200 })
+  assert.deepEqual(E.toeicRange(0, 35), { low: 0, high: 10 })
+  const r = E.toeicRange(25, 35)
+  assert.equal(r.high - r.low, 10)
+  assert.equal(r.low % 10, 0)
+})
+
+test('말하기 잠금 코드와 해시는 공개 저장소에 두지 않습니다', () => {
+  const lock = readFileSync(new URL('../src/speaking/lock.ts', import.meta.url), 'utf8')
+  assert.ok(lock.includes('/api/v1/certdeck/unlock'))
+  for (const f of ['src/speaking/lock.ts', 'src/views/Speaking.tsx', 'docs/speaking.md']) {
+    if (!existsSync(new URL('../' + f, import.meta.url))) continue
+    const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+    assert.ok(!/['"`]\d{4}['"`]/.test(text) && !/[0-9a-f]{32,}/.test(text), f)
   }
 })
 
@@ -103,7 +195,6 @@ test('OPIc 주제와 롤플레이마다 필요한 질문이 모두 있습니다'
   for (const r of O.ROLEPLAYS) for (const k of ['ask', 'solve', 'experience']) assert.ok(/[?.]$/.test(r[k]), `${r.id} ${k}`)
   const ids = [O.HOME, ...O.SURVEY, ...O.UNEXPECTED, ...O.ROLEPLAYS].map(t => t.id)
   assert.equal(new Set(ids).size, ids.length)
-  assert.ok(O.SURVEY.length >= O.MIN_SURVEY + 2)
 })
 
 test('모의고사 결과는 최신순으로 50개까지 남기고 깨진 항목은 버립니다', () => {
@@ -116,6 +207,8 @@ test('모의고사 결과는 최신순으로 50개까지 남기고 깨진 항목
   assert.ok(!R.validResult({ ...opic, at: 'not a date' }))
   assert.ok(!R.validResult({ ...opic, test: 'ielts' }))
   assert.ok(R.validResult({ ...opic, second: null }))
+  assert.ok(R.validResult({ ...opic, estimate: { low: 'IM2', high: 'IM3', method: 'transcript' } }))
+  assert.ok(!R.validResult({ ...opic, estimate: { low: 'IM4', high: 'IM3', method: 'transcript' } }))
   assert.deepEqual(R.parseResults(null), [])
   assert.deepEqual(R.parseResults('{broken'), [])
   assert.deepEqual(R.parseResults('{"a":1}'), [])
@@ -142,7 +235,7 @@ test('모의고사 결과는 동기화 대상에 들어가지 않습니다', () 
 })
 
 test('모의고사 화면 문구에 가운데점과 이모지를 쓰지 않습니다', () => {
-  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/speaking/results.ts', 'src/speaking/resultStore.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css']) {
+  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/speaking/results.ts', 'src/speaking/resultStore.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css', 'src/speaking/survey.ts', 'src/speaking/estimate.ts', 'src/speaking/transcribe.ts', 'src/speaking/bank.ts', 'src/speaking/lock.ts', 'src/views/ExamAvatar.tsx']) {
     const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
     assert.ok(!text.includes('\u00b7'), f)
     assert.ok(!/\p{Extended_Pictographic}/u.test(text), f)

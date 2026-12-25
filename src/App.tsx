@@ -80,7 +80,7 @@ export default function App(){
  </div></header>
  <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud/>}{tab===4&&<Speaking initial={speakTest}/>}{!state?tab!==4&&<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
   {decks.length>1&&(tab===0||tab===2||tab===3)&&<DeckSwitch decks={decks} current={current.id} onChange={chooseDeck}/>}
-  {tab===0&&<Home deck={current} cards={deckCards} answers={deckAnswers} shuffle={state.settings.shuffle} start={start} library={name=>{setCategory(name);setTab(2)}} speaking={speaking}/>}
+  {tab===0&&<Home deck={current} cards={deckCards} answers={deckAnswers} shuffle={state.settings.shuffle} start={start} library={name=>{setCategory(name);setTab(2)}}/>}
   {deck.length>0&&<div hidden={tab!==1}><Study key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)} active={tab===1}/></div>}
   {tab===2&&<Library key={current.id} deck={current} cards={deckCards} answers={deckAnswers} initialCategory={category}/>}
   {tab===3&&<Stats key={current.id} deck={current} shared={decks.length>1} cards={deckCards} answers={deckAnswers} settings={state.settings} onSettings={settings} onReset={reset}/>}
