@@ -323,6 +323,16 @@ function weighted<T extends { id: string }>(bank: OpicBank, list: T[], rand: () 
   return list[list.length - 1]
 }
 
+/** 롤플레이 한 세트의 11, 12, 13번 문항 */
+export function roleplayItems(role: BankRoleplay): OpicItem[] {
+  return (['ask', 'solve', 'experience'] as const).map((type, i) => ({ no: 11 + i, type, topic: role.name, topicId: 'rp:' + role.id, text: role[type] }))
+}
+
+/** 롤플레이 세트 하나를 고릅니다. 응시 후기가 많은 세트가 더 자주 나옵니다. */
+export function pickRoleplay(bank: OpicBank, rand: () => number): BankRoleplay {
+  return weighted(bank, bank.roleplays, rand, 'rp:')
+}
+
 function combo(topic: BankTopic, types: OpicType[], start: number, rand: () => number): OpicItem[] {
   return types.map((type, i) => {
     const qs = topic.questions[type as BankType] ?? []
@@ -361,8 +371,7 @@ export function secondSession(bank: OpicBank, picks: string[], first: OpicItem[]
   const survey = surveyTopics(bank, picks).filter(t => fresh(t) && has(t, types))
   const third = hadUnexpected && survey.length && rand() < 0.5 ? weighted(bank, survey, rand) : weighted(bank, unexpected.length ? unexpected : survey, rand)
   used.add(third.id)
-  const role = weighted(bank, bank.roleplays, rand, 'rp:')
-  const roleplay: OpicItem[] = (['ask', 'solve', 'experience'] as const).map((type, i) => ({ no: 11 + i, type, topic: role.name, topicId: 'rp:' + role.id, text: role[type] }))
+  const roleplay = roleplayItems(pickRoleplay(bank, rand))
   const finals = finalTypes(level)
   const open = bank.topics.filter(t => !used.has(t.id) && has(t, finals))
   const pool = open.length ? open : bank.topics.filter(t => has(t, finals))

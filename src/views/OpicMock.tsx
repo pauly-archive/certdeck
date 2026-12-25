@@ -5,11 +5,12 @@ import { ACTIVITIES, COURSE, EMPTY_SURVEY, JOB, MIN_ACTIVITIES, RESIDENCE, STUDE
 import type { SurveyAnswers, SurveyChoice } from '../speaking/survey'
 import { estimate, sentences, SOURCE_NAMES, words } from '../speaking/estimate'
 import type { Answer } from '../speaking/estimate'
-import { Recorder, canSpeak, clock, speak, stopSpeaking, unlockAudio } from '../speaking/media'
+import { Recorder, canSpeak, stopSpeaking, unlockAudio } from '../speaking/media'
 import { Transcriber, canTranscribe } from '../speaking/transcribe'
 import { loadOpicBank } from '../speaking/bank'
 import ClipPlayer from './ClipPlayer'
-import ExamAvatar from './ExamAvatar'
+import OpicQuestion from './OpicQuestion'
+import type { AskDone } from './OpicQuestion'
 import { saveSpeakingResult } from '../speaking/resultStore'
 
 const AREAS = [
@@ -48,19 +49,11 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const [second, setSecond] = useState(0)
   const [items, setItems] = useState<OpicItem[]>([])
   const [index, setIndex] = useState(0)
-  const [plays, setPlays] = useState(0)
-  const [replayUntil, setReplayUntil] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [recording, setRecording] = useState(false)
-  const [showText, setShowText] = useState(false)
   const [voice, setVoice] = useState(canSpeak())
   const [listen, setListen] = useState(canTranscribe())
-  const [live, setLive] = useState('')
-  const [showLive, setShowLive] = useState(false)
   const [mic, setMic] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [startedAt, setStartedAt] = useState(0)
-  const [now, setNow] = useState(() => Date.now())
   const [clips, setClips] = useState<Record<number, string>>({})
   const [answers, setAnswers] = useState<Record<number, Answer>>({})
   const [checks, setChecks] = useState<Record<string, boolean>>({})
@@ -68,9 +61,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const runId = useRef('')
   const recorder = useRef(new Recorder())
   const transcriber = useRef(new Transcriber())
-  const answerStart = useRef(0)
   const urls = useRef<Record<number, string>>({})
-  const token = useRef(0)
   const rand = useRef(seeded(Date.now()))
   const item = items[index]
   const picks = [survey.residence, ...survey.activities].filter(Boolean)
@@ -81,63 +72,20 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     setClips({})
     setAnswers({})
   }
-  function startAnswer() {
-    answerStart.current = Date.now()
-    setLive('')
-    if (listen) transcriber.current.start()
-    if (recorder.current.stream) { recorder.current.start(); setRecording(true) }
-  }
-  async function save(q: OpicItem | undefined) {
-    const heard = transcriber.current.stop()
-    const text = listen && !transcriber.current.blocked ? heard : null
-    const blob = await recorder.current.stop()
-    setRecording(false)
-    if (!q) return
-    if (answerStart.current) {
-      const seconds = Math.round((Date.now() - answerStart.current) / 1000)
-      setAnswers(a => ({ ...a, [q.no]: { no: q.no, type: q.type, text, seconds } }))
-      answerStart.current = 0
-    }
-    if (!blob) return
+  /** 문항 화면이 넘긴 답과 녹음을 남깁니다. */
+  function keep(q: OpicItem, d: AskDone) {
+    if (d.answer) setAnswers(a => ({ ...a, [q.no]: d.answer }))
+    if (!d.blob) return
     if (urls.current[q.no]) URL.revokeObjectURL(urls.current[q.no])
-    urls.current = { ...urls.current, [q.no]: URL.createObjectURL(blob) }
+    urls.current = { ...urls.current, [q.no]: URL.createObjectURL(d.blob) }
     setClips(urls.current)
-  }
-  async function play(text: string) {
-    const mine = ++token.current
-    recorder.current.discard()
-    transcriber.current.stop()
-    answerStart.current = 0
-    setRecording(false)
-    setPlays(p => p + 1)
-    setPlaying(true)
-    if (voice) await speak(text)
-    if (token.current !== mine) return
-    setPlaying(false)
-    setReplayUntil(Date.now() + 5000)
-    setNow(Date.now())
-    startAnswer()
   }
 
   useEffect(() => {
     let alive = true
     void loadOpicBank().then(r => { if (alive) { setBank(r.bank); setBankNote(r.note) } })
-    transcriber.current.onChange = setLive
-    return () => { alive = false; token.current++; stopSpeaking(); transcriber.current.stop(); recorder.current.close(); Object.values(urls.current).forEach(u => URL.revokeObjectURL(u)) }
+    return () => { alive = false; stopSpeaking(); transcriber.current.stop(); recorder.current.close(); Object.values(urls.current).forEach(u => URL.revokeObjectURL(u)) }
   }, [])
-  useEffect(() => {
-    if (stage !== 'question' && stage !== 'adjust') return
-    const t = setInterval(() => setNow(Date.now()), 500)
-    return () => clearInterval(t)
-  }, [stage])
-  useEffect(() => {
-    if (stage !== 'question' || !item) return
-    setPlays(0)
-    setShowText(!voice)
-    setReplayUntil(0)
-    void play(item.text)
-    return () => { token.current++; stopSpeaking() }
-  }, [stage, index])
 
   const set = (patch: Partial<SurveyAnswers>) => setSurvey(s => ({ ...s, ...patch }))
   function toggle(id: string) {
@@ -165,14 +113,10 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     setSecond(0)
     setIndex(0)
     setStartedAt(Date.now())
-    setNow(Date.now())
     setStage('question')
   }
-  async function next() {
-    token.current++
-    stopSpeaking()
-    setPlaying(false)
-    await save(item)
+  function next(d: AskDone) {
+    keep(item, d)
     if (item.no === 7) setStage('adjust')
     else if (index + 1 >= items.length) setStage('review')
     else setIndex(i => i + 1)
@@ -184,13 +128,12 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     setIndex(7)
     setStage('question')
   }
-  function end() {
-    token.current++
+  function end(d?: AskDone) {
+    if (d && item) keep(item, d)
     stopSpeaking()
-    void save(stage === 'question' ? item : undefined).then(() => setStage('review'))
+    setStage('review')
   }
 
-  const elapsed = startedAt ? now - startedAt : 0
   const source = bank.source === 'private'
     ? `응시 후기의 기출 주제로 만든 비공개 문항을 써요${bank.syncedAt ? ` (${bank.syncedAt.slice(0, 10)} 갱신)` : ''}.`
     : bankNote
@@ -279,37 +222,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     </div>
   </div>
 
-  if (stage === 'question' && item) {
-    const canReplay = voice && !playing && plays < 2 && now < replayUntil
-    return <div className="sp-view sp-exam-view">
-      <div className="ex ex-opic">
-        <div className="ex-head"><span className="ex-brand">OPIc</span>
-          <ol className="ex-steps" aria-label={`Question ${item.no} of 15`}>{Array.from({ length: 15 }, (_, i) => i + 1).map(n => <li key={n} className={n === item.no ? 'now' : n < item.no ? 'done' : ''}>{n}</li>)}</ol>
-          <span className={elapsed > LIMIT ? 'sp-rec' : ''}>{clock(elapsed)}</span></div>
-        <div className="ex-main">
-          <figure className="ex-avatar"><ExamAvatar talking={playing} /><figcaption>Interviewer</figcaption></figure>
-          <div className="ex-panel">
-            <div className="ex-play">
-              <button type="button" aria-label="다시 듣기" disabled={!canReplay} onClick={() => void play(item.text)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg></button>
-              <p><b>Play</b> {playing ? '질문을 듣는 중입니다' : canReplay ? `다시 듣기는 질문이 끝나고 5초 안에 한 번 쓸 수 있습니다 (${Math.ceil((replayUntil - now) / 1000)}초)` : plays >= 2 ? '질문을 두 번 들었습니다' : '다시 듣기 시간이 지났습니다'}</p>
-            </div>
-            <div className="ex-recline" aria-live="polite"><span className={'ex-dot' + (recording || (listen && !playing) ? ' on' : '')} />{playing ? '질문 재생 중' : recording ? '녹음 중' : listen ? '답변 인식 중' : mic ? '대기' : '녹음 없이 진행'}
-              {listen && !playing && <span className="sp-muted">{words(live).length}단어</span>}</div>
-            {showText ? <p className="sp-question" lang="en">{item.text}</p> : <p className="ex-blank">실제 시험처럼 질문은 소리로만 나옵니다. 글로 보기를 누르면 이 자리에 질문이 나옵니다.</p>}
-            {listen && showLive && <p className="sp-transcript" lang="en">{live || '아직 인식한 말이 없습니다'}</p>}
-            {elapsed > LIMIT && <p className="sp-note">실제 본 시험 시간 40분을 넘었습니다.</p>}
-          </div>
-        </div>
-        <div className="ex-foot">
-          <button type="button" className="sp-btn" disabled={!playing} onClick={() => stopSpeaking()}>정지</button>
-          <button type="button" className="sp-btn" onClick={() => setShowText(v => !v)}>{showText ? '글 숨기기' : '글로 보기'}</button>
-          {listen && <button type="button" className="sp-btn" onClick={() => setShowLive(v => !v)}>{showLive ? '인식 숨기기' : '인식 보기'}</button>}
-          <button type="button" className="sp-btn" onClick={end}>종료</button>
-          <button type="button" className="sp-btn primary ex-next" onClick={() => void next()}>Next</button>
-        </div>
-      </div>
-    </div>
-  }
+  if (stage === 'question' && item) return <OpicQuestion key={item.no} item={item} steps={Array.from({ length: 15 }, (_, i) => i + 1)} voice={voice} listen={listen} mic={mic}
+    recorder={recorder.current} transcriber={transcriber.current} startedAt={startedAt} limit={LIMIT} onNext={next} onEnd={end} />
 
   if (stage === 'adjust') return <div className="sp-view">
     <h1 className="sp-title">난이도 재조정</h1>
@@ -320,7 +234,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <button type="button" className="sp-btn" onClick={() => adjust('harder')}>어려운 질문</button>
     </div>
     <p className="sp-note">6단계에서 어려운 질문을 골라도 6단계로 진행합니다. 실제 시험은 고른 난이도에 따라 남은 문항 수가 달라질 수 있습니다.</p>
-    <div className="sp-actions"><button type="button" className="sp-btn sp-end" onClick={end}>종료</button></div>
+    <div className="sp-actions"><button type="button" className="sp-btn sp-end" onClick={() => end()}>종료</button></div>
   </div>
 
   const reached = Math.min(items.length, Math.max(...Object.keys(answers).map(Number), ...Object.keys(clips).map(Number), 1))

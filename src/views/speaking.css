@@ -18,7 +18,7 @@
 
 .sp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .sp-card { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); padding: 16px; }
-.sp-card h2 { font-size: 18px; }
+.sp-card h2, .sp-card h3 { font-size: 18px; }
 .sp-card p { font-size: 13px; line-height: 1.55; color: var(--color-text-2); }
 .sp-card .sp-btn { margin-top: auto; }
 
@@ -101,6 +101,9 @@
 .ex-body { padding: 22px 22px 24px; min-height: 260px; }
 .ex-foot { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--color-border); background: var(--color-surface); font-size: 13px; }
 .ex-foot .ex-next { margin-left: auto; }
+.ex-foot { flex-wrap: wrap; }
+.ex-foot .sp-btn { white-space: nowrap; }
+@media (max-width: 480px) { .ex-foot { gap: 8px; padding: 10px 12px; } .ex-foot .sp-btn { padding: 0 12px; } }
 .ex-timer { display: flex; justify-content: center; }
 .ex-timer div { display: inline-grid; grid-template-columns: auto auto; border: 1px solid #283c4b; border-radius: 2px; margin: 0 0 18px; font-size: 13px; }
 .ex-timer span { padding: 6px 14px; background: #283c4b; color: #fff; font-weight: 700; letter-spacing: .04em; }

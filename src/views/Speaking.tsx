@@ -3,21 +3,26 @@ import type { FormEvent } from 'react'
 import { isUnlocked, unlock } from '../speaking/lock'
 import ToeicMock from './ToeicMock'
 import OpicMock from './OpicMock'
+import OpicRoleplay from './OpicRoleplay'
 import { TOEIC_SETS } from '../speaking/toeic'
 import { bestToeic } from '../speaking/results'
-import type { SpeakingResult } from '../speaking/results'
+import type { RoleplayResult, SpeakingResult } from '../speaking/results'
 import { deleteSpeakingResult, readSpeakingResults } from '../speaking/resultStore'
 import './speaking.css'
 
-export type SpeakingTest = 'toeic' | 'opic'
+export type SpeakingTest = 'toeic' | 'opic' | 'roleplay'
 
 const readSafe = (): SpeakingResult[] => {
   try { return readSpeakingResults() } catch { return [] }
 }
 const when = (at: string) => new Date(at).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
+const roleplaySummary = (r: RoleplayResult) => [`${r.topic ?? '기출 롤플레이'}, ${r.answered}/3문항`,
+  r.asks !== null ? `11번 질문 ${r.asks}개` : '', r.options !== null ? `12번 대안 ${r.options}개` : '',
+  r.past !== null ? `13번 ${r.past ? '과거 시제 유지' : '시제 섞임'}` : '', r.method === 'time' ? '음성 인식 없음' : ''].filter(Boolean).join(', ')
+const testName = (r: SpeakingResult) => r.test === 'toeic' ? `TOEIC ${r.title}` : r.test === 'opic' ? 'OPIc' : 'OPIc 롤플레이'
 const summary = (r: SpeakingResult) => r.test === 'toeic'
   ? `${r.total} / ${r.max}점, 채점 ${r.rated}/11문항`
-  : `${r.estimate ? `예상 ${r.estimate.low === r.estimate.high ? r.estimate.low : r.estimate.low + ' ~ ' + r.estimate.high}, ` : ''}${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}, ${r.answered}문항, 점검 영역 ${r.checks.length}/4`
+  : r.test === 'opic-roleplay' ? roleplaySummary(r) : `${r.estimate ? `예상 ${r.estimate.low === r.estimate.high ? r.estimate.low : r.estimate.low + ' ~ ' + r.estimate.high}, ` : ''}${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}, ${r.answered}문항, 점검 영역 ${r.checks.length}/4`
 
 function Lock({ onOpen }: { onOpen: () => void }) {
   const [code, setCode] = useState('')
@@ -63,6 +68,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   if (!open) return <Lock onOpen={() => setOpen(true)} />
   if (test === 'toeic') return <ToeicMock onExit={exit} />
   if (test === 'opic') return <OpicMock onExit={exit} />
+  if (test === 'roleplay') return <OpicRoleplay onExit={exit} />
   const best = bestToeic(results)
   const remove = (id: string) => {
     try { setResults(deleteSpeakingResult(id)) } catch { setResults(readSafe()) }
@@ -84,6 +90,14 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         <button type="button" className="sp-btn primary" onClick={() => start('opic')}>시작</button>
       </section>
     </div>
+    <h2 className="sp-part">연습</h2>
+    <div className="sp-cards">
+      <section className="sp-card">
+        <h3>OPIc 롤플레이 연습</h3>
+        <p>11번 질문하기, 12번 문제 해결, 13번 관련 경험만 실제 흐름으로 풀어요. 전체 등급 없이 롤플레이 근거와 보완할 점을 봐요.</p>
+        <button type="button" className="sp-btn primary" onClick={() => start('roleplay')}>시작</button>
+      </section>
+    </div>
     <section className="sp-history">
       <h2>최근 기록</h2>
       {results.length ? <>
@@ -91,7 +105,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
           <thead><tr><th>날짜</th><th>시험</th><th>결과</th><th><span className="sp-hidden">삭제</span></th></tr></thead>
           <tbody>{results.slice(0, 10).map(r => <tr key={r.id}>
             <td>{when(r.at)}</td>
-            <td>{r.test === 'toeic' ? `TOEIC ${r.title}` : 'OPIc'}</td>
+            <td>{testName(r)}</td>
             <td>{summary(r)}</td>
             <td><button type="button" className="sp-link" onClick={() => remove(r.id)}>삭제</button></td>
           </tr>)}</tbody>

@@ -24,7 +24,24 @@ export interface OpicResult {
   estimate?: { low: string; high: string; method: 'transcript' | 'time' }
 }
 
-export type SpeakingResult = ToeicResult | OpicResult
+/**
+ * OPIc 롤플레이(11 ~ 13번)만 연습한 결과. 전체 등급은 없습니다. 이 형식을 모르는 예전 화면은
+ * 이 항목을 읽지 않고 건너뜁니다.
+ */
+export interface RoleplayResult {
+  test: 'opic-roleplay'
+  id: string
+  at: string
+  /** 기본 연습 문항의 롤플레이 이름. 비공개 문항은 브라우저에 남기지 않아 null */
+  topic: string | null
+  answered: number
+  method: 'transcript' | 'time'
+  asks: number | null
+  options: number | null
+  past: boolean | null
+}
+
+export type SpeakingResult = ToeicResult | OpicResult | RoleplayResult
 
 export const RESULT_LIMIT = 50
 export const RESULTS_NAME = 'speaking-results:v1'
@@ -45,6 +62,10 @@ export function validResult(x: unknown): x is SpeakingResult {
   if (typeof r.id !== 'string' || !date(r.at)) return false
   if (r.test === 'toeic') {
     return typeof r.setId === 'string' && typeof r.title === 'string' && int(r.max, 1, 100) && int(r.total, 0, r.max as number) && int(r.rated, 0, 11)
+  }
+  if (r.test === 'opic-roleplay') {
+    return (r.topic === null || (typeof r.topic === 'string' && r.topic.length <= 40)) && int(r.answered, 0, 3) && (r.method === 'transcript' || r.method === 'time') &&
+      (r.asks === null || int(r.asks, 0, 99)) && (r.options === null || int(r.options, 0, 99)) && (r.past === null || typeof r.past === 'boolean')
   }
   if (r.test === 'opic') {
     return int(r.level, 1, 6) && (r.second === null || int(r.second, 1, 6)) && int(r.answered, 0, 15) &&

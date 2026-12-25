@@ -90,6 +90,16 @@ export function staysPast(text: string): boolean {
 const QUESTION = /\b(do you|does it|does the|did you|can i|can you|can we|could you|could i|is there|are there|is it|are you|are they|do they|how much|how long|how many|how often|how about|how do|what time|what kind|what is|what are|what's|when is|when can|when do|where is|where can|where do|which|would it|would you|should i|may i|will it|will you)\b/g
 const ALTERNATIVE = /\b(how about|what about|instead|alternatively|another option|or maybe|or i could|or we could|or you could|could i|can i|would it be possible|what if|maybe we can|maybe i can|maybe we could|is it possible|if that doesn't work|the other option)\b/g
 const LINK = /\b(because|so|but|however|also|actually|for example|for instance|after that|and then|first|finally|anyway|especially|although|while|since|that's why|on top of that|in the end|at first|looking back|besides|plus|then)\b/g
+/** 11번 질문 표현 수: ASK_MIN 보다 적으면 IM2 위로 올리지 않고(ACTFL IM), ASK_GOOD 보다 적으면 보완할 점(후기: 서너 개) */
+export const ASK_MIN = 2
+export const ASK_GOOD = 3
+/** 12번 대안 표현 수: 0이면 IM3 위로(OPIc 등급 설명), 1이면 IH 위로 올리지 않고 SOLVE_GOOD 보다 적으면 보완할 점(후기: 두세 개) */
+export const SOLVE_GOOD = 2
+export const questionCount = (text: string) => count(text, QUESTION)
+export const alternativeCount = (text: string) => count(text, ALTERNATIVE)
+/** 답한 것으로 보는 기준: 인식한 글이 있으면 5단어 이상, 없으면 8초 이상 */
+export const saidEnough = (a: Answer, transcript: boolean) => (transcript ? words(a.text ?? '').length >= 5 : a.seconds >= 8)
+
 const ADJECTIVES = new Set(('beautiful big small huge tiny quiet noisy loud crowded busy peaceful calm relaxing comfortable cozy clean dirty modern old new ' +
   'traditional fancy simple convenient inconvenient expensive cheap reasonable affordable delicious tasty spicy sweet bitter salty sour fresh healthy ' +
   'hot cold warm cool humid sunny rainy windy bright dark colorful spacious narrow wide tall long fast slow easy difficult hard tough exciting ' +
@@ -139,7 +149,7 @@ export function estimate(answers: Answer[]): Estimate | null {
   const limit = (grade: Grade) => { cap = Math.min(cap, g(grade)) }
   if (heardNothing) basis.push({ text: '음성 인식이 말을 하나도 받지 못해 답변 시간만 봤습니다. 마이크 권한과 입력 장치를 확인합니다.', source: 'practice' })
 
-  const said = (a: Answer) => (transcript ? words(a.text ?? '').length >= 5 : a.seconds >= 8)
+  const said = (a: Answer) => saidEnough(a, transcript)
   const done = new Set(main.map(a => a.no))
   const missing = Array.from({ length: 14 }, (_, i) => i + 2).filter(n => !done.has(n))
   const skipped = [...main.filter(a => !said(a)).map(a => a.no), ...missing].sort((a, b) => a - b)
@@ -187,16 +197,16 @@ export function estimate(answers: Answer[]): Estimate | null {
 
     const ask = main.find(a => a.type === 'ask')
     if (ask && said(ask)) {
-      const n = count(ask.text ?? '', QUESTION)
-      if (n < 2) {
+      const n = questionCount(ask.text ?? '')
+      if (n < ASK_MIN) {
         limit('IM2')
         basis.push({ text: `11번에서 질문 표현이 ${n}번 들렸습니다. ACTFL IM은 필요한 정보를 얻으려고 여러 질문을 할 수 있는 단계라 IM2 위로 올리지 않습니다.`, source: 'actfl' })
       } else basis.push({ text: `11번에서 질문 표현이 ${n}번 들렸습니다. 후기는 질문 서너 개를 권합니다.`, source: 'review' })
-      if (n < 3) tips.push('롤플레이 11번은 인사, 상황 설명 뒤에 질문 서너 개를 서로 다른 의문문으로 하고 감사 인사로 끝냅니다.')
+      if (n < ASK_GOOD) tips.push('롤플레이 11번은 인사, 상황 설명 뒤에 질문 서너 개를 서로 다른 의문문으로 하고 감사 인사로 끝냅니다.')
     }
     const solve = main.find(a => a.type === 'solve')
     if (solve && said(solve)) {
-      const n = count(solve.text ?? '', ALTERNATIVE)
+      const n = alternativeCount(solve.text ?? '')
       if (n === 0) {
         limit('IM3')
         basis.push({ text: '12번에서 대안 표현이 들리지 않았습니다. IH는 예상하지 못한 복잡한 상황에서도 문제를 해결하는 단계라(OPIc 등급 설명) IM3 위로 올리지 않습니다.', source: 'actfl' })
@@ -204,7 +214,7 @@ export function estimate(answers: Answer[]): Estimate | null {
         limit('IH')
         basis.push({ text: '12번에서 대안 표현이 한 번 들렸습니다. ACTFL AL은 뜻밖의 상황을 적절히 처리하는 단계이고 후기는 대안 두세 개를 권하므로 IH 위로 올리지 않습니다.', source: 'review' })
       } else basis.push({ text: `12번에서 대안 표현이 ${n}번 들렸습니다.`, source: 'review' })
-      if (n < 2) tips.push('롤플레이 12번은 문제를 먼저 설명하고 대안을 두세 개 제시합니다. How about, Or I could, Would it be possible 같은 표현을 씁니다.')
+      if (n < SOLVE_GOOD) tips.push('롤플레이 12번은 문제를 먼저 설명하고 대안을 두세 개 제시합니다. How about, Or I could, Would it be possible 같은 표현을 씁니다.')
     }
 
     const links = answered.length ? answered.reduce((x, a) => x + count(a.text ?? '', LINK), 0) / answered.length : 0
