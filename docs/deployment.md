@@ -53,3 +53,10 @@ java -jar target/cards-1.0.0.jar
 4. 출력된 카드·응답 개수를 내보내기 결과와 대조한 후 `docker compose up -d api`를 실행합니다. `GET /api/state`로 재확인합니다. 오류 시 새 API로 전환하지 말고 백업과 기존 서버를 보존하세요.
 ## 지속성 확인
 Docker Compose v2, Bash, curl, jq, OpenSSL이 있는 컴퓨터에서 `bash spring/tools/check_persistence.sh`를 실행할 수 있습니다. 별도의 프로젝트·임의 포트·전용 볼륨을 만들어 카드 응답과 설정을 저장한 뒤 MySQL과 Spring을 **모두 재시작**하고, 전체 상태 JSON이 같은지 비교합니다. 마지막에 **테스트 DB에서만** 응답 초기화가 카드·설정을 유지하는지 검사합니다. 테스트용 볼륨은 자동 삭제하지 않습니다. 이 절차는 배포 후 실행할 수 있는 검증 도구이며 실제 운영 환경에서 이미 통과했다는 의미는 아닙니다.
+
+## 웹 버전 경로 목록
+
+- `npm run build:pages` 를 하면 `public/routes.json` 이 그대로 `dist/routes.json` 이 되어 https://pauly-archive.github.io/certdeck/routes.json 으로 배포됩니다
+- 모양은 `{ "app": "certdeck", "routes": [""] }` 입니다. pauly-api 의 주간 링크 점검이 이 파일을 읽어 목록의 주소가 200 인지 확인합니다
+- 이 앱은 주소 경로나 해시 경로 없이 탭 상태로만 화면을 바꾸므로 첫 화면 `""` 하나만 넣습니다. 주소별 html 을 만드는 화면이 생기면 이 목록에도 넣습니다. 생성 시각처럼 바뀌는 값은 넣지 않습니다
+- `tests/routes.test.mjs` 가 목록과 경로를 쓰는 코드가 없는지 검사합니다
