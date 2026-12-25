@@ -153,7 +153,7 @@ export function estimate(answers: Answer[]): Estimate | null {
   if (transcript) {
     basis.push({ text: `답한 문항의 문장 수 중앙값은 약 ${s}문장입니다. 후기 기준으로 IL은 약 3문장, IM2는 약 7문장, IH와 AL은 10문장 이상입니다. 인식한 글의 주어 수로 어림한 값입니다.`, source: 'review' })
   } else {
-    basis.push({ text: `음성 인식 없이 답변 시간만 봤습니다. 답변 시간 중앙값 ${secs}초를 ${SECONDS_PER_SENTENCE}초에 한 문장으로 쳐서 약 ${s}문장으로 봅니다. 10문장을 1분 10초 ~ 1분 30초에 말했다는 후기에서 정한 값입니다.`, source: 'review' })
+    basis.push({ text: `${heardNothing ? '' : '음성 인식 없이 답변 시간만 봤습니다. '}답변 시간 중앙값 ${secs}초를 ${SECONDS_PER_SENTENCE}초에 한 문장으로 쳐서 약 ${s}문장으로 봅니다. 10문장을 1분 10초 ~ 1분 30초에 말했다는 후기에서 정한 값입니다.`, source: 'review' })
     limit('IH')
     basis.push({ text: '말한 내용을 볼 수 없어 시제와 롤플레이를 확인하지 못하므로 IH 위로 올리지 않습니다.', source: 'practice' })
     tips.push('음성 인식을 켜고 다시 보면 문장 수와 시제와 롤플레이 질문 수까지 보고 범위를 좁힙니다.')
