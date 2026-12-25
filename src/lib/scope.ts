@@ -48,6 +48,10 @@ export function replaceLocal(data: Record<string, unknown>, _keep?: Set<string>)
   else localStorage.removeItem(key)
   window.dispatchEvent(new Event(REPLACE))
 }
+/** 기록을 통째로 바꾼 뒤(가져오기 등) 자동 동기화가 올리도록 알립니다. */
+export function notifyChange(detail: string) {
+  window.dispatchEvent(new CustomEvent(CHANGE, { detail }))
+}
 export function onLocalChange(fn: (key: string) => void) {
   const h = (e: Event) => fn(String((e as CustomEvent).detail))
   window.addEventListener(CHANGE, h)

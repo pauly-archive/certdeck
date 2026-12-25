@@ -10,3 +10,5 @@
 .account-actions{display:flex;gap:7px;flex-wrap:wrap}
 .account-actions button{min-height:34px;padding:5px 9px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-bg);color:var(--color-text)}
 .account-actions button:disabled{opacity:.55}
+.account-sub{font-size:13px;margin-top:12px;letter-spacing:0}
+.backup-message:empty{display:none}

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { APP, OWNER_KEY, onLocalChange, replaceLocal, owner, recordPrefix, records, selectOwner, validateRecords, progressKey, validProgress } from './scope.ts';
+import { preserve } from './backup.ts';
 
 export const API_BASE: string = (import.meta.env?.VITE_API_BASE as string | undefined) || 'https://pauly-api.pauly1234.workers.dev';
 /** Music Lab 과 같은 공개 클라이언트 ID. 비밀값이 아닙니다 */
@@ -212,11 +213,6 @@ let pending = false;
 let generation = 0;
 let connecting = false;
 const CONFLICT = '두 기기의 기록이 다릅니다. 어느 쪽을 사용할지 로그인 화면에서 선택해 주세요. 기존 기록은 자동으로 덮어쓰지 않습니다.';
-const backupKey = () => recordPrefix() + 'conflict-backup';
-function preserve(data: Data) {
-  localStorage.setItem(backupKey(), JSON.stringify({ app: APP, exportedAt: new Date().toISOString(), data }, null, 2));
-}
-export const conflictBackup = () => localStorage.getItem(backupKey());
 
 async function syncOnce(fetcher: typeof fetch, choice?: 'local' | 'server') {
   const token = validToken();
