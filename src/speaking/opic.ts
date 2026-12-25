@@ -4,6 +4,8 @@
 // private bank from pauly-api instead, written from test taker reports; it
 // has the same shape as BUILTIN_BANK and is never stored in this repository.
 
+import { ACTIVITIES } from './survey.ts'
+
 export type OpicType = 'intro' | 'describe' | 'habit' | 'past' | 'compare' | 'issue' | 'ask' | 'solve' | 'experience'
 export type Adjust = 'easier' | 'same' | 'harder'
 
@@ -232,7 +234,7 @@ export interface OpicBank {
 }
 
 const SURVEY_LINKS: Record<string, string[]> = {
-  home: ['alone', 'friends', 'family', 'dorm'], movies: ['movies'], concerts: ['performance', 'concert'], park: ['park'],
+  home: ['alone', 'friends', 'family', 'dorm', 'barracks'], movies: ['movies'], concerts: ['performance', 'concert'], park: ['park'],
   cafe: ['cafe'], shopping: ['shopping'], music: ['music'], cooking: ['cooking', 'cooking-show'], walking: ['walking'],
   jogging: ['jogging'], cycling: ['cycling'], domestic: ['domestic'], overseas: ['overseas'],
 }
@@ -267,7 +269,45 @@ export function validBank(x: unknown): x is Omit<OpicBank, 'source'> {
 
 /** Survey topics that match the survey answers: the residence and the Part 4 picks. */
 export function surveyTopics(bank: OpicBank, picks: string[]): BankTopic[] {
-  return bank.topics.filter(t => t.kind === 'survey' && t.survey.some(id => picks.includes(id)))
+  const written = bank.topics.filter(t => t.kind === 'survey' && t.survey.some(id => picks.includes(id)))
+  const covered = new Set(bank.topics.filter(t => t.kind === 'survey').flatMap(t => t.survey))
+  const general = picks.filter(id => !covered.has(id)).map(pickTopic).filter((x): x is BankTopic => x !== null)
+  return [...written, ...general]
+}
+
+/** English phrases for survey activities, used for general questions when no written topic covers a pick. */
+const ACTIVITY_EN: Record<string, string> = {
+  movies: 'watching movies', performance: 'going to see plays and performances', concert: 'going to concerts', museum: 'visiting museums',
+  park: 'going to parks', beach: 'going to the beach', camping: 'going camping', 'sports-watch': 'watching sports games',
+  shopping: 'going shopping', tv: 'watching TV', reality: 'watching reality shows', 'cooking-show': 'watching cooking shows',
+  news: 'keeping up with the news', games: 'playing games', sns: 'posting on social media', texting: 'texting with your friends',
+  bar: 'going to bars', cafe: 'going to cafes', billiards: 'playing pool', club: 'going to clubs', volunteer: 'doing volunteer work',
+  drive: 'going for drives', 'home-improve': 'fixing up and decorating your home', 'job-search': 'looking for a job',
+  'test-prep': 'taking test prep classes', music: 'listening to music', instrument: 'playing a musical instrument',
+  singing: 'singing', dance: 'dancing', writing: 'writing', drawing: 'drawing', photo: 'taking photos', cooking: 'cooking',
+  reading: 'reading', newspaper: 'reading the newspaper', 'travel-blogs': 'reading travel magazines and blogs',
+  'reading-kids': 'reading books to children', pets: 'taking care of your pet', stocks: 'investing in stocks', walking: 'walking',
+  jogging: 'jogging', hiking: 'hiking', gym: 'working out at the gym', yoga: 'doing yoga', swimming: 'swimming', cycling: 'riding a bike',
+  soccer: 'playing soccer', basketball: 'playing basketball', baseball: 'playing baseball', volleyball: 'playing volleyball',
+  badminton: 'playing badminton', 'table-tennis': 'playing table tennis', tennis: 'playing tennis', golf: 'playing golf',
+  hockey: 'playing hockey', football: 'playing American football', cricket: 'playing cricket', ski: 'skiing or snowboarding',
+  skating: 'ice skating', fishing: 'going fishing', taekwondo: 'doing taekwondo', class: 'taking exercise classes',
+  'biz-domestic': 'taking business trips in your country', 'biz-overseas': 'taking business trips abroad',
+  staycation: 'spending your vacation at home', domestic: 'traveling in your country', overseas: 'traveling abroad',
+}
+
+/** General questions for a survey pick that no written topic covers. */
+export function pickTopic(id: string): BankTopic | null {
+  const en = ACTIVITY_EN[id]
+  const option = ACTIVITIES.flatMap(g => g.options).find(o => o.id === id)
+  if (!en || !option) return null
+  return { id: 'pick:' + id, name: option.name, kind: 'survey', survey: [id], questions: {
+    describe: [`You indicated in the survey that you spend time ${en}. What do you like about it? Describe the place where you usually do it in as much detail as you can.`],
+    habit: [`Tell me about your usual routine when it comes to ${en}. When do you do it, who do you do it with, and what do you do from start to finish?`],
+    past: [`When did you first start ${en}? Tell me how you got into it and how you felt at the beginning.`,
+      `Tell me about a memorable experience you had while ${en}. What happened, who were you with, and why do you still remember it?`],
+    compare: [`How has ${en} changed for you over the years? Compare what it was like when you started with what it is like now.`],
+  } }
 }
 
 /** Reports that mention a topic or roleplay. Roleplay ids carry an rp: prefix. */

@@ -94,9 +94,21 @@ test('OPIc 모의고사는 서베이 주제로 시작하고 돌발 주제를 한
 })
 
 test('서베이에 맞는 주제가 없으면 돌발 주제로 채웁니다', () => {
-  const first = O.firstSession(O.BUILTIN_BANK, ['barracks', 'golf'], 4, O.seeded(3))
+  const first = O.firstSession(O.BUILTIN_BANK, ['no-sport'], 4, O.seeded(3))
   assert.equal(first.length, 7)
   assert.ok(first.slice(1).every(x => O.BUILTIN_BANK.topics.find(t => t.id === x.topicId).kind === 'unexpected'))
+})
+
+test('문항이 없는 서베이 항목은 그 활동에 맞춘 일반 문항으로 나옵니다', () => {
+  const ids = S.ACTIVITIES.flatMap(g => g.options.map(o => o.id)).filter(id => id !== 'no-sport')
+  for (const id of ids) assert.ok(O.surveyTopics(O.BUILTIN_BANK, [id]).length, id + ' 문항 없음')
+  const golf = O.pickTopic('golf')
+  assert.equal(golf.name, '골프')
+  assert.ok(Object.values(golf.questions).flat().every(q => q.includes('playing golf')))
+  assert.equal(O.pickTopic('no-sport'), null)
+  const first = O.firstSession(O.BUILTIN_BANK, ['golf', 'museum'], 4, O.seeded(5))
+  assert.ok(['pick:golf', 'pick:museum'].includes(first[1].topicId))
+  assert.ok(O.surveyTopics(O.BUILTIN_BANK, ['barracks']).some(t => t.id === 'home'))
 })
 
 test('비공개 문항 묶음은 형식을 확인하고 응시 후기가 많은 주제가 더 자주 나옵니다', () => {
