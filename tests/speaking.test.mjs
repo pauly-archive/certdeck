@@ -210,7 +210,7 @@ test('TOEIC 예상 점수는 10점 단위 두 점수입니다', () => {
 test('말하기 잠금 코드와 해시는 공개 저장소에 두지 않습니다', () => {
   const lock = readFileSync(new URL('../src/speaking/lock.ts', import.meta.url), 'utf8')
   assert.ok(lock.includes('/api/v1/certdeck/unlock'))
-  for (const f of ['src/speaking/lock.ts', 'src/views/Speaking.tsx', 'docs/speaking.md', 'src/views/OpicQuestion.tsx', 'src/views/OpicRoleplay.tsx', 'src/speaking/roleplay.ts', 'src/views/OpicTypeQuiz.tsx', 'src/speaking/practice.ts', 'src/speaking/practiceStore.ts', 'src/views/OpicNotes.tsx', 'src/speaking/retry.ts', 'src/views/RetryCompare.tsx', 'src/speaking/readCheck.ts', 'src/views/ReadCheck.tsx', 'src/views/ReadAloud.tsx']) {
+  for (const f of ['src/speaking/lock.ts', 'src/views/Speaking.tsx', 'docs/speaking.md', 'src/views/OpicQuestion.tsx', 'src/views/OpicRoleplay.tsx', 'src/speaking/roleplay.ts', 'src/views/OpicTypeQuiz.tsx', 'src/speaking/practice.ts', 'src/speaking/practiceStore.ts', 'src/views/OpicNotes.tsx', 'src/speaking/retry.ts', 'src/views/RetryCompare.tsx', 'src/speaking/readCheck.ts', 'src/views/ReadCheck.tsx', 'src/views/ReadAloud.tsx', 'src/views/ToeicRubric.tsx']) {
     if (!existsSync(new URL('../' + f, import.meta.url))) continue
     const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
     assert.ok(!/['"`]\d{4}['"`]/.test(text) && !/[0-9a-f]{32,}/.test(text), f)
@@ -273,7 +273,7 @@ test('모의고사 결과는 동기화 대상에 들어가지 않습니다', () 
 })
 
 test('모의고사 화면 문구에 가운데점과 이모지를 쓰지 않습니다', () => {
-  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/speaking/results.ts', 'src/speaking/resultStore.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css', 'src/speaking/survey.ts', 'src/speaking/estimate.ts', 'src/speaking/transcribe.ts', 'src/speaking/bank.ts', 'src/speaking/lock.ts', 'src/speaking/lockTime.ts', 'src/views/ExamAvatar.tsx', 'src/views/OpicQuestion.tsx', 'src/views/OpicRoleplay.tsx', 'src/speaking/roleplay.ts', 'src/views/OpicTypeQuiz.tsx', 'src/speaking/practice.ts', 'src/speaking/practiceStore.ts', 'src/views/OpicNotes.tsx', 'src/speaking/retry.ts', 'src/views/RetryCompare.tsx', 'src/speaking/readCheck.ts', 'src/views/ReadCheck.tsx', 'src/views/ReadAloud.tsx']) {
+  for (const f of ['src/speaking/toeic.ts', 'src/speaking/opic.ts', 'src/speaking/media.ts', 'src/speaking/results.ts', 'src/speaking/resultStore.ts', 'src/views/Speaking.tsx', 'src/views/ToeicMock.tsx', 'src/views/OpicMock.tsx', 'src/views/ClipPlayer.tsx', 'src/views/speaking.css', 'src/speaking/survey.ts', 'src/speaking/estimate.ts', 'src/speaking/transcribe.ts', 'src/speaking/bank.ts', 'src/speaking/lock.ts', 'src/speaking/lockTime.ts', 'src/views/ExamAvatar.tsx', 'src/views/OpicQuestion.tsx', 'src/views/OpicRoleplay.tsx', 'src/speaking/roleplay.ts', 'src/views/OpicTypeQuiz.tsx', 'src/speaking/practice.ts', 'src/speaking/practiceStore.ts', 'src/views/OpicNotes.tsx', 'src/speaking/retry.ts', 'src/views/RetryCompare.tsx', 'src/speaking/readCheck.ts', 'src/views/ReadCheck.tsx', 'src/views/ReadAloud.tsx', 'src/views/ToeicRubric.tsx']) {
     const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
     assert.ok(!text.includes('\u00b7'), f)
     assert.ok(!/\p{Extended_Pictographic}/u.test(text), f)

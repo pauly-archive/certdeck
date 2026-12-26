@@ -13,11 +13,24 @@ export interface ToeicPart {
   prep: number
   response: number[]
   reading?: number
+  /** 0 부터 이 점수까지 매깁니다. ETS 응시자 안내서: 1 ~ 10번은 0 ~ 3점, 11번은 0 ~ 5점 */
   scale: number
+  /** 평가 항목. ETS 응시자 안내서의 Evaluation Criteria 를 옮긴 것입니다 */
   criteria: string
   directions: string
   tip: string
+  /** 점수별 설명(0점부터). ETS 응시자 안내서의 Scoring Guide 를 짧게 바꿔 쓴 것입니다 */
   rubric: string[]
+}
+
+/** 채점 기준표에 함께 적는 공식 사실. 출처는 docs/speaking.md 의 ETS 응시자 안내서와 IIBC 개편 안내입니다. */
+export const TOEIC_SCORING = {
+  /** 1, 2번은 발음과 억양 및 강세를 따로 0 ~ 3점으로 매깁니다(안내서). 둘을 합치는 방법은 공개되지 않았습니다 */
+  readTwoScores: true,
+  /** 모든 문항 점수의 합을 0 ~ 200점, 10점 단위로 바꿉니다 */
+  scaled: { min: 0, max: 200, step: 10 },
+  /** 2022년 6월 개편부터 공식 성적표에서 Proficiency level 표기가 빠졌습니다(IIBC). 점수 범위는 그대로입니다 */
+  levelRemoved: '2022-06',
 }
 
 export interface ToeicQuestion {
@@ -50,35 +63,35 @@ export const TOEIC_PARTS: ToeicPart[] = [
     criteria: '발음, 억양과 강세',
     directions: 'Read the text on the screen aloud. You have 45 seconds to prepare and then 45 seconds to read.',
     tip: '쉼표와 마침표에서 끊어 읽습니다. 나열은 마지막 항목 앞에서 올리고 마지막 항목에서 내립니다. 고유명사와 숫자는 또박또박 읽습니다.',
-    rubric: ['무응답이거나 영어가 아닙니다', '알아듣기 어려운 곳이 많고 끊어 읽기와 억양이 어색합니다', '대체로 알아들을 수 있지만 실수가 눈에 띕니다', '실수가 적고 끊어 읽기와 억양이 자연스럽습니다'],
+    rubric: ['무응답이거나 영어가 아니거나 시험과 관계없는 답입니다', '때로 알아들을 수 있지만 모국어 영향이 커서 지문 전달이 어렵고 강세와 억양이 맞지 않습니다', '대체로 알아들을 수 있고 강세와 억양도 대체로 맞지만 실수가 조금 있습니다', '매우 알아듣기 쉽고 강세, 끊어 읽기, 억양이 지문에 맞습니다'],
   },
   {
     kind: 'picture', name: 'Describe a picture', label: '사진 묘사', first: 3, last: 4, prep: 45, response: [30], scale: 3,
     criteria: '발음, 억양과 강세, 문법, 어휘, 문장 연결',
     directions: 'Describe the picture on the screen in as much detail as you can. You have 45 seconds to prepare and then 30 seconds to speak.',
     tip: '장소, 가장 눈에 띄는 사람과 행동, 주변 사물과 배경, 느낌이나 추측 순서로 말합니다. 사람의 행동은 현재진행형으로 말합니다.',
-    rubric: ['무응답이거나 영어가 아닙니다', '사진과 관련은 있지만 표현이 매우 제한됩니다', '사진과 관련은 있지만 의미가 흐려지는 곳이 있습니다', '사진의 주요 특징을 알아듣기 쉽게 이어서 묘사합니다'],
+    rubric: ['무응답이거나 영어가 아니거나 시험과 관계없는 답입니다', '사진과 관련이 있을 수 있지만 알아들을 수 있는 말을 만드는 능력이 매우 제한됩니다', '사진과 관련은 있지만 의미가 흐려지는 곳이 있고 어휘와 문장 구조가 제한됩니다', '사진의 주요 특징을 묘사하고 대체로 알아듣기 쉬우며 생각을 조리 있게 표현합니다'],
   },
   {
     kind: 'respond', name: 'Respond to questions', label: '질문에 답하기', first: 5, last: 7, prep: 3, response: [15, 15, 30], scale: 3,
-    criteria: '위 항목과 내용의 적절성, 완성도',
+    criteria: '발음, 억양과 강세, 문법, 어휘, 문장 연결, 내용의 적절성과 완성도',
     directions: 'Answer three questions. After each question you have 3 seconds to prepare. You have 15 seconds for Questions 5 and 6 and 30 seconds for Question 7.',
     tip: '질문의 표현을 받아 완전한 문장으로 바로 답하고 이유나 예시를 한 문장 덧붙입니다. 7번은 의견과 이유 두 가지로 30초를 채웁니다.',
-    rubric: ['무응답이거나 영어가 아닙니다', '질문에 제대로 답하지 못하고 질문을 되풀이합니다', '답은 했지만 완전하지 않거나 어색한 곳이 있습니다', '질문에 맞는 완전한 답을 알아듣기 쉽게 말합니다'],
+    rubric: ['무응답이거나 영어가 아니거나 시험과 관계없는 답입니다', '질문에 효과적으로 답하지 못하고 필요한 내용을 전달하지 못합니다', '부분적으로 답했지만 완전하거나 충분히 적절하지 않습니다. 뜻은 대체로 분명합니다', '질문에 완전하고 관련 있으며 상황에 맞게 답하고 알아듣기 쉽습니다'],
   },
   {
     kind: 'info', name: 'Respond to questions using information provided', label: '정보를 보고 답하기', first: 8, last: 10, prep: 3, response: [15, 15, 30], reading: 45, scale: 3,
-    criteria: '위 항목과 정보의 정확성',
+    criteria: '발음, 억양과 강세, 문법, 어휘, 문장 연결, 내용의 적절성과 완성도',
     directions: 'Answer three questions using the information on the screen. You have 45 seconds to read it first. After each question you have 3 seconds to prepare. You have 15 seconds for Questions 8 and 9. Question 10 is read twice, and you have 30 seconds to answer it.',
     tip: '표에서 필요한 정보만 골라 완전한 문장으로 전달합니다. 잘못 알고 있는 내용을 물으면 먼저 바로잡고 맞는 정보를 알려 줍니다. 10번은 해당 항목을 시간 순서대로 모두 말합니다.',
-    rubric: ['무응답이거나 영어가 아닙니다', '필요한 정보를 전달하지 못합니다', '정보를 찾았지만 일부가 빠지거나 표의 표현을 그대로 읽습니다', '필요한 정보를 정확하고 자연스러운 문장으로 전달합니다'],
+    rubric: ['무응답이거나 영어가 아니거나 시험과 관계없는 답입니다', '질문에 효과적으로 답하지 못하고 필요한 정보를 전달하지 못합니다', '정보를 찾았지만 빠지거나 정확하지 않고, 관계없는 정보와 섞거나 표의 글을 그대로 읽습니다', '질문에 완전하고 적절하게 답하고 표의 정보를 정확하고 알아듣기 쉽게 전달합니다'],
   },
   {
     kind: 'opinion', name: 'Express an opinion', label: '의견 말하기', first: 11, last: 11, prep: 45, response: [60], scale: 5,
-    criteria: '위 항목과 의견의 근거, 전개',
+    criteria: '발음, 억양과 강세, 문법, 어휘, 문장 연결, 내용의 적절성과 완성도',
     directions: 'Give your opinion on the topic. Say as much as you can in the time allowed. You have 45 seconds to prepare and then 60 seconds to speak.',
     tip: '의견을 먼저 말하고 이유 두 가지와 구체적인 예시를 든 뒤 의견을 다시 정리합니다. 60초를 끝까지 채웁니다.',
-    rubric: ['무응답이거나 영어가 아닙니다', '질문이나 지시문을 읽는 수준입니다', '의견은 있지만 근거가 없거나 알아듣기 어렵습니다', '근거가 하나 이상 있지만 설명이 짧거나 반복됩니다', '의견과 근거가 분명하지만 설명이 충분히 발전하지는 않았습니다', '의견과 근거가 분명하고 흐름이 자연스럽습니다'],
+    rubric: ['무응답이거나 영어가 아니거나 시험과 관계없는 답입니다', '질문이나 안내문을 읽는 데 그치거나 알아들을 수 있는 의견이 없거나 단어와 구절만 말합니다', '질문에 맞는 의견은 있지만 뒷받침이 없거나 알아듣기 어렵고 말이 자주 끊깁니다', '이유를 하나 이상 들지만 덧붙인 설명이 거의 없거나 되풀이하고 기본 문장 위주입니다', '의견을 적절히 뒷받침하지만 설명이 충분히 발전하지 않을 수 있고 작은 발음 문제가 있습니다', '의견을 이유, 세부 내용, 예시로 분명하게 뒷받침하고 흐름과 문장 구조와 어휘가 효과적입니다'],
   },
 ]
 

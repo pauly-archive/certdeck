@@ -185,6 +185,15 @@ ACTFL 은 설문 항목을 공개하지 않습니다. 2026년 9월 응시 안내
 - 메모는 모의고사 도중에는 보여 주지 않습니다. 모의고사 문항 화면(`OpicQuestion.tsx`)은 메모를 읽지 않고, 끝난 뒤 돌아보기의 문항별 검토에서 그 문항 주제의 메모를 보여 줍니다. 이 점을 메모 화면과 모의고사 시작 안내에 적었습니다.
 - 메모는 `speaking-notes:v1` 키(계정별 저장 공간)에 주제 식별자와 글만 남깁니다. 주제 식별자 모양이 아니거나 글이 아닌 항목은 읽을 때 버리고 너무 긴 글은 자릅니다.
 
+### TOEIC Speaking 채점 기준표
+
+- 시작 화면의 채점 기준표, 파트 안내 화면의 평가 항목 한 줄, 돌아보기 문항마다의 채점 기준표(자가 채점 바로 아래), 결과 칸의 채점 기준 표에 같은 내용을 보여 줍니다. 표는 `src/views/ToeicRubric.tsx`, 값은 `src/speaking/toeic.ts` 의 `criteria`, `rubric`, `scale` 입니다.
+- 2026-12-26 에 ETS 응시자 안내서(Examinee Handbook, 2022) PDF 에서 직접 확인한 내용만 넣었습니다. 1 ~ 10번은 0 ~ 3점, 11번은 0 ~ 5점이고 모든 점수의 합을 0 ~ 200점, 10점 단위로 바꿉니다. 평가 항목은 1, 2번 발음과 억양 및 강세, 3, 4번은 거기에 문법, 어휘, 문장 연결, 5 ~ 7번은 거기에 내용의 적절성과 완성도, 8 ~ 11번은 앞의 항목 모두입니다.
+- 점수별 설명은 안내서의 Scoring Guide 를 짧게 바꿔 쓴 것이고 원문을 옮기지 않았습니다. 8 ~ 10번 설명에는 안내서가 일정표 문항에 덧붙인 정보의 정확성과 표의 글을 듣기 쉬운 말로 바꾸기를 넣었습니다.
+- 1, 2번은 안내서에 발음과 억양 및 강세를 따로 0 ~ 3점으로 매긴다고 되어 있지만 둘을 합쳐 문항 점수로 쓰는 방법은 공개되지 않았습니다. 이 앱은 두 기준을 함께 보고 한 점수를 고르게 하고 그렇게 화면에 적었습니다.
+- 레벨 1 ~ 8 과 점수 범위(0 ~ 30, 40 ~ 50, 60 ~ 70, 80 ~ 100, 110 ~ 120, 130 ~ 150, 160 ~ 180, 190 ~ 200)는 ETS 말하기 능력 수준 설명 자료와 같습니다. IIBC 개편 안내에 따르면 2022년 6월 개편부터 공식 성적표에서 Proficiency level 표기가 빠졌고 점수 범위는 그대로입니다. 결과 화면에 이 점을 적었습니다.
+- 확인하지 못한 것: 한국TOEIC위원회 사이트(toeicswt.co.kr)는 내용을 읽어 오지 못해 한국 성적표의 등급 표기를 확인하지 못했습니다. 2022년부터 ACTFL 식 등급으로 표기한다는 글이 있지만 공식 원문을 확인하지 못해 넣지 않았습니다.
+
 ### 발음 확인과 문장 읽기 연습
 
 - TOEIC 1번과 2번 소리 내어 읽기는 영어 인식을 켜면 돌아보기에서 지문과 인식한 글을 단어 단위 최장 공통 부분열(LCS)로 맞춥니다(`src/speaking/readCheck.ts`). 인식되지 않은 지문 단어에는 물결 밑줄과 화면 읽기용 글(인식 안 됨)을 붙이고, 인식되지 않은 단어와 지문에 없는 덧붙은 단어 목록과 인식 비율(인식된 지문 단어 수 / 지문 단어 수)을 보여 줍니다. 다시 풀기를 하면 다시 읽은 답도 같은 방식으로 보고 비교 표에 인식 비율을 넣습니다.
@@ -287,6 +296,8 @@ ACTFL 은 설문 항목을 공개하지 않습니다. 2026년 9월 응시 안내
 | src/views/OpicNotes.tsx | 주제별 답변 키워드 메모 |
 | src/speaking/retry.ts | 문항별 다시 풀기의 전과 뒤 비교 계산 |
 | src/views/RetryCompare.tsx | 처음 답과 다시 푼 답 비교 표 |
+| src/views/ToeicRubric.tsx | TOEIC Speaking 채점 기준표 |
+| tests/rubric.test.mjs | 채점 기준표가 ETS 안내서 값과 맞는지 검사 |
 | src/speaking/readCheck.ts | 지문과 인식 결과의 단어 단위 LCS 맞추기 |
 | src/views/ReadCheck.tsx | 발음 확인 결과 표시 |
 | src/views/ReadAloud.tsx | 문장 읽기 연습 |
@@ -307,7 +318,7 @@ ACTFL 은 설문 항목을 공개하지 않습니다. 2026년 9월 응시 안내
 
 | 구분 | 내용 |
 |---|---|
-| 구현 | TOEIC Speaking 4회분, 실제 형식 Background Survey, 응시 후기 기반 비공개 OPIc 문항(주인 계정), 실제 시험과 비슷한 문항 화면, 음성 인식, OPIc 예상 등급과 근거와 보완할 점, TOEIC 예상 점수, 말하기 탭 잠금, 녹음 다시 듣기, 자가 채점, 브라우저 결과 기록, OPIc 롤플레이 연습, 유형 맞히기 연습, 주제별 메모, 문항별 다시 풀기, 발음 확인과 문장 읽기 연습 |
+| 구현 | TOEIC Speaking 4회분, 실제 형식 Background Survey, 응시 후기 기반 비공개 OPIc 문항(주인 계정), 실제 시험과 비슷한 문항 화면, 음성 인식, OPIc 예상 등급과 근거와 보완할 점, TOEIC 예상 점수, 말하기 탭 잠금, 녹음 다시 듣기, 자가 채점, 브라우저 결과 기록, OPIc 롤플레이 연습, 유형 맞히기 연습, 주제별 메모, 문항별 다시 풀기, 발음 확인과 문장 읽기 연습, TOEIC 채점 기준표 |
 | 구현 (2026-12) | 기기별 기본 인식 방식, 아이폰 애플 음성 인식 우회, 일시 오류 뒤 다시 듣기, 원본 녹음 인식, Whisper base.en, 음성 인식 진단 기록 |
 | 예정 | TOEIC Speaking 회차 추가와 결과를 공통 서버 계정과 동기화하기. 동기화는 서버 기록 형식을 바꿔야 하므로 예전 버전 화면과 호환되는 방법을 정한 뒤 진행합니다 |
 | 확인 필요 | 실제 아이폰에서 소리 없는 합성 음성으로도 우회가 되는지. 안 되면 진단 기록을 받아 들리는 짧은 음성으로 바꿀지 정합니다 |
@@ -316,6 +327,8 @@ ACTFL 은 설문 항목을 공개하지 않습니다. 2026년 9월 응시 안내
 
 - [ETS TOEIC Speaking and Writing Tests Examinee Handbook](https://www.ets.org/content/dam/ets-org/pdfs/toeic/toeic-speaking-writing-examinee-handbook.pdf)
 - [ETS TOEIC Speaking and Writing 소개](https://www.ets.org/toeic/test-takers/about/speaking-writing.html)
+- [ETS TOEIC Speaking and Writing Score Descriptors](https://www.ets.org/pdfs/toeic/toeic-speaking-writing-score-descriptors.pdf): 말하기 레벨 1 ~ 8 과 점수 범위
+- [IIBC TOEIC Speaking 개편 안내](https://www.iibc-global.org/english/info/speaking_format.html): 2022년 6월부터 성적표에서 Proficiency level 표기를 빼고 점수 범위는 그대로
 - [IIBC TOEIC Speaking Test 형식](https://www.iibc-global.org/english/toeic/test/speaking/about/format.html)
 - [한국TOEIC위원회 TOEIC Speaking](https://www.toeicswt.co.kr/)
 - [OPIc 서베이 항목 안내, 2026년 9월](https://opic.po24lio.com/guide/opic-survey-items)

@@ -190,3 +190,10 @@ h2.sp-part { font-size: 14px; margin: 18px 0 8px; color: var(--color-text-2); }
 .rc p { margin: 0; }
 .rc-passage { font-size: 15px; line-height: 1.8; }
 .rc-miss { text-decoration: underline wavy var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 700; }
+.tr-table th[scope=row] { white-space: nowrap; }
+.tr-table td { line-height: 1.55; }
+.sp-directions .sp-muted { margin-top: 8px; font-size: 13px; }
+/* 긴 선택 상자와 표가 좁은 화면에서 목록을 넓히지 않게 합니다 */
+.sp-review, .sp-review-item, .rt-compare, .rc { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.sp-review-item > *, .sp-review-item details { min-width: 0; }
+.sp-score select { width: 100%; text-overflow: ellipsis; }

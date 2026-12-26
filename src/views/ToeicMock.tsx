@@ -8,6 +8,7 @@ import { transcribeRecording } from '../speaking/localSpeech'
 import ClipPlayer from './ClipPlayer'
 import RetryCompare from './RetryCompare'
 import ReadCheck from './ReadCheck'
+import ToeicRubric, { PartRubric } from './ToeicRubric'
 import { checkReading } from '../speaking/readCheck'
 import { retryKey, side } from '../speaking/retry'
 import { saveSpeakingResult } from '../speaking/resultStore'
@@ -252,6 +253,10 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     <table className="sp-table sp-format"><thead><tr><th>문항</th><th>유형</th><th>준비</th><th>답변</th><th>배점</th></tr></thead>
       <tbody>{TOEIC_PARTS.map(p => <tr key={p.kind}><td>{p.first === p.last ? p.first : p.first + '~' + p.last}</td><td>{p.label}</td>
         <td>{p.reading ? `읽기 ${p.reading}초, 문항마다 ${p.prep}초` : `${p.prep}초`}</td><td>{[...new Set(p.response)].map(s => s + '초').join(', ')}</td><td>0~{p.scale}점</td></tr>)}</tbody></table>
+    <details className="sp-sample"><summary>채점 기준표</summary>
+      <ToeicRubric />
+      {TOEIC_PARTS.map(p => <section key={p.kind} aria-label={p.label + ' 점수별 설명'}><h2 className="sp-part">{p.label} ({p.first === p.last ? p.first : p.first + ' ~ ' + p.last}번)</h2><PartRubric part={p} /></section>)}
+    </details>
     <div className="sp-options">
       <fieldset className="sp-choice"><legend>회차</legend>
         {TOEIC_SETS.map(s => <label key={s.id}><input type="radio" name="toeic-set" checked={setId === s.id} onChange={() => setSetId(s.id)} />{s.title}</label>)}
@@ -284,7 +289,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         <div className="ex-sub">Questions {part.first === part.last ? part.first : part.first + '-' + part.last}: {part.name}</div>
         <div className="ex-body">
           {step.type === 'narrate' && step.directions
-            ? <div className="sp-directions"><p lang="en"><b>Directions:</b> {part.directions}</p></div>
+            ? <div className="sp-directions"><p lang="en"><b>Directions:</b> {part.directions}</p><p className="sp-muted">평가 항목: {part.criteria}. 문항마다 0 ~ {part.scale}점이에요.</p></div>
             : <Prompt set={set} q={q} caption={caption || (voice || (timed && step.phase === 'reading') ? '' : q.text)} voice={voice} />}
         </div>
         {timed && <div className={'ex-timer' + (recording ? ' rec' : '')}><div><span>{label}</span><b>{hms(left)}</b></div></div>}
@@ -340,6 +345,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
             setSaved('')
           }}><option value="">선택</option>{part.rubric.map((r, i) => <option key={i} value={i}>{i}점: {r}</option>)}</select>
         </label>
+        <details className="sp-sample"><summary>{part.label} 채점 기준표</summary><PartRubric part={part} /></details>
         <div className="rt-box">
           <button type="button" className="sp-btn" disabled={busy} onClick={() => void retry(q.no)}>{retried.includes(q.no) ? '한 번 더 풀기' : '이 문항 다시 풀기'}</button>
           {!retried.includes(q.no) && <span className="sp-muted">준비 시간과 답변 시간은 실제와 같아요. 다시 자가 채점하고 처음 답과 비교해요.</span>}
@@ -387,8 +393,11 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         <ol className="sp-notes">{weak.length ? weak.map(({ p }) => <li key={p.kind}><b>{p.label}</b> {p.tip}</li>) : <li>모든 유형이 배점의 3분의 2 이상입니다. 11번 의견 말하기를 이유 두 가지와 예시로 60초 채우는 연습을 이어 갑니다.</li>}</ol>
         <p className="sp-note">ETS는 환산표를 공개하지 않습니다. 실제 점수는 문항별 점수를 합산해 0~200점, 10점 단위로 환산하므로 이 범위는 연습용 추정입니다. 이 시험은 응시 후기 기반 문항 자료가 없어 새로 만든 연습 문항만 씁니다.</p>
       </div> : <p className="sp-note">11문항을 모두 채점하면 예상 점수 범위와 보완할 점을 보여 줍니다. ETS는 환산표를 공개하지 않으므로 범위는 연습용 추정입니다.</p>}
+      <h2>채점 기준</h2>
+      <ToeicRubric />
       <table className="sp-table"><thead><tr><th>레벨</th><th>점수 범위</th></tr></thead>
         <tbody>{TOEIC_LEVELS.map(l => <tr key={l.level}><td>Level {l.level}</td><td>{l.range}</td></tr>)}</tbody></table>
+      <p className="sp-muted">레벨과 점수 범위는 ETS 의 말하기 능력 수준 설명 자료를 따라요. 2022년 6월 개편부터 공식 성적표에는 이 레벨 표기가 빠졌고 점수 범위는 그대로예요.</p>
     </section>
     <div className="sp-actions">
       <button type="button" className="sp-btn primary" onClick={() => { forget(); setStage('intro') }}>다시 풀기</button>
