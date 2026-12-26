@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { captureSettings, Recorder, unlockAudio } from '../speaking/media'
 import type { CaptureMode } from '../speaking/media'
 import { canTranscribe, Transcriber } from '../speaking/transcribe'
+import { localSpeechSupported, transcribeRecording } from '../speaking/localSpeech'
 import ClipPlayer from './ClipPlayer'
 
 const MODES: { value: CaptureMode; label: string }[] = [
-  { value: 'both', label: '녹음 + 영어 인식' },
+  { value: 'local', label: '녹음 + 기기 내 영어 인식 (삼성 인터넷 권장)' },
+  { value: 'both', label: '녹음 + 브라우저 실시간 영어 인식' },
   { value: 'record', label: '녹음만' },
   { value: 'recognize', label: '영어 인식만' }
 ]
@@ -28,6 +30,8 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
   const [bytes, setBytes] = useState(0)
   const [remaining, setRemaining] = useState(20)
   const url = useRef('')
+  const recordingBlob = useRef<Blob | null>(null)
+  const localAbort = useRef<AbortController | null>(null)
   const context = useRef<AudioContext | null>(null)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const meter = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -60,6 +64,8 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices)
     return () => {
       generation.current++
+      localAbort.current?.abort()
+      recordingBlob.current = null
       running.current = false
       if (timer.current) clearInterval(timer.current)
       stopMeter()
@@ -72,6 +78,27 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     }
   }, [])
 
+  async function recognizeLocally(blob: Blob, mine: number) {
+    localAbort.current?.abort()
+    const controller = new AbortController()
+    localAbort.current = controller
+    setPhase('stopping')
+    setRecognition('기기 내 영어 인식 준비 중')
+    try {
+      const text = await transcribeRecording(blob, status => {
+        if (mine === generation.current && !controller.signal.aborted) setRecognition(status)
+      }, controller.signal)
+      if (mine !== generation.current || controller.signal.aborted) return
+      setTranscript(text)
+      setRecognition(text ? '기기 내 영어 인식 완료' : '말소리를 인식하지 못했습니다. 다시 시도해 주세요.')
+    } catch (error) {
+      if (mine !== generation.current || controller.signal.aborted) return
+      setRecognition((error as Error).message)
+    } finally {
+      if (mine === generation.current && !controller.signal.aborted) setPhase('done')
+    }
+  }
+
   async function finish() {
     if (!running.current) return
     running.current = false
@@ -81,18 +108,21 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     setPhase('stopping')
     stopMeter()
     setLevel(0)
-    const [blob, text] = await Promise.all([recorder.current.stop(), transcriber.current.finish()])
+    const [blob, text] = await Promise.all([recorder.current.stop(), mode === 'both' || mode === 'recognize' ? transcriber.current.finish() : Promise.resolve('')])
     recorder.current.close()
     if (mine !== generation.current) return
     if (mode !== 'recognize') {
       if (blob?.size) {
+        recordingBlob.current = blob
         url.current = URL.createObjectURL(blob)
         setClip(url.current)
         setBytes(blob.size)
         if (!recorder.current.error) setMicStatus('녹음 파일 생성 완료. 직접 재생해 말소리가 들리는지 확인하세요.')
       } else setMicStatus(recorder.current.error || '녹음 파일이 생성되지 않았습니다.')
     }
-    if (mode !== 'record') {
+    if (mode === 'local' && blob?.size) { await recognizeLocally(blob, mine); return }
+    if (mode === 'local') setRecognition('녹음 데이터가 없어 분석할 수 없습니다.')
+    if (mode === 'both' || mode === 'recognize') {
       setTranscript(text)
       setRecognition(transcriber.current.error || (text ? '영어 인식 완료' : '인식한 말이 없습니다. 인식만 테스트해 보세요.'))
     }
@@ -102,6 +132,8 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
   async function start() {
     const mine = ++generation.current
     const r = recorder.current, t = transcriber.current
+    localAbort.current?.abort()
+    recordingBlob.current = null
     t.stop()
     r.close()
     clearClip()
@@ -153,7 +185,8 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         }
       } catch { /* playback remains available */ }
     }
-    if (mode !== 'record') {
+    if (mode === 'local') setRecognition('녹음이 끝나면 기기 내에서 영어를 분석합니다.')
+    if (mode === 'both' || mode === 'recognize') {
       setRecognition('영어 인식 시작 중')
       t.start(r.track)
     }
@@ -174,7 +207,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     <section className="sp-mic-panel">
       <label className="sp-mic-label">테스트 방식
         <select value={mode} disabled={busy} onChange={e => { setMode(e.target.value as CaptureMode); setPhase('idle') }}>
-          {MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+          {MODES.map(m => <option key={m.value} value={m.value} disabled={m.value === 'local' && !localSpeechSupported()}>{m.label}</option>)}
         </select>
       </label>
       <label className="sp-mic-label">녹음 입력 장치
@@ -186,13 +219,14 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         </select>
       </label>
       <p className="sp-muted">장치 이름은 마이크를 허용한 뒤 표시될 수 있습니다. 일부 태블릿에서는 시스템이 입력 장치를 선택하며 영어 인식만 사용하면 시스템 기본 마이크를 씁니다.</p>
-      <p className="sp-muted">녹음: {Recorder.supported() ? '지원' : '미지원'} / 영어 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'}</p>
+      <p className="sp-muted">녹음: {Recorder.supported() ? '지원' : '미지원'} / 브라우저 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'} / 기기 내 인식: {localSpeechSupported() ? '실행 가능 (모델 로드 필요)' : '미지원'}</p>
       <div className="sp-mic-prompt"><span>테스트 문장</span><p lang="en">Hello, I am testing my microphone. I can speak English clearly.</p></div>
-      <p className="sp-note">시작 후 최대 20초 동안 말해 보세요. 음성 인식은 브라우저의 음성 서비스에 소리를 전송할 수 있습니다. CertDeck은 녹음이나 인식 내용을 서버에 저장하지 않습니다.</p>
+      <p className="sp-note">시작 후 최대 20초 동안 말해 보세요. 기기 내 인식은 첫 사용에 수십 MB 모델 및 실행 파일을 다운로드하며 시간이 걸릴 수 있습니다. 녹음 종료 후 분석하며 음성을 외부 서버로 전송하지 않습니다. 브라우저 인식 방식은 브라우저 회사의 음성 서비스를 사용할 수 있습니다.</p>
       <div className="sp-actions">
         <button type="button" className="sp-btn primary" disabled={busy || (mode === 'recognize' && !canTranscribe())} onClick={() => void start()}>{phase === 'opening' ? '마이크 권한 확인 중' : '테스트 시작'}</button>
         <button type="button" className="sp-btn" disabled={phase !== 'run'} onClick={() => void finish()}>테스트 종료</button>
         {phase === 'run' && <b>{remaining}초 남음</b>}
+        {phase === 'stopping' && mode === 'local' && localAbort.current && <button type="button" className="sp-btn" onClick={() => { localAbort.current?.abort(); setRecognition('분석 취소됨. 녹음은 다시 분석할 수 있습니다.'); setPhase('done') }}>분석 취소</button>}
       </div>
     </section>
     {phase !== 'idle' && <div className="sp-mic-panel">
@@ -210,6 +244,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         <p className="sp-transcript" lang="en">{transcript || '아직 인식된 문장이 없습니다.'}</p>
       </>}
       {phase === 'done' && <div className="sp-actions">
+        {recordingBlob.current && localSpeechSupported() && <button type="button" className="sp-btn" onClick={() => { setMode('local'); void recognizeLocally(recordingBlob.current!, generation.current) }}>이 녹음을 기기 내 인식으로 다시 분석</button>}
         <button type="button" className="sp-btn primary" onClick={() => { captureSettings.mode = mode; captureSettings.deviceId = device; onExit() }}>이 설정으로 시험 준비</button>
       </div>}
     </div>}
@@ -218,7 +253,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
       <ol className="sp-notes">
         <li>기기 설정에서 브라우저 마이크 권한을 허용하고, 이 사이트의 마이크 권한도 확인하세요.</li>
         <li>블루투스 이어폰에 통화용 마이크가 있는지 확인하세요. 출력 연결만으로 마이크 사용이 보장되지는 않습니다.</li>
-        <li>녹음만, 영어 인식만 각각 테스트해 보세요. 동시 사용만 실패하면 작동하는 방식을 시험에 적용할 수 있습니다.</li>
+        <li>삼성 인터넷에서 녹음은 잘 되는데 인식한 글이 없으면 기기 내 영어 인식 모드를 사용해 보세요. 잡음이 큰 곳에서는 이어폰 마이크에 가까이 대고 문장을 말하세요.</li>
         <li>이어폰을 해제하고 시스템 기본 마이크로 다시 테스트하세요. 태블릿에서는 앱 내부 브라우저 대신 Safari 또는 Chrome에서 직접 여는 것을 권장합니다.</li>
       </ol>
     </section>

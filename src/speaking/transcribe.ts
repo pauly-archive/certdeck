@@ -1,3 +1,6 @@
+import { localSpeechSupported } from './localSpeech.ts'
+import type { CaptureMode } from './media'
+
 // Browser speech recognition. The browser may use its own online service.
 // The transcript remains in memory and is not sent to CertDeck.
 interface Recognition {
@@ -21,6 +24,7 @@ function ctor(): RecognitionCtor | null {
 }
 
 export function canTranscribe(): boolean { return ctor() !== null }
+export function canUseRecognition(mode: CaptureMode): boolean { return mode === 'local' ? localSpeechSupported() : canTranscribe() }
 
 export function recognitionError(code: string): string {
   switch (code) {
@@ -71,7 +75,8 @@ export class Transcriber {
     try { rec = new C() } catch { fail('start'); return false }
     let retries = 0
     rec.lang = 'en-US'
-    rec.continuous = true
+    const mobile = /Android|iPhone|iPad|iPod|SamsungBrowser/i.test(typeof navigator === 'undefined' ? '' : navigator.userAgent)
+    rec.continuous = !mobile
     rec.interimResults = true
     rec.onstart = () => {
       if (this.rec !== rec) return
@@ -103,7 +108,7 @@ export class Transcriber {
       // Newer browsers can recognize the exact audio track already being recorded.
       // Older implementations use the system microphone and may ignore the argument.
       try {
-        if (track?.readyState === 'live') rec.start(track)
+        if (!mobile && track?.readyState === 'live') rec.start(track)
         else rec.start()
         return true
       } catch (error) {

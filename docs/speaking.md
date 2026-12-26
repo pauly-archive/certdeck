@@ -258,3 +258,9 @@ ACTFL 은 설문 항목을 공개하지 않습니다. 2026년 9월 응시 안내
 - [ACTFL Proficiency Guidelines 2024, OPIc 사이트 제공 PDF](https://www.opic.co.kr/senior/img/com_2/ACTFL_Proficiency_Guidelines_2024.pdf)
 - [TalkDrill OPIc 30일 IM2에서 IH 로드맵: 롤플레이 질문 3개, 대안 2개 이상](https://www.talkdrill.com/blog/exams/opic-toeic-speaking/ko-opic-im2-ih-30il-roadmap/)
 - 문장 수와 건너뛴 문항 결과는 오픽노잼 오픈채팅 응시 후기와 운영진 답에서 모았습니다. 비공개 기록이라 주소를 싣지 않습니다
+
+### 삼성 인터넷과 녹음 기반 영어 인식
+
+- 삼성 인터넷은 녹음 트랙을 브라우저 음성 인식 API에 직접 넘기는 기능을 지원하지 않아, 지원 기기에서는 기기 내 영어 인식을 기본값으로 사용합니다. 기존 브라우저 인식 방식도 선택할 수 있습니다.
+- 기기 내 인식은 실제 녹음 파일을 16 kHz 모노 음성으로 변환하고 Web Worker에서 Whisper tiny.en 양자화 모델로 영어를 분석합니다. 처음에는 모델과 WASM 실행 파일을 다운로드하므로 시간이 걸리고 메모리 및 인터넷 연결이 필요합니다. 모델 캐시만 사용하며 답변 음성 및 텍스트는 캐시하지 않습니다.
+- 테스트 화면에서 기존 녹음을 다시 분석할 수 있습니다. OPIc은 답변 직후, TOEIC Speaking은 시험 종료 후 문항별 분석을 합니다. 모델은 잡음 속 음성을 완벽히 구분하거나 발음 점수를 산출하지 못합니다.

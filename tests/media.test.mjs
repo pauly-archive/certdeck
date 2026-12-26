@@ -26,7 +26,7 @@ class FakeRecorder {
 
 test('선택한 마이크와 브라우저 고유 녹음 형식을 사용하고 입력을 해제한다', async t => {
   const { stream, track } = fakeInput()
-  mockNavigator(t, async options => { assert.deepEqual(options, { audio: { deviceId: { exact: 'headset' } } }); return stream })
+  mockNavigator(t, async options => { assert.deepEqual(options.audio.deviceId, { exact: 'headset' }); assert.equal(options.audio.noiseSuppression.ideal, true); return stream })
   globalThis.MediaRecorder = FakeRecorder
   t.after(() => delete globalThis.MediaRecorder)
   const r = new Recorder()
@@ -97,5 +97,28 @@ test('음성 서비스 오류 뒤 다음 문항에서 다시 시도할 수 있�
   rec.start()
   assert.equal(rec.blocked, false)
   assert.equal(rec.error, '')
+  rec.stop()
+})
+
+test('삼성 인터넷은 녹음 기반 인식을 우선 권장하고 브라우저 인식은 트랙 전달 없이 시작한다', async t => {
+  const { preferLocalSpeech, hasAudibleInput } = await import('../src/speaking/localSpeech.ts')
+  assert.equal(preferLocalSpeech('Mozilla/5.0 (Linux; Android 15) SamsungBrowser/28.0'), true)
+  assert.equal(preferLocalSpeech('Chrome/140.0'), false)
+  assert.equal(hasAudibleInput(new Float32Array(16000)), false)
+  assert.equal(hasAudibleInput(new Float32Array(1600).fill(0.02)), true)
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Android SamsungBrowser/28' } })
+  t.after(() => Object.defineProperty(globalThis, 'navigator', old))
+  let args
+  class Speech {
+    start(...params) { args = params; this.onstart?.() }
+    stop() {}
+    abort() {}
+  }
+  globalThis.window = { webkitSpeechRecognition: Speech }
+  t.after(() => delete globalThis.window)
+  const rec = new Transcriber()
+  rec.start(fakeInput().track)
+  assert.deepEqual(args, [])
   rec.stop()
 })

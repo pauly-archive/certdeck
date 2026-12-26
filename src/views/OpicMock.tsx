@@ -6,7 +6,7 @@ import type { SurveyAnswers, SurveyChoice } from '../speaking/survey'
 import { estimate, sentences, SOURCE_NAMES, words } from '../speaking/estimate'
 import type { Answer } from '../speaking/estimate'
 import { captureSettings, Recorder, canSpeak, stopSpeaking, unlockAudio } from '../speaking/media'
-import { Transcriber, canTranscribe } from '../speaking/transcribe'
+import { Transcriber, canUseRecognition } from '../speaking/transcribe'
 import { loadOpicBank } from '../speaking/bank'
 import ClipPlayer from './ClipPlayer'
 import OpicQuestion from './OpicQuestion'
@@ -50,7 +50,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const [items, setItems] = useState<OpicItem[]>([])
   const [index, setIndex] = useState(0)
   const [voice, setVoice] = useState(canSpeak())
-  const [listen, setListen] = useState(() => captureSettings.mode !== 'record' && canTranscribe())
+  const [listen, setListen] = useState(() => captureSettings.mode !== 'record' && canUseRecognition(captureSettings.mode))
   const [mic, setMic] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [startedAt, setStartedAt] = useState(0)
@@ -207,12 +207,12 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <button type="button" className="sp-btn" onClick={checkMic} disabled={busy}>{busy ? '확인 중' : '마이크 확인'}</button>
       <span className={mic ? '' : 'sp-muted'}>{mic === null ? '아직 확인하지 않았습니다' : mic ? '마이크 연결됨 (녹음 테스트에서 실제 소리 확인)' : captureSettings.mode === 'recognize' ? '영어 인식만 사용하도록 설정됨' : recorder.current.error || '마이크를 쓸 수 없어 녹음 없이 진행합니다'}</span>
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
-      <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canTranscribe()} onChange={e => setListen(e.target.checked)} />답변을 글로 인식해 예상 등급 계산에 쓰기</label>
+      <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canUseRecognition(captureSettings.mode)} onChange={e => setListen(e.target.checked)} />답변을 글로 인식해 예상 등급 계산에 쓰기</label>
     </div>
     <ul className="sp-notes">
       <li>질문이 끝나면 녹음이 시작됩니다. 다 말했으면 Next를 누릅니다.</li>
       <li>질문은 두 번까지 들을 수 있습니다. 다시 듣기는 질문이 끝나고 5초 안에 Play를 눌러야 합니다. 다시 들으면 그 문항 녹음과 인식을 새로 시작합니다.</li>
-      <li>{canTranscribe() ? '음성 인식은 브라우저 기능을 씁니다. Chrome과 Edge는 인식을 위해 소리를 브라우저 회사의 음성 서버로 보냅니다. 원하지 않으면 끄고 진행합니다.' : '이 브라우저는 음성 인식을 지원하지 않습니다. Chrome이나 Edge에서 열면 말한 내용까지 보고 예상 등급을 냅니다.'}</li>
+      <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 수십 MB 모델을 다운로드하며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 씁니다. Chrome과 Edge는 인식을 위해 소리를 브라우저 회사의 음성 서버로 보냅니다. 원하지 않으면 끄고 진행합니다.' : '이 브라우저는 음성 인식을 지원하지 않습니다. Chrome이나 Edge에서 열면 말한 내용까지 보고 예상 등급을 냅니다.'}</li>
       <li>화면에는 연습용으로 경과 시간을 보여 줍니다. 실제 본 시험 시간은 40분입니다.</li>
     </ul>
     <div className="sp-actions">

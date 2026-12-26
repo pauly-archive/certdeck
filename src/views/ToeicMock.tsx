@@ -3,7 +3,8 @@ import { TOEIC_LEVELS, TOEIC_PARTS, TOEIC_SETS, maxRaw, partOf, toeicSteps } fro
 import { toeicRange } from '../speaking/estimate'
 import type { ToeicQuestion, ToeicSchedule, ToeicSet } from '../speaking/toeic'
 import { captureSettings, Recorder, beep, canSpeak, readingTime, speak, stopSpeaking, unlockAudio } from '../speaking/media'
-import { Transcriber, canTranscribe } from '../speaking/transcribe'
+import { Transcriber, canUseRecognition } from '../speaking/transcribe'
+import { transcribeRecording } from '../speaking/localSpeech'
 import ClipPlayer from './ClipPlayer'
 import { saveSpeakingResult } from '../speaking/resultStore'
 
@@ -38,10 +39,12 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   const [stage, setStage] = useState<Stage>('intro')
   const [setId, setSetId] = useState(TOEIC_SETS[0].id)
   const [voice, setVoice] = useState(canSpeak())
-  const [listen, setListen] = useState(() => captureSettings.mode !== 'record' && canTranscribe())
+  const [listen, setListen] = useState(() => captureSettings.mode !== 'record' && canUseRecognition(captureSettings.mode))
   const [recordingActive, setRecordingActive] = useState(false)
   const [captureError, setCaptureError] = useState('')
   const [recognitionStatus, setRecognitionStatus] = useState('')
+  const [localStatus, setLocalStatus] = useState<Record<number, string>>({})
+  const localBlobs = useRef<Record<number, Blob>>({})
   const [transcripts, setTranscripts] = useState<Record<number, string>>({})
   const [mic, setMic] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
@@ -65,16 +68,22 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     Object.values(urls.current).forEach(u => URL.revokeObjectURL(u))
     urls.current = {}
     setClips({})
+    localBlobs.current = {}
+    setLocalStatus({})
     setTranscripts({})
   }
   function save(no: number): Promise<void> {
     if (pendingSave.current?.no === no) return pendingSave.current.promise
     const promise = (async () => {
-      const [blob, heard] = await Promise.all([recorder.current.stop(), listen ? transcriber.current.finish() : Promise.resolve('')])
+      const [blob, heard] = await Promise.all([recorder.current.stop(), listen && captureSettings.mode !== 'local' ? transcriber.current.finish() : Promise.resolve('')])
       if (!aliveView.current) return
       setRecordingActive(false)
       if (heard) setTranscripts(t => ({ ...t, [no]: heard }))
       if (!blob) return
+      if (listen && captureSettings.mode === 'local') {
+        localBlobs.current[no] = blob
+        setLocalStatus(s => ({ ...s, [no]: '시험 종료 후 분석 예정' }))
+      }
       if (urls.current[no]) URL.revokeObjectURL(urls.current[no])
       urls.current = { ...urls.current, [no]: URL.createObjectURL(blob) }
       setClips(urls.current)
@@ -93,11 +102,34 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       r.onError = null; t.onStatus = null
       stopSpeaking(); t.stop(); r.close()
       Object.values(urls.current).forEach(u => URL.revokeObjectURL(u))
+      localBlobs.current = {}
     }
   }, [])
   useEffect(() => {
     if (stage === 'review') { recorder.current.close(); transcriber.current.stop() }
   }, [stage])
+  useEffect(() => {
+    if (stage !== 'review' || !listen || captureSettings.mode !== 'local') return
+    const controller = new AbortController()
+    void (async () => {
+      for (const [rawNo, blob] of Object.entries(localBlobs.current)) {
+        if (controller.signal.aborted) return
+        const no = Number(rawNo)
+        try {
+          const text = await transcribeRecording(blob, message => {
+            if (!controller.signal.aborted) setLocalStatus(s => ({ ...s, [no]: message }))
+          }, controller.signal)
+          if (controller.signal.aborted) return
+          setTranscripts(t => ({ ...t, [no]: text }))
+          setLocalStatus(s => ({ ...s, [no]: text ? '인식 완료' : '인식된 말이 없습니다.' }))
+        } catch (error) {
+          if (controller.signal.aborted) return
+          setLocalStatus(s => ({ ...s, [no]: (error as Error).message }))
+        }
+      }
+    })()
+    return () => controller.abort()
+  }, [stage, listen])
   useEffect(() => {
     if (stage !== 'run') return
     const t = setInterval(() => setNow(Date.now()), 250)
@@ -133,7 +165,8 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       setCaptureError('')
       setRecognitionStatus('')
       setRecordingActive(mic ? recorder.current.start() : false)
-      if (listen) transcriber.current.start(recorder.current.track)
+      if (listen && captureSettings.mode === 'local') setRecognitionStatus('시험 종료 후 녹음된 영어를 기기 내에서 분석합니다.')
+      else if (listen) transcriber.current.start(recorder.current.track)
     }
     const timer = setTimeout(() => {
       if (step.phase === 'response') void save(step.q).then(next)
@@ -178,13 +211,13 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       <fieldset className="sp-choice"><legend>회차</legend>
         {TOEIC_SETS.map(s => <label key={s.id}><input type="radio" name="toeic-set" checked={setId === s.id} onChange={() => setSetId(s.id)} />{s.title}</label>)}
       </fieldset>
-      <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canTranscribe()} onChange={e => setListen(e.target.checked)} />답변을 영어 글로 인식하기</label>
+      <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canUseRecognition(captureSettings.mode)} onChange={e => setListen(e.target.checked)} />답변을 영어 글로 인식하기</label>
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
     </div>
     <ul className="sp-notes">
       <li>문항과 그림은 모두 이 앱에서 새로 만든 연습용입니다. 형식과 시간은 ETS TOEIC Speaking 응시자 안내서를 따릅니다.</li>
       <li>마이크를 허용하면 답변 시간마다 녹음합니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>
-      <li>영어 인식은 브라우저의 음성 서비스로 소리가 전송될 수 있습니다. 원하지 않으면 끄고 진행합니다.</li>
+      <li>{captureSettings.mode === 'local' ? '시험 시간에 영향을 주지 않도록 시험 종료 후 녹음된 영어를 기기 내에서 분석합니다. 첫 사용 시 수십 MB 모델 다운로드가 필요합니다.' : '영어 인식은 브라우저의 음성 서비스로 소리가 전송될 수 있습니다. 원하지 않으면 끄고 진행합니다.'}</li>
       <li>음성은 브라우저 음성 합성을 씁니다. 브라우저마다 목소리가 다릅니다.</li>
     </ul>
     <button type="button" className="sp-btn primary" onClick={start} disabled={busy}>{busy ? '마이크 확인 중' : '시작'}</button>
@@ -251,7 +284,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         {part.kind === 'picture' ? <img className="sp-thumb" src={import.meta.env.BASE_URL + q.picture.src} alt={q.picture.alt} />
           : <p lang="en" className={part.kind === 'read' ? 'sp-passage small' : 'sp-question'}>{part.kind === 'respond' && q.no === part.first ? set.interview + ' ' : ''}{part.kind === 'info' && q.no === part.first ? set.call + ' ' : ''}{q.text}</p>}
         <ClipPlayer src={clips[q.no]} />
-        {listen && <p className="sp-transcript" lang="en">{transcripts[q.no] || '인식된 답변 없음'}</p>}
+        {listen && <p className="sp-transcript" lang="en">{transcripts[q.no] || localStatus[q.no] || '인식된 답변 없음'}</p>}
         {q.sample && <details className="sp-sample"><summary>예시 답변</summary><p lang="en">{q.sample}</p></details>}
         {q.no === part.first && <p className="sp-tip">{part.tip}</p>}
         <label className="sp-score">자가 채점

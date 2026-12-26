@@ -89,9 +89,11 @@ export function beep(): Promise<void> {
   })
 }
 
+import { localSpeechSupported, preferLocalSpeech } from './localSpeech.ts'
+
 // Device preference is shared by the test and exams in this tab only.
-export type CaptureMode = 'both' | 'record' | 'recognize'
-export const captureSettings: { deviceId: string; mode: CaptureMode } = { deviceId: '', mode: 'both' }
+export type CaptureMode = 'both' | 'local' | 'record' | 'recognize'
+export const captureSettings: { deviceId: string; mode: CaptureMode } = { deviceId: '', mode: preferLocalSpeech() && localSpeechSupported() ? 'local' : 'both' }
 
 export function microphoneError(error: unknown): string {
   const name = (error as { name?: string })?.name
@@ -150,7 +152,7 @@ export class Recorder {
     const generation = this.generation
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: deviceId ? { deviceId: { exact: deviceId } } : true
+        audio: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: { ideal: true }, noiseSuppression: { ideal: true }, autoGainControl: { ideal: true } }
       })
       if (generation !== this.generation) {
         stream.getTracks().forEach(track => track.stop())

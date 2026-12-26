@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { OpicItem } from '../speaking/opic'
 import { words } from '../speaking/estimate'
 import type { Answer } from '../speaking/estimate'
-import { clock, speak, stopSpeaking } from '../speaking/media'
+import { captureSettings, clock, speak, stopSpeaking } from '../speaking/media'
 import type { Recorder } from '../speaking/media'
 import type { Transcriber } from '../speaking/transcribe'
+import { transcribeRecording } from '../speaking/localSpeech'
 import ExamAvatar from './ExamAvatar'
 
 /** 한 문항을 마쳤을 때 넘기는 값. 질문을 다 듣기 전에 넘기면 answer 가 null 입니다. */
@@ -38,6 +39,8 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
   const [recording, setRecording] = useState(false)
   const [captureError, setCaptureError] = useState('')
   const [recognitionStatus, setRecognitionStatus] = useState('')
+  const [analyzing, setAnalyzing] = useState(false)
+  const analysisAbort = useRef<AbortController | null>(null)
   const [showText, setShowText] = useState(!voice)
   const [live, setLive] = useState('')
   const [showLive, setShowLive] = useState(false)
@@ -53,7 +56,8 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
     setCaptureError(recorder.stream ? '' : recorder.error)
     setRecognitionStatus('')
     setRecording(recorder.stream ? recorder.start() : false)
-    if (listen) transcriber.start(recorder.track)
+    if (listen && captureSettings.mode === 'local') setRecognitionStatus('답변 종료 후 기기 내에서 영어 인식')
+    else if (listen) transcriber.start(recorder.track)
   }
   async function play(text: string) {
     const mine = ++token.current
@@ -75,9 +79,19 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
     stopSpeaking()
     setPlaying(false)
     const seconds = answerStart.current ? Math.round((Date.now() - answerStart.current) / 1000) : 0
-    const [blob, heard] = await Promise.all([recorder.stop(), listen ? transcriber.finish() : Promise.resolve('')])
-    const text = listen && heard ? heard : null
+    const local = listen && captureSettings.mode === 'local'
+    const [blob, liveText] = await Promise.all([recorder.stop(), listen && !local ? transcriber.finish() : Promise.resolve('')])
+    let heard = liveText
     setRecording(false)
+    if (local && blob && mounted.current) {
+      setAnalyzing(true)
+      const controller = new AbortController()
+      analysisAbort.current = controller
+      try { heard = await transcribeRecording(blob, setRecognitionStatus, controller.signal) }
+      catch (error) { if (mounted.current) setRecognitionStatus((error as Error).message) }
+      if (mounted.current) setAnalyzing(false)
+    }
+    const text = listen && heard ? heard : null
     const answer = answerStart.current ? { no: item.no, type: item.type, text, seconds } : null
     answerStart.current = 0
     return { answer, blob }
@@ -102,7 +116,7 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
     transcriber.onStatus = () => setRecognitionStatus(transcriber.error || (transcriber.listening ? '영어 인식 중' : '영어 인식 대기'))
     const t = setInterval(() => setNow(Date.now()), 500)
     void play(item.text)
-    return () => { mounted.current = false; clearInterval(t); token.current++; stopSpeaking(); recorder.onError = null; recorder.discard(); transcriber.onChange = transcriber.onStatus = null; transcriber.stop() }
+    return () => { mounted.current = false; analysisAbort.current?.abort(); clearInterval(t); token.current++; stopSpeaking(); recorder.onError = null; recorder.discard(); transcriber.onChange = transcriber.onStatus = null; transcriber.stop() }
   }, [])
 
   const elapsed = startedAt ? now - startedAt : 0
@@ -133,8 +147,9 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
         <button type="button" className="sp-btn" disabled={!playing} onClick={() => stopSpeaking()}>정지</button>
         <button type="button" className="sp-btn" onClick={() => setShowText(v => !v)}>{showText ? '글 숨기기' : '글로 보기'}</button>
         {listen && <button type="button" className="sp-btn" onClick={() => setShowLive(v => !v)}>{showLive ? '인식 숨기기' : '인식 보기'}</button>}
-        <button type="button" className="sp-btn" onClick={() => void end()}>종료</button>
-        <button type="button" className="sp-btn primary ex-next" onClick={() => void next()}>Next</button>
+        {analyzing && <button type="button" className="sp-btn" onClick={() => analysisAbort.current?.abort()}>인식 건너뛰기</button>}
+        <button type="button" className="sp-btn" disabled={analyzing} onClick={() => void end()}>종료</button>
+        <button type="button" className="sp-btn primary ex-next" disabled={analyzing} onClick={() => void next()}>{analyzing ? '답변 분석 중' : 'Next'}</button>
       </div>
     </div>
   </div>
