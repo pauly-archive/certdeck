@@ -212,7 +212,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     <ul className="sp-notes">
       <li>질문이 끝나면 녹음이 시작됩니다. 다 말했으면 Next를 누릅니다.</li>
       <li>질문은 두 번까지 들을 수 있습니다. 다시 듣기는 질문이 끝나고 5초 안에 Play를 눌러야 합니다. 다시 들으면 그 문항 녹음과 인식을 새로 시작합니다.</li>
-      <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 수십 MB 모델을 다운로드하며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 씁니다. Chrome과 Edge는 인식을 위해 소리를 브라우저 회사의 음성 서버로 보냅니다. 원하지 않으면 끄고 진행합니다.' : '이 브라우저는 음성 인식을 지원하지 않습니다. Chrome이나 Edge에서 열면 말한 내용까지 보고 예상 등급을 냅니다.'}</li>
+      <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 약 160MB 모델을 내려받으며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 씁니다. Chrome과 Edge는 인식을 위해 소리를 브라우저 회사의 음성 서버로 보냅니다. 원하지 않으면 끄고 진행합니다.' : '이 브라우저는 음성 인식을 지원하지 않습니다. Chrome이나 Edge에서 열면 말한 내용까지 보고 예상 등급을 냅니다.'}</li>
       <li>화면에는 연습용으로 경과 시간을 보여 줍니다. 실제 본 시험 시간은 40분입니다.</li>
     </ul>
     <div className="sp-actions">

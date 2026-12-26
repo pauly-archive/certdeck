@@ -168,3 +168,4 @@ h2.sp-part { font-size: 14px; margin: 18px 0 8px; color: var(--color-text-2); }
 .sp-mic-prompt { padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
 .sp-mic-prompt span { font-size: 13px; color: var(--color-muted); }
 .sp-mic-prompt p { font-size: 17px; font-weight: 600; margin-top: 5px; }
+.sp-log { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }

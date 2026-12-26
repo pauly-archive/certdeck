@@ -114,7 +114,7 @@ export default function OpicRoleplay({ onExit }: { onExit: () => void }) {
     <ul className="sp-notes">
       <li>{source} 무작위는 응시 후기가 많은 세트가 더 자주 나와요.</li>
       <li>질문이 끝나면 녹음이 시작돼요. 다 말했으면 Next 를 눌러요. 다시 듣기는 질문이 끝나고 5초 안에만 돼요.</li>
-      <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 수십 MB 모델을 다운로드하며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 써요. Chrome 과 Edge 는 인식하려고 소리를 브라우저 회사의 음성 서버로 보내요. 원하지 않으면 끄고 진행해요.' : '이 브라우저는 음성 인식을 지원하지 않아요. 답변 시간만 보여 줘요. Chrome 이나 Edge 에서 열면 질문 수와 대안 수와 시제까지 봐요.'}</li>
+      <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 약 160MB 모델을 내려받으며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 써요. Chrome 과 Edge 는 인식하려고 소리를 브라우저 회사의 음성 서버로 보내요. 원하지 않으면 끄고 진행해요.' : '이 브라우저는 음성 인식을 지원하지 않아요. 답변 시간만 보여 줘요. Chrome 이나 Edge 에서 열면 질문 수와 대안 수와 시제까지 봐요.'}</li>
       <li>녹음과 인식한 글은 이 탭 메모리에만 있고 서버로 보내지 않아요.</li>
     </ul>
     <div className="sp-actions">

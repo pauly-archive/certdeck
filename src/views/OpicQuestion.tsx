@@ -57,7 +57,8 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
     setRecognitionStatus('')
     setRecording(recorder.stream ? recorder.start() : false)
     if (listen && captureSettings.mode === 'local') setRecognitionStatus('답변 종료 후 기기 내에서 영어 인식')
-    else if (listen) transcriber.start(recorder.track)
+    // 기본 마이크면 브라우저가 직접 마이크를 열게 둡니다. 고른 마이크만 녹음 트랙으로 인식합니다.
+    else if (listen) transcriber.start(captureSettings.deviceId ? recorder.track : undefined)
   }
   async function play(text: string) {
     const mine = ++token.current
@@ -87,7 +88,7 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
       setAnalyzing(true)
       const controller = new AbortController()
       analysisAbort.current = controller
-      try { heard = await transcribeRecording(blob, setRecognitionStatus, controller.signal, captureSettings.noiseReduction) }
+      try { heard = await transcribeRecording(blob, setRecognitionStatus, controller.signal) }
       catch (error) { if (mounted.current) setRecognitionStatus((error as Error).message) }
       if (mounted.current) setAnalyzing(false)
     }

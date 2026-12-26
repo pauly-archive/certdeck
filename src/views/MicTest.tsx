@@ -5,16 +5,26 @@ import { canTranscribe, Transcriber } from '../speaking/transcribe'
 import { localSpeechSupported, transcribeRecording } from '../speaking/localSpeech'
 import { NOISE_LABELS, noiseReductionSupported, reduceRecordingNoise } from '../speaking/noiseReduction'
 import type { NoiseLevel } from '../speaking/noiseReduction'
+import { detectPlatform, PLATFORM_NAMES } from '../speaking/platform'
+import type { Platform } from '../speaking/platform'
+import { clearSpeechLog, logSpeech, speechDiagnostics } from '../speaking/speechLog'
 import ClipPlayer from './ClipPlayer'
 
-const MODES: { value: CaptureMode; label: string }[] = [
-  { value: 'local', label: '녹음 + 기기 내 영어 인식 (삼성 인터넷 권장)' },
-  { value: 'both', label: '녹음 + 브라우저 실시간 영어 인식' },
-  { value: 'record', label: '녹음만' },
-  { value: 'recognize', label: '영어 인식만' }
-]
+export function modeOptions(platform: Platform): { value: CaptureMode; label: string }[] {
+  const ios = platform === 'ios'
+  return [
+    { value: 'local', label: '녹음 + 기기 내 영어 인식' + (platform === 'samsung' ? ' (삼성 인터넷 권장)' : ios ? ' (녹음도 남길 때)' : '') },
+    { value: 'both', label: '녹음 + 브라우저 실시간 영어 인식' + (ios ? ' (아이폰에서는 녹음이 무음이 될 수 있음)' : '') },
+    { value: 'record', label: '녹음만' },
+    { value: 'recognize', label: ios ? '애플 음성 인식만 (아이폰 권장)' : '영어 인식만' }
+  ]
+}
 
 export default function MicTest({ onExit }: { onExit: () => void }) {
+  const platform = detectPlatform()
+  const MODES = modeOptions(platform)
+  const [logText, setLogText] = useState('')
+  const [logNotice, setLogNotice] = useState('')
   const recorder = useRef(new Recorder())
   const transcriber = useRef(new Transcriber())
   const [mode, setMode] = useState(captureSettings.mode)
@@ -102,11 +112,10 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     clearFiltered()
     setFilteredClip('')
     setPlayFiltered(false)
-    let source = blob
     try {
       if (noiseLevel !== 'off') {
         try {
-          source = await reduceRecordingNoise(blob, noiseLevel, status => {
+          const source = await reduceRecordingNoise(blob, noiseLevel, status => {
             if (mine === generation.current && !controller.signal.aborted) setNoiseNotice(status)
           }, controller.signal)
           if (mine !== generation.current || controller.signal.aborted) return
@@ -114,13 +123,13 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
           setFilteredClip(filteredUrl.current)
           setFilteredMode(noiseLevel)
           setPlayFiltered(true)
-          setNoiseNotice('AI 소음 제거 완료. 원본과 비교하거나 인식 결과를 확인하세요.')
+          setNoiseNotice('AI 소음 제거 완료. 원본과 비교해 들어 보세요. 인식은 원본 녹음으로 합니다.')
         } catch (error) {
           if (mine !== generation.current || controller.signal.aborted) return
           setNoiseNotice((error as Error).message + ' 원본 녹음을 분석합니다.')
         }
       }
-      const text = await transcribeRecording(source, status => {
+      const text = await transcribeRecording(blob, status => {
         if (mine === generation.current && !controller.signal.aborted) setRecognition(status)
       }, controller.signal)
       if (mine !== generation.current || controller.signal.aborted) return
@@ -132,6 +141,16 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     } finally {
       if (mine === generation.current && !controller.signal.aborted) setPhase('done')
     }
+  }
+
+  async function copyLog() {
+    const current = MODES.find(m => m.value === mode)?.label ?? mode
+    const text = speechDiagnostics({ '기기': PLATFORM_NAMES[platform], '테스트 방식': current, '브라우저': navigator.userAgent })
+    setLogText(text)
+    try {
+      await navigator.clipboard.writeText(text)
+      setLogNotice('진단 기록을 복사했습니다. 붙여 넣어 보내 주세요.')
+    } catch { setLogNotice('자동 복사가 막혀 아래 글을 길게 눌러 복사해 주세요.') }
   }
 
   async function finish() {
@@ -176,6 +195,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     setClip(''); setBytes(0); setTranscript(''); setLevel(0); setPeak(0)
     setLabel(''); setMeterAvailable(false); setMicStatus(''); setRecognition('')
     setRemaining(20); setPhase('opening')
+    logSpeech('mic-test', mode + (device ? ' device' : ''))
     unlockAudio()
     if (mode !== 'recognize') {
       // Resume on the user's tap, before the asynchronous permission prompt.
@@ -224,7 +244,8 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     if (mode === 'local') setRecognition('녹음이 끝나면 기기 내에서 영어를 분석합니다.')
     if (mode === 'both' || mode === 'recognize') {
       setRecognition('영어 인식 시작 중')
-      t.start(r.track)
+      // 기본 마이크면 브라우저가 직접 마이크를 열게 둡니다. 고른 마이크만 녹음 트랙으로 인식합니다.
+      t.start(device ? r.track : undefined)
     }
     running.current = true
     setPhase('run')
@@ -254,18 +275,19 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
             <option key={d.deviceId} value={d.deviceId}>{d.label || '마이크 ' + (i + 1)}</option>)}
         </select>
       </label>
-      <label className="sp-mic-label">AI 배경 소음 제거 (기기 내 영어 인식)
+      <label className="sp-mic-label">AI 배경 소음 제거 (녹음 비교 듣기용)
         <select value={noiseLevel} disabled={busy || mode !== 'local' || !noiseReductionSupported()} onChange={e => setNoiseLevel(e.target.value as NoiseLevel)}>
-          <option value="off">사용 안 함 (원본 인식)</option>
-          <option value="balanced">균형 (발음 보존 권장)</option>
-          <option value="strong">카페 강력 (배경 소음 추가 억제)</option>
+          <option value="off">사용 안 함</option>
+          <option value="balanced">균형</option>
+          <option value="strong">카페 강력</option>
         </select>
       </label>
-      <p className="sp-muted">카페에서는 강력 모드로 테스트하세요. 목소리도 약해지면 균형 모드를 선택하세요. 원본 녹음과 소음 제거 후 녹음을 비교할 수 있습니다. 기기 내에서만 처리합니다.</p>
+      <p className="sp-muted">소음 제거는 원본과 비교해 듣는 데만 씁니다. 영어 인식은 항상 원본 녹음으로 합니다. 카페 말소리를 섞어 시험해 보니 소음 제거를 거친 소리로 인식하면 오류가 3배 넘게 늘었습니다.</p>
+      {platform === 'ios' && <p className="sp-note">아이폰은 애플 음성 인식을 씁니다. 설정에서 Siri 또는 받아쓰기(일반 &gt; 키보드)를 켜 두세요. 아이폰에서 녹음과 실시간 인식을 함께 켜면 녹음이 무음이 되는 문제가 알려져 있어 기본값은 애플 음성 인식만입니다. 녹음도 남기려면 녹음 + 기기 내 영어 인식을 고르세요.</p>}
       <p className="sp-muted">장치 이름은 마이크를 허용한 뒤 표시될 수 있습니다. 일부 태블릿에서는 시스템이 입력 장치를 선택하며 영어 인식만 사용하면 시스템 기본 마이크를 씁니다.</p>
       <p className="sp-muted">녹음: {Recorder.supported() ? '지원' : '미지원'} / 브라우저 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'} / 기기 내 인식: {localSpeechSupported() ? '실행 가능 (모델 로드 필요)' : '미지원'}</p>
       <div className="sp-mic-prompt"><span>테스트 문장</span><p lang="en">Hello, I am testing my microphone. I can speak English clearly.</p></div>
-      <p className="sp-note">시작 후 최대 20초 동안 말해 보세요. 기기 내 인식은 첫 사용에 수십 MB 모델 및 실행 파일을 다운로드하며 시간이 걸릴 수 있습니다. 녹음 종료 후 분석하며 음성을 외부 서버로 전송하지 않습니다. 브라우저 인식 방식은 브라우저 회사의 음성 서비스를 사용할 수 있습니다.</p>
+      <p className="sp-note">시작 후 최대 20초 동안 말해 보세요. 기기 내 인식은 첫 사용에 약 160MB 모델과 실행 파일을 내려받으며 시간이 걸릴 수 있습니다. 와이파이에서 먼저 한 번 테스트하세요. 녹음 종료 후 분석하며 음성을 외부 서버로 전송하지 않습니다. 브라우저 인식 방식은 브라우저 회사의 음성 서비스를 사용할 수 있습니다.</p>
       <div className="sp-actions">
         <button type="button" className="sp-btn primary" disabled={busy || (mode === 'recognize' && !canTranscribe())} onClick={() => void start()}>{phase === 'opening' ? '마이크 권한 확인 중' : '테스트 시작'}</button>
         <button type="button" className="sp-btn" disabled={phase !== 'run'} onClick={() => void finish()}>테스트 종료</button>
@@ -296,10 +318,20 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         <p className="sp-transcript" lang="en">{transcript || '아직 인식된 문장이 없습니다.'}</p>
       </>}
       {phase === 'done' && <div className="sp-actions">
-        {recordingBlob.current && localSpeechSupported() && <button type="button" className="sp-btn" onClick={() => { setMode('local'); void recognizeLocally(recordingBlob.current!, generation.current) }}>이 녹음을 선택한 소음 제거 설정으로 다시 분석</button>}
+        {recordingBlob.current && localSpeechSupported() && <button type="button" className="sp-btn" onClick={() => { setMode('local'); void recognizeLocally(recordingBlob.current!, generation.current) }}>이 녹음 기기 내 인식으로 다시 분석</button>}
         <button type="button" className="sp-btn primary" onClick={() => { captureSettings.mode = mode; captureSettings.deviceId = device; captureSettings.noiseReduction = noiseLevel; onExit() }}>이 설정으로 시험 준비</button>
       </div>}
     </div>}
+    <section className="sp-mic-panel">
+      <h2>진단 기록</h2>
+      <p className="sp-muted">인식이 이상하면 이 기록을 복사해 알려 주세요. 말한 내용은 들어가지 않고 시작, 끝남, 오류 코드, 단어 수, 시각만 이 탭에 남습니다.</p>
+      <div className="sp-actions">
+        <button type="button" className="sp-btn" onClick={() => void copyLog()}>진단 기록 복사</button>
+        <button type="button" className="sp-btn" onClick={() => { clearSpeechLog(); setLogText(''); setLogNotice('진단 기록을 지웠습니다.') }}>기록 지우기</button>
+      </div>
+      {logNotice && <p role="status" className="sp-muted">{logNotice}</p>}
+      {logText && <textarea className="sp-log" readOnly rows={8} value={logText} aria-label="진단 기록" onFocus={e => e.currentTarget.select()} />}
+    </section>
     <section className="sp-mic-panel">
       <h2>블루투스 이어폰에서 소리만 들릴 때</h2>
       <ol className="sp-notes">

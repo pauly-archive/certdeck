@@ -89,12 +89,29 @@ export function beep(): Promise<void> {
   })
 }
 
-import { localSpeechSupported, preferLocalSpeech } from './localSpeech.ts'
+import { localSpeechSupported } from './localSpeech.ts'
 import type { NoiseLevel } from './noiseReduction.ts'
+import { detectPlatform } from './platform.ts'
+import type { Platform } from './platform.ts'
+import { canTranscribe } from './transcribe.ts'
+import { logSpeech } from './speechLog.ts'
 
 // Device preference is shared by the test and exams in this tab only.
 export type CaptureMode = 'both' | 'local' | 'record' | 'recognize'
-export const captureSettings: { deviceId: string; mode: CaptureMode; noiseReduction: NoiseLevel } = { deviceId: '', noiseReduction: 'balanced', mode: preferLocalSpeech() && localSpeechSupported() ? 'local' : 'both' }
+
+/**
+ * 기기별 기본 방식.
+ * 아이폰: 애플 음성 인식만. 음성 인식이 켜지면 따로 연 마이크 녹음이 무음이 되는 문제가 보고되어 있습니다(WebKit 버그 321436 댓글 2).
+ * 삼성 인터넷: 녹음 + 기기 내 인식. 그 밖: 녹음 + 브라우저 실시간 인식.
+ */
+export function defaultCaptureMode(platform: Platform = detectPlatform()): CaptureMode {
+  if (platform === 'samsung' && localSpeechSupported()) return 'local'
+  if (platform === 'ios') return canTranscribe() ? 'recognize' : localSpeechSupported() ? 'local' : 'record'
+  return 'both'
+}
+
+// noiseReduction 은 마이크 테스트의 듣기 비교용입니다. 인식은 항상 원본 녹음으로 합니다.
+export const captureSettings: { deviceId: string; mode: CaptureMode; noiseReduction: NoiseLevel } = { deviceId: '', noiseReduction: 'off', mode: defaultCaptureMode() }
 
 export function microphoneError(error: unknown): string {
   const name = (error as { name?: string })?.name
@@ -171,6 +188,7 @@ export class Recorder {
       })
       return true
     } catch (error) {
+      logSpeech('mic-error', (error as { name?: string })?.name ?? 'unknown')
       if (generation === this.generation) {
         this.close()
         this.fail(microphoneError(error))

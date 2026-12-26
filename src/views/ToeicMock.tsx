@@ -118,7 +118,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         try {
           const text = await transcribeRecording(blob, message => {
             if (!controller.signal.aborted) setLocalStatus(s => ({ ...s, [no]: message }))
-          }, controller.signal, captureSettings.noiseReduction)
+          }, controller.signal)
           if (controller.signal.aborted) return
           setTranscripts(t => ({ ...t, [no]: text }))
           setLocalStatus(s => ({ ...s, [no]: text ? '인식 완료' : '인식된 말이 없습니다.' }))
@@ -166,7 +166,8 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       setRecognitionStatus('')
       setRecordingActive(mic ? recorder.current.start() : false)
       if (listen && captureSettings.mode === 'local') setRecognitionStatus('시험 종료 후 녹음된 영어를 기기 내에서 분석합니다.')
-      else if (listen) transcriber.current.start(recorder.current.track)
+      // 기본 마이크면 브라우저가 직접 마이크를 열게 둡니다. 고른 마이크만 녹음 트랙으로 인식합니다.
+      else if (listen) transcriber.current.start(captureSettings.deviceId ? recorder.current.track : undefined)
     }
     const timer = setTimeout(() => {
       if (step.phase === 'response') void save(step.q).then(next)
@@ -217,7 +218,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     <ul className="sp-notes">
       <li>문항과 그림은 모두 이 앱에서 새로 만든 연습용입니다. 형식과 시간은 ETS TOEIC Speaking 응시자 안내서를 따릅니다.</li>
       <li>마이크를 허용하면 답변 시간마다 녹음합니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>
-      <li>{captureSettings.mode === 'local' ? '시험 시간에 영향을 주지 않도록 시험 종료 후 녹음된 영어를 기기 내에서 분석합니다. 첫 사용 시 수십 MB 모델 다운로드가 필요합니다.' : '영어 인식은 브라우저의 음성 서비스로 소리가 전송될 수 있습니다. 원하지 않으면 끄고 진행합니다.'}</li>
+      <li>{captureSettings.mode === 'local' ? '시험 시간에 영향을 주지 않도록 시험 종료 후 녹음된 영어를 기기 내에서 분석합니다. 첫 사용 시 약 160MB 모델을 내려받습니다.' : '영어 인식은 브라우저의 음성 서비스로 소리가 전송될 수 있습니다. 원하지 않으면 끄고 진행합니다.'}</li>
       <li>음성은 브라우저 음성 합성을 씁니다. 브라우저마다 목소리가 다릅니다.</li>
     </ul>
     <button type="button" className="sp-btn primary" onClick={start} disabled={busy}>{busy ? '마이크 확인 중' : '시작'}</button>
