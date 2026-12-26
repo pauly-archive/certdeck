@@ -1,0 +1,226 @@
+import { useEffect, useRef, useState } from 'react'
+import { captureSettings, Recorder, unlockAudio } from '../speaking/media'
+import type { CaptureMode } from '../speaking/media'
+import { canTranscribe, Transcriber } from '../speaking/transcribe'
+import ClipPlayer from './ClipPlayer'
+
+const MODES: { value: CaptureMode; label: string }[] = [
+  { value: 'both', label: '녹음 + 영어 인식' },
+  { value: 'record', label: '녹음만' },
+  { value: 'recognize', label: '영어 인식만' }
+]
+
+export default function MicTest({ onExit }: { onExit: () => void }) {
+  const recorder = useRef(new Recorder())
+  const transcriber = useRef(new Transcriber())
+  const [mode, setMode] = useState(captureSettings.mode)
+  const [device, setDevice] = useState(captureSettings.deviceId)
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
+  const [label, setLabel] = useState('')
+  const [phase, setPhase] = useState<'idle' | 'opening' | 'run' | 'stopping' | 'done'>('idle')
+  const [level, setLevel] = useState(0)
+  const [peak, setPeak] = useState(0)
+  const [meterAvailable, setMeterAvailable] = useState(false)
+  const [micStatus, setMicStatus] = useState('')
+  const [recognition, setRecognition] = useState('')
+  const [transcript, setTranscript] = useState('')
+  const [clip, setClip] = useState('')
+  const [bytes, setBytes] = useState(0)
+  const [remaining, setRemaining] = useState(20)
+  const url = useRef('')
+  const context = useRef<AudioContext | null>(null)
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+  const meter = useRef<ReturnType<typeof setInterval> | null>(null)
+  const generation = useRef(0)
+  const running = useRef(false)
+  const busy = phase === 'opening' || phase === 'run' || phase === 'stopping'
+
+  async function refreshDevices() {
+    try {
+      const list = await navigator.mediaDevices?.enumerateDevices()
+      setDevices(list?.filter(d => d.kind === 'audioinput') ?? [])
+    } catch { /* device labels may remain hidden before permission */ }
+  }
+  function stopMeter() {
+    if (meter.current) clearInterval(meter.current)
+    meter.current = null
+    if (context.current) void context.current.close().catch(() => {})
+    context.current = null
+  }
+  function clearClip() {
+    if (url.current) URL.revokeObjectURL(url.current)
+    url.current = ''
+  }
+  useEffect(() => {
+    void refreshDevices()
+    const r = recorder.current, t = transcriber.current
+    r.onError = setMicStatus
+    t.onChange = setTranscript
+    t.onStatus = () => setRecognition(t.error || (t.listening ? '영어 인식 중' : '인식 대기 또는 종료'))
+    navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices)
+    return () => {
+      generation.current++
+      running.current = false
+      if (timer.current) clearInterval(timer.current)
+      stopMeter()
+      r.onError = null
+      t.onChange = t.onStatus = null
+      t.stop()
+      r.close()
+      clearClip()
+      navigator.mediaDevices?.removeEventListener?.('devicechange', refreshDevices)
+    }
+  }, [])
+
+  async function finish() {
+    if (!running.current) return
+    running.current = false
+    const mine = generation.current
+    if (timer.current) clearInterval(timer.current)
+    timer.current = null
+    setPhase('stopping')
+    stopMeter()
+    setLevel(0)
+    const [blob, text] = await Promise.all([recorder.current.stop(), transcriber.current.finish()])
+    recorder.current.close()
+    if (mine !== generation.current) return
+    if (mode !== 'recognize') {
+      if (blob?.size) {
+        url.current = URL.createObjectURL(blob)
+        setClip(url.current)
+        setBytes(blob.size)
+        if (!recorder.current.error) setMicStatus('녹음 파일 생성 완료. 직접 재생해 말소리가 들리는지 확인하세요.')
+      } else setMicStatus(recorder.current.error || '녹음 파일이 생성되지 않았습니다.')
+    }
+    if (mode !== 'record') {
+      setTranscript(text)
+      setRecognition(transcriber.current.error || (text ? '영어 인식 완료' : '인식한 말이 없습니다. 인식만 테스트해 보세요.'))
+    }
+    setPhase('done')
+  }
+
+  async function start() {
+    const mine = ++generation.current
+    const r = recorder.current, t = transcriber.current
+    t.stop()
+    r.close()
+    clearClip()
+    setClip(''); setBytes(0); setTranscript(''); setLevel(0); setPeak(0)
+    setLabel(''); setMeterAvailable(false); setMicStatus(''); setRecognition('')
+    setRemaining(20); setPhase('opening')
+    unlockAudio()
+    if (mode !== 'recognize') {
+      // Resume on the user's tap, before the asynchronous permission prompt.
+      try {
+        const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        if (C) {
+          context.current = new C()
+          void context.current.resume().catch(() => {})
+        }
+      } catch { /* recording can work without the meter */ }
+      const ok = await r.open(device)
+      if (mine !== generation.current) return
+      if (!ok) {
+        stopMeter()
+        setPhase('done')
+        setMicStatus(r.error)
+        return
+      }
+      void refreshDevices()
+      setLabel(r.track?.label || '브라우저가 선택한 마이크 (이름 비공개)')
+      if (!r.start()) {
+        stopMeter(); r.close(); setPhase('done'); return
+      }
+      setMicStatus('녹음 중')
+      try {
+        const ctx = context.current
+        if (ctx && r.stream) {
+          const source = ctx.createMediaStreamSource(r.stream)
+          const analyser = ctx.createAnalyser()
+          analyser.fftSize = 1024
+          source.connect(analyser) // Never connect microphone input to the speakers.
+          const data = new Float32Array(analyser.fftSize)
+          const byteData = new Uint8Array(analyser.fftSize)
+          meter.current = setInterval(() => {
+            setMeterAvailable(ctx.state === 'running')
+            if (typeof analyser.getFloatTimeDomainData === 'function') analyser.getFloatTimeDomainData(data)
+            else { analyser.getByteTimeDomainData(byteData); for (let i = 0; i < data.length; i++) data[i] = (byteData[i] - 128) / 128 }
+            const rms = Math.sqrt(data.reduce((sum, sample) => sum + sample * sample, 0) / data.length)
+            const value = Math.min(100, Math.round(rms * 500))
+            setLevel(value)
+            setPeak(p => Math.max(p, value))
+          }, 100)
+        }
+      } catch { /* playback remains available */ }
+    }
+    if (mode !== 'record') {
+      setRecognition('영어 인식 시작 중')
+      t.start(r.track)
+    }
+    running.current = true
+    setPhase('run')
+    const end = Date.now() + 20_000
+    timer.current = setInterval(() => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000))
+      setRemaining(left)
+      if (!left) void finish()
+    }, 200)
+  }
+
+  return <div className="sp-view">
+    <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
+    <h1 className="sp-title">마이크 및 음성 인식 테스트</h1>
+    <p className="sp-lead">시험 전에 이어폰이나 태블릿의 마이크가 실제로 녹음되는지, 영어가 글로 인식되는지 확인합니다.</p>
+    <section className="sp-mic-panel">
+      <label className="sp-mic-label">테스트 방식
+        <select value={mode} disabled={busy} onChange={e => { setMode(e.target.value as CaptureMode); setPhase('idle') }}>
+          {MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </select>
+      </label>
+      <label className="sp-mic-label">녹음 입력 장치
+        <select value={device} disabled={busy || mode === 'recognize'} onChange={e => { setDevice(e.target.value); setPhase('idle') }}>
+          <option value="">시스템 기본 마이크</option>
+          {device && !devices.some(d => d.deviceId === device) && <option value={device}>이전에 선택한 마이크 (연결 확인 필요)</option>}
+          {devices.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) =>
+            <option key={d.deviceId} value={d.deviceId}>{d.label || '마이크 ' + (i + 1)}</option>)}
+        </select>
+      </label>
+      <p className="sp-muted">장치 이름은 마이크를 허용한 뒤 표시될 수 있습니다. 일부 태블릿에서는 시스템이 입력 장치를 선택하며 영어 인식만 사용하면 시스템 기본 마이크를 씁니다.</p>
+      <p className="sp-muted">녹음: {Recorder.supported() ? '지원' : '미지원'} / 영어 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'}</p>
+      <div className="sp-mic-prompt"><span>테스트 문장</span><p lang="en">Hello, I am testing my microphone. I can speak English clearly.</p></div>
+      <p className="sp-note">시작 후 최대 20초 동안 말해 보세요. 음성 인식은 브라우저의 음성 서비스에 소리를 전송할 수 있습니다. CertDeck은 녹음이나 인식 내용을 서버에 저장하지 않습니다.</p>
+      <div className="sp-actions">
+        <button type="button" className="sp-btn primary" disabled={busy || (mode === 'recognize' && !canTranscribe())} onClick={() => void start()}>{phase === 'opening' ? '마이크 권한 확인 중' : '테스트 시작'}</button>
+        <button type="button" className="sp-btn" disabled={phase !== 'run'} onClick={() => void finish()}>테스트 종료</button>
+        {phase === 'run' && <b>{remaining}초 남음</b>}
+      </div>
+    </section>
+    {phase !== 'idle' && <div className="sp-mic-panel">
+      <h2>테스트 결과</h2>
+      {mode !== 'recognize' && <>
+        <p><b>실제 입력:</b> {label || '확인 전'}</p>
+        <label className="sp-mic-label">마이크 입력 음량 <meter min={0} max={100} value={level} aria-label="마이크 입력 음량" /></label>
+        <p className="sp-muted">{meterAvailable ? '최대 입력: ' + peak + ' / 100' : '입력 음량 확인 대기 또는 미지원'}</p>
+        <p role="status">{micStatus || '권한 요청 중'}</p>
+        {phase === 'done' && peak === 0 && <p className="sp-note">음량 신호가 감지되지 않았습니다. 재생하여 실제 말소리가 있는지 확인하세요.</p>}
+        {clip && <><ClipPlayer key={clip} src={clip} /><p className="sp-muted">녹음 파일 크기: {Math.ceil(bytes / 1024)} KB</p></>}
+      </>}
+      {mode !== 'record' && <>
+        <p role="status"><b>영어 인식:</b> {recognition || '대기 중'}</p>
+        <p className="sp-transcript" lang="en">{transcript || '아직 인식된 문장이 없습니다.'}</p>
+      </>}
+      {phase === 'done' && <div className="sp-actions">
+        <button type="button" className="sp-btn primary" onClick={() => { captureSettings.mode = mode; captureSettings.deviceId = device; onExit() }}>이 설정으로 시험 준비</button>
+      </div>}
+    </div>}
+    <section className="sp-mic-panel">
+      <h2>블루투스 이어폰에서 소리만 들릴 때</h2>
+      <ol className="sp-notes">
+        <li>기기 설정에서 브라우저 마이크 권한을 허용하고, 이 사이트의 마이크 권한도 확인하세요.</li>
+        <li>블루투스 이어폰에 통화용 마이크가 있는지 확인하세요. 출력 연결만으로 마이크 사용이 보장되지는 않습니다.</li>
+        <li>녹음만, 영어 인식만 각각 테스트해 보세요. 동시 사용만 실패하면 작동하는 방식을 시험에 적용할 수 있습니다.</li>
+        <li>이어폰을 해제하고 시스템 기본 마이크로 다시 테스트하세요. 태블릿에서는 앱 내부 브라우저 대신 Safari 또는 Chrome에서 직접 여는 것을 권장합니다.</li>
+      </ol>
+    </section>
+  </div>
+}

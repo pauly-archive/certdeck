@@ -5,7 +5,7 @@ import { ACTIVITIES, COURSE, EMPTY_SURVEY, JOB, MIN_ACTIVITIES, RESIDENCE, STUDE
 import type { SurveyAnswers, SurveyChoice } from '../speaking/survey'
 import { estimate, sentences, SOURCE_NAMES, words } from '../speaking/estimate'
 import type { Answer } from '../speaking/estimate'
-import { Recorder, canSpeak, stopSpeaking, unlockAudio } from '../speaking/media'
+import { captureSettings, Recorder, canSpeak, stopSpeaking, unlockAudio } from '../speaking/media'
 import { Transcriber, canTranscribe } from '../speaking/transcribe'
 import { loadOpicBank } from '../speaking/bank'
 import ClipPlayer from './ClipPlayer'
@@ -50,7 +50,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const [items, setItems] = useState<OpicItem[]>([])
   const [index, setIndex] = useState(0)
   const [voice, setVoice] = useState(canSpeak())
-  const [listen, setListen] = useState(canTranscribe())
+  const [listen, setListen] = useState(() => captureSettings.mode !== 'record' && canTranscribe())
   const [mic, setMic] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [startedAt, setStartedAt] = useState(0)
@@ -63,6 +63,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const transcriber = useRef(new Transcriber())
   const urls = useRef<Record<number, string>>({})
   const rand = useRef(seeded(Date.now()))
+  useEffect(() => { if (stage === 'review') recorder.current.close() }, [stage])
   const item = items[index]
   const picks = [survey.residence, ...survey.activities].filter(Boolean)
 
@@ -94,16 +95,14 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   async function checkMic() {
     unlockAudio()
     setBusy(true)
-    setMic(await recorder.current.open())
+    setMic(captureSettings.mode === 'recognize' ? false : await recorder.current.open())
     setBusy(false)
   }
   async function begin() {
     unlockAudio()
-    if (mic === null) {
-      setBusy(true)
-      setMic(await recorder.current.open())
-      setBusy(false)
-    }
+    setBusy(true)
+    setMic(captureSettings.mode === 'recognize' ? false : await recorder.current.open())
+    setBusy(false)
     forget()
     setChecks({})
     setSaved('')
@@ -206,7 +205,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     <p className="sp-lead">마이크를 확인합니다. 허용하지 않아도 진행할 수 있지만 예상 등급은 답변 시간만으로 대략 계산합니다.</p>
     <div className="sp-options">
       <button type="button" className="sp-btn" onClick={checkMic} disabled={busy}>{busy ? '확인 중' : '마이크 확인'}</button>
-      <span className={mic ? '' : 'sp-muted'}>{mic === null ? '아직 확인하지 않았습니다' : mic ? '녹음할 수 있습니다' : '마이크를 쓸 수 없어 녹음 없이 진행합니다'}</span>
+      <span className={mic ? '' : 'sp-muted'}>{mic === null ? '아직 확인하지 않았습니다' : mic ? '마이크 연결됨 (녹음 테스트에서 실제 소리 확인)' : captureSettings.mode === 'recognize' ? '영어 인식만 사용하도록 설정됨' : recorder.current.error || '마이크를 쓸 수 없어 녹음 없이 진행합니다'}</span>
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
       <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canTranscribe()} onChange={e => setListen(e.target.checked)} />답변을 글로 인식해 예상 등급 계산에 쓰기</label>
     </div>

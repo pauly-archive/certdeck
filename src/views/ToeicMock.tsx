@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { TOEIC_LEVELS, TOEIC_PARTS, TOEIC_SETS, maxRaw, partOf, toeicSteps } from '../speaking/toeic'
 import { toeicRange } from '../speaking/estimate'
 import type { ToeicQuestion, ToeicSchedule, ToeicSet } from '../speaking/toeic'
-import { Recorder, beep, canSpeak, readingTime, speak, stopSpeaking, unlockAudio } from '../speaking/media'
+import { captureSettings, Recorder, beep, canSpeak, readingTime, speak, stopSpeaking, unlockAudio } from '../speaking/media'
+import { Transcriber, canTranscribe } from '../speaking/transcribe'
 import ClipPlayer from './ClipPlayer'
 import { saveSpeakingResult } from '../speaking/resultStore'
 
@@ -37,6 +38,11 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   const [stage, setStage] = useState<Stage>('intro')
   const [setId, setSetId] = useState(TOEIC_SETS[0].id)
   const [voice, setVoice] = useState(canSpeak())
+  const [listen, setListen] = useState(() => captureSettings.mode !== 'record' && canTranscribe())
+  const [recordingActive, setRecordingActive] = useState(false)
+  const [captureError, setCaptureError] = useState('')
+  const [recognitionStatus, setRecognitionStatus] = useState('')
+  const [transcripts, setTranscripts] = useState<Record<number, string>>({})
   const [mic, setMic] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [index, setIndex] = useState(0)
@@ -47,6 +53,10 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   const [saved, setSaved] = useState<'' | 'ok' | 'error'>('')
   const runId = useRef('')
   const recorder = useRef(new Recorder())
+  const transcriber = useRef(new Transcriber())
+  const ending = useRef(false)
+  const aliveView = useRef(true)
+  const pendingSave = useRef<{ no: number; promise: Promise<void> } | null>(null)
   const urls = useRef<Record<number, string>>({})
   const set = TOEIC_SETS.find(s => s.id === setId) ?? TOEIC_SETS[0]
   const steps = useMemo(() => toeicSteps(set), [set])
@@ -55,16 +65,39 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     Object.values(urls.current).forEach(u => URL.revokeObjectURL(u))
     urls.current = {}
     setClips({})
+    setTranscripts({})
   }
-  async function save(no: number) {
-    const blob = await recorder.current.stop()
-    if (!blob) return
-    if (urls.current[no]) URL.revokeObjectURL(urls.current[no])
-    urls.current = { ...urls.current, [no]: URL.createObjectURL(blob) }
-    setClips(urls.current)
+  function save(no: number): Promise<void> {
+    if (pendingSave.current?.no === no) return pendingSave.current.promise
+    const promise = (async () => {
+      const [blob, heard] = await Promise.all([recorder.current.stop(), listen ? transcriber.current.finish() : Promise.resolve('')])
+      if (!aliveView.current) return
+      setRecordingActive(false)
+      if (heard) setTranscripts(t => ({ ...t, [no]: heard }))
+      if (!blob) return
+      if (urls.current[no]) URL.revokeObjectURL(urls.current[no])
+      urls.current = { ...urls.current, [no]: URL.createObjectURL(blob) }
+      setClips(urls.current)
+    })()
+    pendingSave.current = { no, promise }
+    return promise
   }
 
-  useEffect(() => () => { stopSpeaking(); recorder.current.close(); Object.values(urls.current).forEach(u => URL.revokeObjectURL(u)) }, [])
+  useEffect(() => {
+    aliveView.current = true
+    const r = recorder.current, t = transcriber.current
+    r.onError = message => { setCaptureError(message); setRecordingActive(false) }
+    t.onStatus = () => setRecognitionStatus(t.error || (t.listening ? '영어 인식 중' : '영어 인식 대기'))
+    return () => {
+      aliveView.current = false
+      r.onError = null; t.onStatus = null
+      stopSpeaking(); t.stop(); r.close()
+      Object.values(urls.current).forEach(u => URL.revokeObjectURL(u))
+    }
+  }, [])
+  useEffect(() => {
+    if (stage === 'review') { recorder.current.close(); transcriber.current.stop() }
+  }, [stage])
   useEffect(() => {
     if (stage !== 'run') return
     const t = setInterval(() => setNow(Date.now()), 250)
@@ -74,7 +107,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     if (stage !== 'run') return
     if (index >= steps.length) { setStage('review'); return }
     let alive = true
-    const next = () => { if (alive) setIndex(i => i + 1) }
+    const next = () => { if (alive && !ending.current) setIndex(i => i + 1) }
     const step = steps[index]
     setNow(Date.now())
     if (step.type === 'narrate') {
@@ -95,7 +128,13 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     }
     const ms = step.seconds * 1000
     setDeadline({ index, at: Date.now() + ms })
-    if (step.phase === 'response') recorder.current.start()
+    if (step.phase === 'response') {
+      pendingSave.current = null
+      setCaptureError('')
+      setRecognitionStatus('')
+      setRecordingActive(mic ? recorder.current.start() : false)
+      if (listen) transcriber.current.start(recorder.current.track)
+    }
     const timer = setTimeout(() => {
       if (step.phase === 'response') void save(step.q).then(next)
       else next()
@@ -106,7 +145,9 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   async function start() {
     unlockAudio()
     setBusy(true)
-    const ok = await recorder.current.open()
+    const ok = captureSettings.mode === 'recognize' ? false : await recorder.current.open()
+    if (!aliveView.current) return
+    ending.current = false
     setMic(ok)
     forget()
     setScores({})
@@ -117,10 +158,12 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     setStage('run')
   }
   async function end() {
+    if (ending.current) return
+    ending.current = true
     stopSpeaking()
     const step = steps[index]
     if (step && step.type === 'timer' && step.phase === 'response') await save(step.q)
-    else recorder.current.discard()
+    else { recorder.current.discard(); transcriber.current.stop() }
     setStage('review')
   }
 
@@ -135,11 +178,13 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       <fieldset className="sp-choice"><legend>회차</legend>
         {TOEIC_SETS.map(s => <label key={s.id}><input type="radio" name="toeic-set" checked={setId === s.id} onChange={() => setSetId(s.id)} />{s.title}</label>)}
       </fieldset>
+      <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canTranscribe()} onChange={e => setListen(e.target.checked)} />답변을 영어 글로 인식하기</label>
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
     </div>
     <ul className="sp-notes">
       <li>문항과 그림은 모두 이 앱에서 새로 만든 연습용입니다. 형식과 시간은 ETS TOEIC Speaking 응시자 안내서를 따릅니다.</li>
       <li>마이크를 허용하면 답변 시간마다 녹음합니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>
+      <li>영어 인식은 브라우저의 음성 서비스로 소리가 전송될 수 있습니다. 원하지 않으면 끄고 진행합니다.</li>
       <li>음성은 브라우저 음성 합성을 씁니다. 브라우저마다 목소리가 다릅니다.</li>
     </ul>
     <button type="button" className="sp-btn primary" onClick={start} disabled={busy}>{busy ? '마이크 확인 중' : '시작'}</button>
@@ -166,8 +211,10 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         </div>
         {timed && <div className={'ex-timer' + (recording ? ' rec' : '')}><div><span>{label}</span><b>{hms(left)}</b></div></div>}
         <div className="sp-track" aria-hidden="true"><i style={{ width: timed ? Math.min(100, Math.max(0, 100 - left / (step.seconds * 10))) + '%' : '0%' }} /></div>
+        {recording && (captureError || (!mic && captureSettings.mode !== 'recognize' && recorder.current.error)) && <p role="status" className="sp-note">{captureError || recorder.current.error}</p>}
+        {recording && listen && recognitionStatus && <p role="status" className="sp-note">{recognitionStatus}</p>}
         <div className="ex-foot">
-          <span className={'ex-recline' + (recording ? ' sp-rec' : '')} aria-live="polite"><span className={'ex-dot' + (recording && mic ? ' on' : '')} />{phase}{recording ? (mic ? ' 녹음 중' : ' 녹음 없음') : ''}</span>
+          <span className={'ex-recline' + (recording ? ' sp-rec' : '')} aria-live="polite"><span className={'ex-dot' + (recording && recordingActive ? ' on' : '')} />{phase}{recording ? (recordingActive ? ' 녹음 중' : ' 녹음 없음') : ''}</span>
           <button type="button" className="sp-btn ex-next" onClick={end}>종료</button>
         </div>
       </div>
@@ -204,6 +251,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         {part.kind === 'picture' ? <img className="sp-thumb" src={import.meta.env.BASE_URL + q.picture.src} alt={q.picture.alt} />
           : <p lang="en" className={part.kind === 'read' ? 'sp-passage small' : 'sp-question'}>{part.kind === 'respond' && q.no === part.first ? set.interview + ' ' : ''}{part.kind === 'info' && q.no === part.first ? set.call + ' ' : ''}{q.text}</p>}
         <ClipPlayer src={clips[q.no]} />
+        {listen && <p className="sp-transcript" lang="en">{transcripts[q.no] || '인식된 답변 없음'}</p>}
         {q.sample && <details className="sp-sample"><summary>예시 답변</summary><p lang="en">{q.sample}</p></details>}
         {q.no === part.first && <p className="sp-tip">{part.tip}</p>}
         <label className="sp-score">자가 채점

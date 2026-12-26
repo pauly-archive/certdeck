@@ -36,6 +36,8 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
   const [replayUntil, setReplayUntil] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [recording, setRecording] = useState(false)
+  const [captureError, setCaptureError] = useState('')
+  const [recognitionStatus, setRecognitionStatus] = useState('')
   const [showText, setShowText] = useState(!voice)
   const [live, setLive] = useState('')
   const [showLive, setShowLive] = useState(false)
@@ -43,12 +45,15 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
   const token = useRef(0)
   const answerStart = useRef(0)
   const done = useRef(false)
+  const mounted = useRef(true)
 
   function startAnswer() {
     answerStart.current = Date.now()
     setLive('')
-    if (listen) transcriber.start()
-    if (recorder.stream) { recorder.start(); setRecording(true) }
+    setCaptureError(recorder.stream ? '' : recorder.error)
+    setRecognitionStatus('')
+    setRecording(recorder.stream ? recorder.start() : false)
+    if (listen) transcriber.start(recorder.track)
   }
   async function play(text: string) {
     const mine = ++token.current
@@ -69,35 +74,40 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
     token.current++
     stopSpeaking()
     setPlaying(false)
-    const heard = transcriber.stop()
-    const text = listen && !transcriber.blocked ? heard : null
-    const blob = await recorder.stop()
+    const seconds = answerStart.current ? Math.round((Date.now() - answerStart.current) / 1000) : 0
+    const [blob, heard] = await Promise.all([recorder.stop(), listen ? transcriber.finish() : Promise.resolve('')])
+    const text = listen && heard ? heard : null
     setRecording(false)
-    const answer = answerStart.current ? { no: item.no, type: item.type, text, seconds: Math.round((Date.now() - answerStart.current) / 1000) } : null
+    const answer = answerStart.current ? { no: item.no, type: item.type, text, seconds } : null
     answerStart.current = 0
     return { answer, blob }
   }
   async function next() {
     if (done.current) return
     done.current = true
-    onNext(await finish())
+    const result = await finish()
+    if (mounted.current) onNext(result)
   }
   async function end() {
     if (done.current) return
     done.current = true
-    onEnd(await finish())
+    const result = await finish()
+    if (mounted.current) onEnd(result)
   }
 
   useEffect(() => {
+    mounted.current = true
+    recorder.onError = message => { setCaptureError(message); setRecording(false) }
     transcriber.onChange = setLive
+    transcriber.onStatus = () => setRecognitionStatus(transcriber.error || (transcriber.listening ? '영어 인식 중' : '영어 인식 대기'))
     const t = setInterval(() => setNow(Date.now()), 500)
     void play(item.text)
-    return () => { clearInterval(t); token.current++; stopSpeaking(); transcriber.onChange = null }
+    return () => { mounted.current = false; clearInterval(t); token.current++; stopSpeaking(); recorder.onError = null; recorder.discard(); transcriber.onChange = transcriber.onStatus = null; transcriber.stop() }
   }, [])
 
   const elapsed = startedAt ? now - startedAt : 0
   const over = limit !== undefined && elapsed > limit
-  const canReplay = voice && !playing && plays < 2 && now < replayUntil
+  const canReplay = !done.current && voice && !playing && plays < 2 && now < replayUntil
   return <div className="sp-view sp-exam-view">
     <div className="ex ex-opic">
       <div className="ex-head"><span className="ex-brand">OPIc</span>
@@ -110,8 +120,10 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
             <button type="button" aria-label="다시 듣기" disabled={!canReplay} onClick={() => void play(item.text)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg></button>
             <p><b>Play</b> {playing ? '질문을 듣는 중입니다' : canReplay ? `다시 듣기는 질문이 끝나고 5초 안에 한 번 쓸 수 있습니다 (${Math.ceil((replayUntil - now) / 1000)}초)` : plays >= 2 ? '질문을 두 번 들었습니다' : '다시 듣기 시간이 지났습니다'}</p>
           </div>
-          <div className="ex-recline" aria-live="polite"><span className={'ex-dot' + (recording || (listen && !playing) ? ' on' : '')} />{playing ? '질문 재생 중' : recording ? '녹음 중' : listen ? '답변 인식 중' : mic ? '대기' : '녹음 없이 진행'}
+          <div className="ex-recline" aria-live="polite"><span className={'ex-dot' + (recording || (recognitionStatus === '영어 인식 중' && !playing) ? ' on' : '')} />{playing ? '질문 재생 중' : recording ? '녹음 중' : listen ? recognitionStatus || '영어 인식 대기' : mic ? '대기' : '녹음 없이 진행'}
             {listen && !playing && <span className="sp-muted">{words(live).length}단어</span>}</div>
+          {!playing && captureError && <p role="status" className="sp-note">{captureError}</p>}
+          {!playing && listen && recognitionStatus && <p role="status" className="sp-note">{recognitionStatus}</p>}
           {showText ? <p className="sp-question" lang="en">{item.text}</p> : <p className="ex-blank">실제 시험처럼 질문은 소리로만 나옵니다. 글로 보기를 누르면 이 자리에 질문이 나옵니다.</p>}
           {listen && showLive && <p className="sp-transcript" lang="en">{live || '아직 인식한 말이 없습니다'}</p>}
           {over && <p className="sp-note">실제 본 시험 시간 40분을 넘었습니다.</p>}

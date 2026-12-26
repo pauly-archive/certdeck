@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isUnlocked, unlock } from '../speaking/lock'
+import { captureSettings } from '../speaking/media'
+import MicTest from './MicTest'
 import ToeicMock from './ToeicMock'
 import OpicMock from './OpicMock'
 import OpicRoleplay from './OpicRoleplay'
@@ -11,7 +13,7 @@ import type { RoleplayResult, SpeakingResult } from '../speaking/results'
 import { deleteSpeakingResult, readSpeakingResults } from '../speaking/resultStore'
 import './speaking.css'
 
-export type SpeakingTest = 'toeic' | 'opic' | 'roleplay' | 'types'
+export type SpeakingTest = 'toeic' | 'opic' | 'roleplay' | 'types' | 'mic'
 
 const readSafe = (): SpeakingResult[] => {
   try { return readSpeakingResults() } catch { return [] }
@@ -67,6 +69,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check) }
   }, [open, test])
   if (!open) return <Lock onOpen={() => setOpen(true)} />
+  if (test === 'mic') return <MicTest onExit={exit} />
   if (test === 'toeic') return <ToeicMock onExit={exit} />
   if (test === 'opic') return <OpicMock onExit={exit} />
   if (test === 'roleplay') return <OpicRoleplay onExit={exit} />
@@ -78,6 +81,10 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   return <div className="sp-view">
     <h1 className="sp-title">말하기 모의고사</h1>
     <p className="sp-lead">실제 시험 순서와 시간에 맞춘 연습 문제입니다. 끝나면 예상 점수 범위와 근거, 보완할 점을 보여 줍니다.</p>
+    <div className="sp-actions" style={{ marginBottom: 16 }}>
+      <button type="button" className="sp-btn" onClick={() => start('mic')}>마이크 및 음성 인식 테스트</button>
+      <span className="sp-muted">시험 설정: {captureSettings.mode === 'both' ? '녹음 + 영어 인식' : captureSettings.mode === 'record' ? '녹음만' : '영어 인식만'}</span>
+    </div>
     <div className="sp-cards">
       <section className="sp-card">
         <h2>TOEIC Speaking</h2>
