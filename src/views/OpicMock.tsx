@@ -10,6 +10,7 @@ import { Transcriber, canUseRecognition } from '../speaking/transcribe'
 import { loadOpicBank } from '../speaking/bank'
 import ClipPlayer from './ClipPlayer'
 import OpicQuestion from './OpicQuestion'
+import { readNotes, saveSurveyPicks } from '../speaking/practiceStore'
 import type { AskDone } from './OpicQuestion'
 import { saveSpeakingResult } from '../speaking/resultStore'
 
@@ -182,7 +183,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <div className="sp-actions">
         <span className="sp-muted">{gaps[0] ?? `선택 ${survey.activities.length}개`}</span>
         <button type="button" className="sp-btn" onClick={() => setStage('intro')}>이전</button>
-        <button type="button" className="sp-btn primary" disabled={gaps.length > 0} onClick={() => setStage('self')}>다음</button>
+        <button type="button" className="sp-btn primary" disabled={gaps.length > 0} onClick={() => { saveSurveyPicks(picks); setStage('self') }}>다음</button>
       </div>
     </div>
   }
@@ -214,6 +215,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <li>질문은 두 번까지 들을 수 있습니다. 다시 듣기는 질문이 끝나고 5초 안에 Play를 눌러야 합니다. 다시 들으면 그 문항 녹음과 인식을 새로 시작합니다.</li>
       <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 약 160MB 모델을 내려받으며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 씁니다. Chrome과 Edge는 인식을 위해 소리를 브라우저 회사의 음성 서버로 보냅니다. 원하지 않으면 끄고 진행합니다.' : '이 브라우저는 음성 인식을 지원하지 않습니다. Chrome이나 Edge에서 열면 말한 내용까지 보고 예상 등급을 냅니다.'}</li>
       <li>화면에는 연습용으로 경과 시간을 보여 줍니다. 실제 본 시험 시간은 40분입니다.</li>
+      <li>주제별 메모는 시험 도중에는 보이지 않고 끝난 뒤 돌아보기의 문항별 검토에서만 보입니다.</li>
     </ul>
     <div className="sp-actions">
       <button type="button" className="sp-btn" onClick={() => setStage('self')}>이전</button>
@@ -239,6 +241,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const reached = Math.min(items.length, Math.max(...Object.keys(answers).map(Number), ...Object.keys(clips).map(Number), 1))
   const shown = items.slice(0, reached)
   const result = estimate(shown.filter(q => answers[q.no]).map(q => answers[q.no]))
+  // 주제별 메모는 시험이 끝난 돌아보기에서만 읽습니다.
+  const notes = readNotes()
   const saveResult = () => {
     try {
       saveSpeakingResult({ test: 'opic', id: runId.current || 'opic-' + Date.now(), at: new Date().toISOString(), level, second: second || null, answered: reached,
@@ -274,6 +278,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
         {a && a.text === '' && <p className="sp-muted">인식한 말이 없습니다.</p>}
         <ClipPlayer src={clips[q.no]} />
         <p className="sp-tip">{OPIC_TYPES[q.type].tip}</p>
+        {notes[q.topicId] && <div className="sp-memo"><b>내 주제 메모</b>{notes[q.topicId]}</div>}
         {all.length > 0 && <details className="sp-sample"><summary>이 주제가 나온 응시 후기 {all.length}건</summary>
           <ul className="sp-notes">{all.slice(0, 3).map(r => <li key={r.text}>{r.text}</li>)}</ul></details>}
       </li>

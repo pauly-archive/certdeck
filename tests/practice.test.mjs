@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 
 // 말하기 연습 기능(롤플레이 연습 등)의 계산과 기록 형식 검사.
 const O = await import('../src/speaking/opic.ts')
@@ -179,4 +180,49 @@ test('맞힌 결과 문구는 받침에 맞춰 이에요와 예요를 붙입니�
   assert.deepEqual(P.QUIZ_TYPES.map(t => P.itIs(P.QUIZ_LABELS[t])), ['묘사예요', '습관이에요', '과거 경험이에요', '비교예요', '질문하기예요', '문제 해결이에요', '이슈예요'])
   assert.deepEqual(['습관', '묘사'].map(P.itWas), ['습관이었어요', '묘사였어요'])
   assert.ok(Object.values(P.QUIZ_WHERE).every(t => t.endsWith('요.')))
+})
+
+test('주제별 메모는 글자 수를 지키고 주제 식별자 모양이 아닌 항목을 버립니다', () => {
+  assert.equal(P.NOTE_MAX, 300)
+  assert.deepEqual(P.parseNotes(null), {})
+  assert.deepEqual(P.parseNotes('[]'), {})
+  assert.deepEqual(P.parseNotes('{'), {})
+  const raw = JSON.stringify({ movies: 'favorite genre, actor', 'pick:yoga': 'calm', '__proto__': 'x', 'bad id': 'x', park: 3, cafe: '   ', long: 'a'.repeat(400) })
+  const n = P.parseNotes(raw)
+  assert.deepEqual(Object.keys(n).sort(), ['long', 'movies', 'pick:yoga'])
+  assert.equal(n.long.length, 300)
+  assert.equal(Object.getPrototypeOf(n), Object.prototype)
+  assert.deepEqual(P.setNote({ movies: 'a' }, 'movies', '  '), {})
+  assert.deepEqual(P.setNote({}, 'movies', 'b'.repeat(310)), { movies: 'b'.repeat(300) })
+  assert.deepEqual(P.setNote({ a: 'x' }, 'bad id', 'y'), { a: 'x' })
+})
+
+test('메모 화면은 최근 서베이에서 고른 주제를 먼저 두고 나머지 서베이와 돌발 주제를 나눕니다', () => {
+  assert.deepEqual(P.parseSurveyPicks(JSON.stringify(['movies', 'movies', 3, 'bad id', 'park'])), ['movies', 'park'])
+  assert.deepEqual(P.parseSurveyPicks('{'), [])
+  const none = P.noteTopics(O.BUILTIN_BANK, [])
+  assert.equal(none.recent.length, 0)
+  assert.equal(none.survey.length + none.unexpected.length, O.BUILTIN_BANK.topics.length)
+  const surveyIds = O.BUILTIN_BANK.topics.filter(t => t.kind === 'survey').flatMap(t => t.survey)
+  const g = P.noteTopics(O.BUILTIN_BANK, surveyIds.slice(0, 2))
+  assert.ok(g.recent.length >= 1)
+  const ids = [...g.recent, ...g.survey, ...g.unexpected].map(t => t.id)
+  assert.equal(new Set(ids).size, ids.length, '같은 주제가 두 번 나오지 않습니다')
+  assert.ok(g.unexpected.every(t => t.kind === 'unexpected') && g.survey.every(t => t.kind === 'survey'))
+})
+
+test('메모와 최근 서베이는 계정별 저장 키에 남고 모의고사 문항 화면은 메모를 읽지 않습니다', () => {
+  storage.removeItem('certdeck:active-owner')
+  assert.ok(PS.saveNote('movies', 'genre, actor'))
+  assert.deepEqual(PS.readNotes(), { movies: 'genre, actor' })
+  assert.deepEqual(PS.saveNote('movies', ''), {})
+  assert.ok(PS.saveSurveyPicks(['movies', 'park', 'movies']))
+  assert.deepEqual(PS.readSurveyPicks(), ['movies', 'park'])
+  storage.setItem('certdeck:active-owner', 'u2')
+  assert.deepEqual(PS.readSurveyPicks(), [])
+  storage.removeItem('certdeck:active-owner')
+  const q = readFileSync(new URL('../src/views/OpicQuestion.tsx', import.meta.url), 'utf8')
+  assert.ok(!q.includes('readNotes') && !q.includes('practiceStore'))
+  const mock = readFileSync(new URL('../src/views/OpicMock.tsx', import.meta.url), 'utf8')
+  assert.ok(mock.indexOf('readNotes()') > mock.indexOf("if (stage === 'question' && item)"), '메모는 문항 화면이 끝난 뒤 돌아보기에서만 읽습니다')
 })

@@ -1,7 +1,8 @@
 // 말하기 연습 기능의 계산. 화면 문구는 새 화면이라 해요체입니다.
 // 저장은 practiceStore.ts 가 계정별 브라우저 저장 키에 합니다. 문항 글은 저장하지 않습니다.
 
-import type { BankType, OpicBank, OpicType } from './opic.ts'
+import { surveyTopics } from './opic.ts'
+import type { BankTopic, BankType, OpicBank, OpicType } from './opic.ts'
 
 // ---- 유형 맞히기 ----
 
@@ -145,3 +146,54 @@ export function addQuizAnswer(stats: QuizStats, type: QuizType, correct: boolean
 
 /** 정답률(0 ~ 100, 정수). 푼 적이 없으면 null */
 export const quizRate = (s?: QuizStat) => (s && s.total ? Math.round(s.right / s.total * 100) : null)
+
+// ---- 주제별 답변 키워드 메모 ----
+
+/** 주제 하나에 적을 수 있는 글자 수 */
+export const NOTE_MAX = 300
+const NOTE_LIMIT = 300
+const NOTE_ID = /^[a-z0-9:_-]{1,60}$/i
+export type Notes = Record<string, string>
+
+/** 저장한 메모를 읽습니다. 주제 식별자 모양이 아니거나 글이 아닌 항목은 버리고 너무 긴 글은 자릅니다. */
+export function parseNotes(raw: string | null): Notes {
+  let v: unknown
+  try { v = raw ? JSON.parse(raw) : {} } catch { return {} }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+  const out: Notes = Object.create(null)
+  for (const [id, text] of Object.entries(v as Record<string, unknown>).slice(0, NOTE_LIMIT)) {
+    if (NOTE_ID.test(id) && typeof text === 'string' && text.trim()) out[id] = text.slice(0, NOTE_MAX)
+  }
+  return { ...out }
+}
+
+/** 메모 하나를 바꿉니다. 비우면 지웁니다. */
+export function setNote(notes: Notes, id: string, text: string): Notes {
+  if (!NOTE_ID.test(id)) return notes
+  const next = { ...notes }
+  const t = text.slice(0, NOTE_MAX)
+  if (t.trim()) next[id] = t
+  else delete next[id]
+  return next
+}
+
+/** 최근 서베이에서 고른 항목(survey.ts 의 선택지 id). 모양이 맞는 것만 남깁니다. */
+export function parseSurveyPicks(raw: string | null): string[] {
+  let v: unknown
+  try { v = raw ? JSON.parse(raw) : [] } catch { return [] }
+  if (!Array.isArray(v)) return []
+  return [...new Set(v.filter((x): x is string => typeof x === 'string' && /^[a-z0-9_-]{1,40}$/i.test(x)))].slice(0, 60)
+}
+
+export interface NoteGroups { recent: BankTopic[]; survey: BankTopic[]; unexpected: BankTopic[] }
+
+/** 메모 화면의 주제 순서. 최근 서베이에서 고른 주제를 먼저 두고 나머지 서베이 주제와 돌발 주제를 둡니다. */
+export function noteTopics(bank: OpicBank, picks: string[]): NoteGroups {
+  const recent = picks.length ? surveyTopics(bank, picks) : []
+  const seen = new Set(recent.map(t => t.id))
+  return {
+    recent,
+    survey: bank.topics.filter(t => t.kind === 'survey' && !seen.has(t.id)),
+    unexpected: bank.topics.filter(t => t.kind === 'unexpected' && !seen.has(t.id)),
+  }
+}

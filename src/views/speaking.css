@@ -169,3 +169,12 @@ h2.sp-part { font-size: 14px; margin: 18px 0 8px; color: var(--color-text-2); }
 .sp-mic-prompt span { font-size: 13px; color: var(--color-muted); }
 .sp-mic-prompt p { font-size: 17px; font-weight: 600; margin-top: 5px; }
 .sp-log { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.nt-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 12px; }
+.nt-row { display: grid; grid-template-columns: 180px 1fr; gap: 4px 12px; align-items: start; }
+.nt-row label { font-size: 14px; font-weight: 600; padding-top: 6px; }
+.nt-row textarea { width: 100%; min-height: 56px; padding: 6px 8px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 14px; resize: vertical; }
+.nt-count { grid-column: 2; font-size: 12px; text-align: right; }
+.nt-group summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--color-accent); }
+.sp-memo { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-accent); border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.sp-memo b { display: block; font-size: 12px; color: var(--color-text-2); }
+@media (max-width: 560px) { .nt-row { grid-template-columns: 1fr; } .nt-row label { padding-top: 0; } .nt-count { grid-column: 1; } }
