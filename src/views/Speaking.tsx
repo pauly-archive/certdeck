@@ -8,13 +8,14 @@ import OpicMock from './OpicMock'
 import OpicRoleplay from './OpicRoleplay'
 import OpicTypeQuiz from './OpicTypeQuiz'
 import OpicNotes from './OpicNotes'
+import ReadAloud from './ReadAloud'
 import { TOEIC_SETS } from '../speaking/toeic'
 import { bestToeic } from '../speaking/results'
 import type { RoleplayResult, SpeakingResult } from '../speaking/results'
 import { deleteSpeakingResult, readSpeakingResults } from '../speaking/resultStore'
 import './speaking.css'
 
-export type SpeakingTest = 'toeic' | 'opic' | 'roleplay' | 'types' | 'mic' | 'notes'
+export type SpeakingTest = 'toeic' | 'opic' | 'roleplay' | 'types' | 'mic' | 'notes' | 'read'
 
 const readSafe = (): SpeakingResult[] => {
   try { return readSpeakingResults() } catch { return [] }
@@ -76,6 +77,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   if (test === 'roleplay') return <OpicRoleplay onExit={exit} />
   if (test === 'types') return <OpicTypeQuiz onExit={exit} />
   if (test === 'notes') return <OpicNotes onExit={exit} />
+  if (test === 'read') return <ReadAloud onExit={exit} />
   const best = bestToeic(results)
   const remove = (id: string) => {
     try { setResults(deleteSpeakingResult(id)) } catch { setResults(readSafe()) }
@@ -117,6 +119,11 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         <h3>주제별 메모</h3>
         <p>서베이 주제와 돌발 주제마다 답변 키워드를 적어요. 모의고사 도중에는 보이지 않고 돌아보기의 문항별 검토에서 보여요.</p>
         <button type="button" className="sp-btn primary" onClick={() => start('notes')}>열기</button>
+      </section>
+      <section className="sp-card">
+        <h3>문장 읽기 연습</h3>
+        <p>TOEIC 소리 내어 읽기 지문을 한 문장씩 읽고 음성 인식이 알아듣지 못한 단어를 확인해요. 시간 제한은 없어요.</p>
+        <button type="button" className="sp-btn primary" onClick={() => start('read')}>시작</button>
       </section>
     </div>
     <section className="sp-history">

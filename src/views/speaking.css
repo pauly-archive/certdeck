@@ -185,3 +185,8 @@ h2.sp-part { font-size: 14px; margin: 18px 0 8px; color: var(--color-text-2); }
 .rt-compare:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .rt-table td, .rt-table th { white-space: nowrap; }
 .sp-scroll { overflow-x: auto; max-width: 100%; }
+.rc { display: grid; gap: 6px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); font-size: 14px; line-height: 1.6; }
+.rc h4 { font-size: 14px; margin: 0; }
+.rc p { margin: 0; }
+.rc-passage { font-size: 15px; line-height: 1.8; }
+.rc-miss { text-decoration: underline wavy var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 700; }

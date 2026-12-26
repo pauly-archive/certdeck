@@ -7,6 +7,8 @@ import { Transcriber, canUseRecognition } from '../speaking/transcribe'
 import { transcribeRecording } from '../speaking/localSpeech'
 import ClipPlayer from './ClipPlayer'
 import RetryCompare from './RetryCompare'
+import ReadCheck from './ReadCheck'
+import { checkReading } from '../speaking/readCheck'
 import { retryKey, side } from '../speaking/retry'
 import { saveSpeakingResult } from '../speaking/resultStore'
 
@@ -328,6 +330,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
           : <p lang="en" className={part.kind === 'read' ? 'sp-passage small' : 'sp-question'}>{part.kind === 'respond' && q.no === part.first ? set.interview + ' ' : ''}{part.kind === 'info' && q.no === part.first ? set.call + ' ' : ''}{q.text}</p>}
         <ClipPlayer src={clips[q.no]} />
         {listen && <p className="sp-transcript" lang="en">{transcripts[q.no] || localStatus[q.no] || '인식된 답변 없음'}</p>}
+        {listen && part.kind === 'read' && transcripts[q.no] && <ReadCheck passage={q.text} heard={transcripts[q.no]} />}
         {q.sample && <details className="sp-sample"><summary>예시 답변</summary><p lang="en">{q.sample}</p></details>}
         {q.no === part.first && <p className="sp-tip">{part.tip}</p>}
         <label className="sp-score">자가 채점
@@ -350,6 +353,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
             <h3 id={'tc-rh-' + q.no}>다시 푼 답과 비교</h3>
             <ClipPlayer src={clips[k]} />
             {listen && <p className="sp-transcript" lang="en">{transcripts[k] || localStatus[k] || '인식된 답변 없음'}</p>}
+            {listen && part.kind === 'read' && transcripts[k] && <ReadCheck passage={q.text} heard={transcripts[k]} title="다시 읽은 답의 발음 확인" />}
             <label className="sp-score">다시 자가 채점
               <select value={retryScores[q.no] ?? ''} onChange={e => {
                 const v = e.target.value
@@ -358,6 +362,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
             </label>
             <RetryCompare caption={`Q${q.no} 처음 답과 다시 푼 답 비교`} rows={[
               ...(listen ? [{ label: '단어 수', before: num(b.words, '단어'), after: num(n.words, '단어') }, { label: '문장 수', before: num(b.sentences, '문장', '약 '), after: num(n.sentences, '문장', '약 ') }] : []),
+              ...(listen && part.kind === 'read' ? [{ label: '인식 비율', before: transcripts[q.no] ? checkReading(q.text, transcripts[q.no]).ratio + '%' : '인식 없음', after: transcripts[k] ? checkReading(q.text, transcripts[k]).ratio + '%' : '인식 없음' }] : []),
               { label: '자가 채점', before: score(scores[q.no]), after: score(retryScores[q.no]) },
             ]} />
             <p className="sp-muted">다시 푼 답과 점수는 자가 채점 합계, 예상 점수, 결과 저장에 넣지 않아요.</p>
