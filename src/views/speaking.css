@@ -197,3 +197,26 @@ h2.sp-part { font-size: 14px; margin: 18px 0 8px; color: var(--color-text-2); }
 .sp-review, .sp-review-item, .rt-compare, .rc { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .sp-review-item > *, .sp-review-item details { min-width: 0; }
 .sp-score select { width: 100%; text-overflow: ellipsis; }
+/* 등급 추이 그래프. 강조색 하나와 무채색만 씁니다. 어두운 테마는 배경 대비를 맞춘 한 단계 어두운 강조색을 씁니다 */
+.sp-trend { --tg-ink: var(--color-accent); }
+[data-theme=dark] .sp-trend { --tg-ink: color-mix(in srgb, var(--color-accent) 90%, var(--color-bg)); }
+.tg-grid-2 { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.tg { margin: 0; min-width: 0; display: grid; gap: 6px; }
+.tg figcaption h3 { font-size: 14px; }
+.tg-sum { margin-top: 2px; font-size: 13px; color: var(--color-text-2); }
+.tg-plot { position: relative; min-width: 0; overflow: hidden; border-radius: var(--radius-sm); }
+.tg-plot:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.tg-plot svg { display: block; touch-action: pan-y; }
+.tg-grid { stroke: var(--color-border); stroke-width: 1; }
+.tg-base { stroke: var(--color-border-strong); stroke-width: 1; }
+.tg-tick { fill: var(--color-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tg-end { fill: var(--color-text-2); font-size: 12px; font-weight: 600; }
+.tg-line { fill: none; stroke: var(--tg-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tg-mark { fill: var(--tg-ink); stroke: var(--color-bg); stroke-width: 2; paint-order: stroke; }
+.tg-mark.on { stroke: var(--color-text); }
+.tg-cross { stroke: var(--color-muted); stroke-width: 1; }
+.tg-tip { position: absolute; top: 4px; transform: translateX(-50%); pointer-events: none; display: grid; gap: 1px; min-width: 130px; max-width: 220px; padding: 6px 9px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-bg); font-size: 12px; color: var(--color-muted); box-shadow: var(--shadow-sm); }
+.tg-tip b { font-size: 14px; color: var(--color-text); }
+.tg-table { margin-top: 2px; }
+.tg-table .sp-table { margin-top: 6px; }
+@media (forced-colors: active) { .tg-mark, .tg-line { stroke: CanvasText; } .tg-mark { fill: CanvasText; } }

@@ -9,6 +9,7 @@ import OpicRoleplay from './OpicRoleplay'
 import OpicTypeQuiz from './OpicTypeQuiz'
 import OpicNotes from './OpicNotes'
 import ReadAloud from './ReadAloud'
+import SpeakingTrend from './SpeakingTrend'
 import { TOEIC_SETS } from '../speaking/toeic'
 import { bestToeic } from '../speaking/results'
 import type { RoleplayResult, SpeakingResult } from '../speaking/results'
@@ -126,6 +127,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         <button type="button" className="sp-btn primary" onClick={() => start('read')}>시작</button>
       </section>
     </div>
+    <SpeakingTrend results={results} />
     <section className="sp-history">
       <h2>최근 기록</h2>
       {results.length ? <>
