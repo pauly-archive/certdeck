@@ -87,7 +87,7 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
       setAnalyzing(true)
       const controller = new AbortController()
       analysisAbort.current = controller
-      try { heard = await transcribeRecording(blob, setRecognitionStatus, controller.signal) }
+      try { heard = await transcribeRecording(blob, setRecognitionStatus, controller.signal, captureSettings.noiseReduction) }
       catch (error) { if (mounted.current) setRecognitionStatus((error as Error).message) }
       if (mounted.current) setAnalyzing(false)
     }

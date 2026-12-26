@@ -118,7 +118,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         try {
           const text = await transcribeRecording(blob, message => {
             if (!controller.signal.aborted) setLocalStatus(s => ({ ...s, [no]: message }))
-          }, controller.signal)
+          }, controller.signal, captureSettings.noiseReduction)
           if (controller.signal.aborted) return
           setTranscripts(t => ({ ...t, [no]: text }))
           setLocalStatus(s => ({ ...s, [no]: text ? '인식 완료' : '인식된 말이 없습니다.' }))

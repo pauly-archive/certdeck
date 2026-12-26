@@ -90,10 +90,11 @@ export function beep(): Promise<void> {
 }
 
 import { localSpeechSupported, preferLocalSpeech } from './localSpeech.ts'
+import type { NoiseLevel } from './noiseReduction.ts'
 
 // Device preference is shared by the test and exams in this tab only.
 export type CaptureMode = 'both' | 'local' | 'record' | 'recognize'
-export const captureSettings: { deviceId: string; mode: CaptureMode } = { deviceId: '', mode: preferLocalSpeech() && localSpeechSupported() ? 'local' : 'both' }
+export const captureSettings: { deviceId: string; mode: CaptureMode; noiseReduction: NoiseLevel } = { deviceId: '', noiseReduction: 'balanced', mode: preferLocalSpeech() && localSpeechSupported() ? 'local' : 'both' }
 
 export function microphoneError(error: unknown): string {
   const name = (error as { name?: string })?.name

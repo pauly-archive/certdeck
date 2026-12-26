@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isUnlocked, unlock } from '../speaking/lock'
 import { captureSettings } from '../speaking/media'
+import { NOISE_LABELS } from '../speaking/noiseReduction'
 import MicTest from './MicTest'
 import ToeicMock from './ToeicMock'
 import OpicMock from './OpicMock'
@@ -83,7 +84,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
     <p className="sp-lead">실제 시험 순서와 시간에 맞춘 연습 문제입니다. 끝나면 예상 점수 범위와 근거, 보완할 점을 보여 줍니다.</p>
     <div className="sp-actions" style={{ marginBottom: 16 }}>
       <button type="button" className="sp-btn" onClick={() => start('mic')}>마이크 및 음성 인식 테스트</button>
-      <span className="sp-muted">시험 설정: {captureSettings.mode === 'local' ? '녹음 + 기기 내 영어 인식' : captureSettings.mode === 'both' ? '녹음 + 브라우저 영어 인식' : captureSettings.mode === 'record' ? '녹음만' : '영어 인식만'}</span>
+      <span className="sp-muted">시험 설정: {captureSettings.mode === 'local' ? '녹음 + 기기 내 영어 인식' : captureSettings.mode === 'both' ? '녹음 + 브라우저 영어 인식' : captureSettings.mode === 'record' ? '녹음만' : '영어 인식만'}{captureSettings.mode === 'local' ? ' / 소음 제거: ' + NOISE_LABELS[captureSettings.noiseReduction] : ''}</span>
     </div>
     <div className="sp-cards">
       <section className="sp-card">

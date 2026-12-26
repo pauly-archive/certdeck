@@ -1,3 +1,6 @@
+import { reduceRecordingNoise } from './noiseReduction.ts'
+import type { NoiseLevel } from './noiseReduction.ts'
+
 // Local English recognition: decode a real recording, then run Whisper in a worker.
 export function localSpeechSupported(): boolean {
   return typeof window !== 'undefined' && typeof Worker !== 'undefined' && typeof OfflineAudioContext !== 'undefined' && typeof WebAssembly !== 'undefined'
@@ -61,14 +64,28 @@ function getWorker(): Worker {
   return instance
 }
 
-export async function transcribeRecording(blob: Blob, status: (message: string) => void, signal?: AbortSignal): Promise<string> {
+export async function transcribeRecording(blob: Blob, status: (message: string) => void, signal?: AbortSignal, noise: NoiseLevel = 'off'): Promise<string> {
   if (!localSpeechSupported()) throw new Error('이 브라우저는 기기 내 영어 인식을 지원하지 않습니다.')
   signal?.throwIfAborted()
+  let source = blob
+  if (noise !== 'off') {
+    try { source = await reduceRecordingNoise(blob, noise, status, signal) }
+    catch (error) {
+      if (signal?.aborted) throw error
+      status('소음 제거 실패로 원본 녹음을 분석합니다.')
+    }
+  }
   status('녹음 음성 준비 중')
   let audio: Float32Array
-  try { audio = await decode(blob) }
+  try { audio = await decode(source) }
   catch { throw new Error('녹음된 오디오를 분석할 수 없습니다. 재생이 정상인지 확인하고 다시 시도해 주세요.') }
   signal?.throwIfAborted()
+  // Avoid discarding quiet responses when filtering proved too aggressive.
+  if (source !== blob && (!audio.length || !hasAudibleInput(audio))) {
+    status('소음 제거 후 음량이 너무 낮아 원본 녹음으로 분석합니다.')
+    audio = await decode(blob)
+    signal?.throwIfAborted()
+  }
   if (!audio.length || !hasAudibleInput(audio)) throw new Error('녹음에 분석할 만한 음량이 없습니다.')
   status('기기 내 인식 대기 중')
   const instance = getWorker()

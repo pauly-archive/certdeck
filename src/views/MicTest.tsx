@@ -3,6 +3,8 @@ import { captureSettings, Recorder, unlockAudio } from '../speaking/media'
 import type { CaptureMode } from '../speaking/media'
 import { canTranscribe, Transcriber } from '../speaking/transcribe'
 import { localSpeechSupported, transcribeRecording } from '../speaking/localSpeech'
+import { NOISE_LABELS, noiseReductionSupported, reduceRecordingNoise } from '../speaking/noiseReduction'
+import type { NoiseLevel } from '../speaking/noiseReduction'
 import ClipPlayer from './ClipPlayer'
 
 const MODES: { value: CaptureMode; label: string }[] = [
@@ -16,6 +18,11 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
   const recorder = useRef(new Recorder())
   const transcriber = useRef(new Transcriber())
   const [mode, setMode] = useState(captureSettings.mode)
+  const [noiseLevel, setNoiseLevel] = useState(captureSettings.noiseReduction)
+  const [filteredClip, setFilteredClip] = useState('')
+  const [filteredMode, setFilteredMode] = useState<NoiseLevel>('off')
+  const [noiseNotice, setNoiseNotice] = useState('')
+  const [playFiltered, setPlayFiltered] = useState(false)
   const [device, setDevice] = useState(captureSettings.deviceId)
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [label, setLabel] = useState('')
@@ -30,6 +37,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
   const [bytes, setBytes] = useState(0)
   const [remaining, setRemaining] = useState(20)
   const url = useRef('')
+  const filteredUrl = useRef('')
   const recordingBlob = useRef<Blob | null>(null)
   const localAbort = useRef<AbortController | null>(null)
   const context = useRef<AudioContext | null>(null)
@@ -51,9 +59,14 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     if (context.current) void context.current.close().catch(() => {})
     context.current = null
   }
+  function clearFiltered() {
+    if (filteredUrl.current) URL.revokeObjectURL(filteredUrl.current)
+    filteredUrl.current = ''
+  }
   function clearClip() {
     if (url.current) URL.revokeObjectURL(url.current)
     url.current = ''
+    clearFiltered()
   }
   useEffect(() => {
     void refreshDevices()
@@ -84,8 +97,30 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     localAbort.current = controller
     setPhase('stopping')
     setRecognition('기기 내 영어 인식 준비 중')
+    setNoiseNotice('')
+    setTranscript('')
+    clearFiltered()
+    setFilteredClip('')
+    setPlayFiltered(false)
+    let source = blob
     try {
-      const text = await transcribeRecording(blob, status => {
+      if (noiseLevel !== 'off') {
+        try {
+          source = await reduceRecordingNoise(blob, noiseLevel, status => {
+            if (mine === generation.current && !controller.signal.aborted) setNoiseNotice(status)
+          }, controller.signal)
+          if (mine !== generation.current || controller.signal.aborted) return
+          filteredUrl.current = URL.createObjectURL(source)
+          setFilteredClip(filteredUrl.current)
+          setFilteredMode(noiseLevel)
+          setPlayFiltered(true)
+          setNoiseNotice('AI 소음 제거 완료. 원본과 비교하거나 인식 결과를 확인하세요.')
+        } catch (error) {
+          if (mine !== generation.current || controller.signal.aborted) return
+          setNoiseNotice((error as Error).message + ' 원본 녹음을 분석합니다.')
+        }
+      }
+      const text = await transcribeRecording(source, status => {
         if (mine === generation.current && !controller.signal.aborted) setRecognition(status)
       }, controller.signal)
       if (mine !== generation.current || controller.signal.aborted) return
@@ -137,6 +172,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     t.stop()
     r.close()
     clearClip()
+    setFilteredClip(''); setPlayFiltered(false); setNoiseNotice('')
     setClip(''); setBytes(0); setTranscript(''); setLevel(0); setPeak(0)
     setLabel(''); setMeterAvailable(false); setMicStatus(''); setRecognition('')
     setRemaining(20); setPhase('opening')
@@ -218,6 +254,14 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
             <option key={d.deviceId} value={d.deviceId}>{d.label || '마이크 ' + (i + 1)}</option>)}
         </select>
       </label>
+      <label className="sp-mic-label">AI 배경 소음 제거 (기기 내 영어 인식)
+        <select value={noiseLevel} disabled={busy || mode !== 'local' || !noiseReductionSupported()} onChange={e => setNoiseLevel(e.target.value as NoiseLevel)}>
+          <option value="off">사용 안 함 (원본 인식)</option>
+          <option value="balanced">균형 (발음 보존 권장)</option>
+          <option value="strong">카페 강력 (배경 소음 추가 억제)</option>
+        </select>
+      </label>
+      <p className="sp-muted">카페에서는 강력 모드로 테스트하세요. 목소리도 약해지면 균형 모드를 선택하세요. 원본 녹음과 소음 제거 후 녹음을 비교할 수 있습니다. 기기 내에서만 처리합니다.</p>
       <p className="sp-muted">장치 이름은 마이크를 허용한 뒤 표시될 수 있습니다. 일부 태블릿에서는 시스템이 입력 장치를 선택하며 영어 인식만 사용하면 시스템 기본 마이크를 씁니다.</p>
       <p className="sp-muted">녹음: {Recorder.supported() ? '지원' : '미지원'} / 브라우저 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'} / 기기 내 인식: {localSpeechSupported() ? '실행 가능 (모델 로드 필요)' : '미지원'}</p>
       <div className="sp-mic-prompt"><span>테스트 문장</span><p lang="en">Hello, I am testing my microphone. I can speak English clearly.</p></div>
@@ -226,7 +270,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         <button type="button" className="sp-btn primary" disabled={busy || (mode === 'recognize' && !canTranscribe())} onClick={() => void start()}>{phase === 'opening' ? '마이크 권한 확인 중' : '테스트 시작'}</button>
         <button type="button" className="sp-btn" disabled={phase !== 'run'} onClick={() => void finish()}>테스트 종료</button>
         {phase === 'run' && <b>{remaining}초 남음</b>}
-        {phase === 'stopping' && mode === 'local' && localAbort.current && <button type="button" className="sp-btn" onClick={() => { localAbort.current?.abort(); setRecognition('분석 취소됨. 녹음은 다시 분석할 수 있습니다.'); setPhase('done') }}>분석 취소</button>}
+        {phase === 'stopping' && mode === 'local' && localAbort.current && <button type="button" className="sp-btn" onClick={() => { localAbort.current?.abort(); setRecognition('분석 취소됨. 녹음은 다시 분석할 수 있습니다.'); setNoiseNotice('처리 취소됨'); setPhase('done') }}>분석 취소</button>}
       </div>
     </section>
     {phase !== 'idle' && <div className="sp-mic-panel">
@@ -237,15 +281,23 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         <p className="sp-muted">{meterAvailable ? '최대 입력: ' + peak + ' / 100' : '입력 음량 확인 대기 또는 미지원'}</p>
         <p role="status">{micStatus || '권한 요청 중'}</p>
         {phase === 'done' && peak === 0 && <p className="sp-note">음량 신호가 감지되지 않았습니다. 재생하여 실제 말소리가 있는지 확인하세요.</p>}
-        {clip && <><ClipPlayer key={clip} src={clip} /><p className="sp-muted">녹음 파일 크기: {Math.ceil(bytes / 1024)} KB</p></>}
+        {clip && <>
+          {filteredClip && <div className="sp-actions">
+            <button type="button" className={'sp-btn' + (!playFiltered ? ' primary' : '')} aria-pressed={!playFiltered} onClick={() => setPlayFiltered(false)}>원본 녹음</button>
+            <button type="button" className={'sp-btn' + (playFiltered ? ' primary' : '')} aria-pressed={playFiltered} onClick={() => setPlayFiltered(true)}>소음 제거 후 ({NOISE_LABELS[filteredMode]})</button>
+          </div>}
+          <ClipPlayer key={playFiltered && filteredClip ? filteredClip : clip} src={playFiltered && filteredClip ? filteredClip : clip} />
+          <p className="sp-muted">원본 녹음 파일 크기: {Math.ceil(bytes / 1024)} KB</p>
+        </>}
+        {noiseNotice && <p role="status" className="sp-note">{noiseNotice}</p>}
       </>}
       {mode !== 'record' && <>
         <p role="status"><b>영어 인식:</b> {recognition || '대기 중'}</p>
         <p className="sp-transcript" lang="en">{transcript || '아직 인식된 문장이 없습니다.'}</p>
       </>}
       {phase === 'done' && <div className="sp-actions">
-        {recordingBlob.current && localSpeechSupported() && <button type="button" className="sp-btn" onClick={() => { setMode('local'); void recognizeLocally(recordingBlob.current!, generation.current) }}>이 녹음을 기기 내 인식으로 다시 분석</button>}
-        <button type="button" className="sp-btn primary" onClick={() => { captureSettings.mode = mode; captureSettings.deviceId = device; onExit() }}>이 설정으로 시험 준비</button>
+        {recordingBlob.current && localSpeechSupported() && <button type="button" className="sp-btn" onClick={() => { setMode('local'); void recognizeLocally(recordingBlob.current!, generation.current) }}>이 녹음을 선택한 소음 제거 설정으로 다시 분석</button>}
+        <button type="button" className="sp-btn primary" onClick={() => { captureSettings.mode = mode; captureSettings.deviceId = device; captureSettings.noiseReduction = noiseLevel; onExit() }}>이 설정으로 시험 준비</button>
       </div>}
     </div>}
     <section className="sp-mic-panel">
