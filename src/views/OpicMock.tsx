@@ -9,10 +9,12 @@ import { captureSettings, Recorder, canSpeak, stopSpeaking, unlockAudio } from '
 import { Transcriber, canUseRecognition } from '../speaking/transcribe'
 import { loadOpicBank } from '../speaking/bank'
 import ClipPlayer from './ClipPlayer'
+import RetryCompare from './RetryCompare'
 import OpicQuestion from './OpicQuestion'
 import { readNotes, saveSurveyPicks } from '../speaking/practiceStore'
 import type { AskDone } from './OpicQuestion'
 import { saveSpeakingResult } from '../speaking/resultStore'
+import { opicChange, rangeText, retryKey, side, typeMeasure } from '../speaking/retry'
 
 const AREAS = [
   { id: 'function', name: 'Function', text: '묘사, 서술, 비교, 질문, 문제 해결처럼 질문이 요구한 일을 해냈습니다' },
@@ -33,7 +35,7 @@ const GRADES = [
 
 const LIMIT = 40 * 60 * 1000
 
-type Stage = 'intro' | 'survey' | 'self' | 'setup' | 'question' | 'adjust' | 'review'
+type Stage = 'intro' | 'survey' | 'self' | 'setup' | 'question' | 'adjust' | 'review' | 'retry'
 
 function Choice({ c, value, onPick }: { c: SurveyChoice; value: string; onPick: (id: string) => void }) {
   return <fieldset className="sp-choice"><legend>{c.title}</legend>
@@ -57,6 +59,12 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const [startedAt, setStartedAt] = useState(0)
   const [clips, setClips] = useState<Record<number, string>>({})
   const [answers, setAnswers] = useState<Record<number, Answer>>({})
+  /** 문항별 다시 풀기: 다시 푸는 문항, 다시 푼 답. 녹음은 clips 의 retryKey(no) 칸에 둡니다. */
+  const [retry, setRetry] = useState<OpicItem | null>(null)
+  const [retryRun, setRetryRun] = useState(0)
+  const [retryStart, setRetryStart] = useState(0)
+  const [retryAnswers, setRetryAnswers] = useState<Record<number, Answer>>({})
+  const retryFocus = useRef(0)
   const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [saved, setSaved] = useState<'' | 'ok' | 'error'>('')
   const runId = useRef('')
@@ -73,6 +81,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     urls.current = {}
     setClips({})
     setAnswers({})
+    setRetryAnswers({})
+    setRetry(null)
   }
   /** 문항 화면이 넘긴 답과 녹음을 남깁니다. */
   function keep(q: OpicItem, d: AskDone) {
@@ -133,6 +143,38 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     stopSpeaking()
     setStage('review')
   }
+  /** 돌아보기에서 고른 문항을 같은 문항 화면으로 다시 풉니다. 처음 답과 녹음은 그대로 둡니다. */
+  async function retryItem(q: OpicItem) {
+    unlockAudio()
+    setBusy(true)
+    setMic(captureSettings.mode === 'recognize' ? false : await recorder.current.open())
+    setBusy(false)
+    setRetry(q)
+    setRetryRun(n => n + 1)
+    setRetryStart(Date.now())
+    setStage('retry')
+  }
+  function doneRetry(d: AskDone) {
+    const q = retry
+    stopSpeaking()
+    if (q) {
+      if (d.answer) setRetryAnswers(a => ({ ...a, [q.no]: d.answer }))
+      const k = retryKey(q.no)
+      if (d.blob) {
+        if (urls.current[k]) URL.revokeObjectURL(urls.current[k])
+        urls.current = { ...urls.current, [k]: URL.createObjectURL(d.blob) }
+        setClips(urls.current)
+      }
+      retryFocus.current = q.no
+    }
+    setStage('review')
+  }
+  useEffect(() => {
+    if (stage !== 'review' || !retryFocus.current) return
+    const el = document.getElementById('op-retry-' + retryFocus.current)
+    retryFocus.current = 0
+    if (el) { el.scrollIntoView({ block: 'start' }); el.focus() }
+  }, [stage])
 
   const source = bank.source === 'private'
     ? `응시 후기의 기출 주제로 만든 비공개 문항을 써요${bank.syncedAt ? ` (${bank.syncedAt.slice(0, 10)} 갱신)` : ''}.`
@@ -223,6 +265,9 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     </div>
   </div>
 
+  if (stage === 'retry' && retry) return <OpicQuestion key={'retry-' + retryRun} item={retry} steps={[retry.no]} voice={voice} listen={listen} mic={mic}
+    recorder={recorder.current} transcriber={transcriber.current} startedAt={retryStart} onNext={doneRetry} onEnd={doneRetry} />
+
   if (stage === 'question' && item) return <OpicQuestion key={item.no} item={item} steps={Array.from({ length: 15 }, (_, i) => i + 1)} voice={voice} listen={listen} mic={mic}
     recorder={recorder.current} transcriber={transcriber.current} startedAt={startedAt} limit={LIMIT} onNext={next} onEnd={end} />
 
@@ -240,7 +285,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
 
   const reached = Math.min(items.length, Math.max(...Object.keys(answers).map(Number), ...Object.keys(clips).map(Number), 1))
   const shown = items.slice(0, reached)
-  const result = estimate(shown.filter(q => answers[q.no]).map(q => answers[q.no]))
+  const given = shown.filter(q => answers[q.no]).map(q => answers[q.no])
+  const result = estimate(given)
   // 주제별 메모는 시험이 끝난 돌아보기에서만 읽습니다.
   const notes = readNotes()
   const saveResult = () => {
@@ -281,6 +327,34 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
         {notes[q.topicId] && <div className="sp-memo"><b>내 주제 메모</b>{notes[q.topicId]}</div>}
         {all.length > 0 && <details className="sp-sample"><summary>이 주제가 나온 응시 후기 {all.length}건</summary>
           <ul className="sp-notes">{all.slice(0, 3).map(r => <li key={r.text}>{r.text}</li>)}</ul></details>}
+        <div className="rt-box">
+          <button type="button" className="sp-btn" disabled={busy} onClick={() => void retryItem(q)}>{retryAnswers[q.no] ? '한 번 더 풀기' : '이 문항 다시 풀기'}</button>
+          {!retryAnswers[q.no] && <span className="sp-muted">같은 문항 화면으로 다시 답하고 처음 답과 비교해요.</span>}
+        </div>
+        {retryAnswers[q.no] && (() => {
+          const r = retryAnswers[q.no]
+          const change = opicChange(given, r)
+          const b = side(a?.text, a?.seconds ?? null), n = side(r.text, r.seconds)
+          const m = typeMeasure(q.type, a?.text ?? null, r.text)
+          const num = (x: number | null, unit: string, pre = '') => (x === null ? '인식 없음' : pre + x + unit)
+          return <section className="rt-compare" id={'op-retry-' + q.no} tabIndex={-1} aria-labelledby={'op-rh-' + q.no}>
+            <h3 id={'op-rh-' + q.no}>다시 푼 답과 비교</h3>
+            {r.text ? <p className="sp-transcript" lang="en">{r.text}</p> : r.text === '' ? <p className="sp-muted">다시 푼 답에서 인식한 말이 없어요.</p> : null}
+            <ClipPlayer src={clips[retryKey(q.no)]} />
+            <RetryCompare caption={`Q${q.no} 처음 답과 다시 푼 답 비교`} rows={[
+              { label: '답변 시간', before: a ? a.seconds + '초' : '풀지 않음', after: r.seconds + '초' },
+              { label: '단어 수', before: num(b.words, '단어'), after: num(n.words, '단어') },
+              { label: '문장 수', before: num(b.sentences, '문장', '약 '), after: num(n.sentences, '문장', '약 ') },
+              ...(m ? [m] : []),
+              { label: '예상 등급', before: rangeText(change.before), after: rangeText(change.after) },
+            ]} />
+            {change.added.length || change.removed.length ? <ul className="sp-notes">
+              {change.added.map(x => <li key={'+' + x.text}>새로 생긴 근거: {x.text} <span className="sp-src">{SOURCE_NAMES[x.source]}</span></li>)}
+              {change.removed.map(x => <li key={'-' + x.text}>없어진 근거: {x.text} <span className="sp-src">{SOURCE_NAMES[x.source]}</span></li>)}
+            </ul> : <p className="sp-muted">이 문항만 바꿔도 예상 등급의 근거는 그대로예요.</p>}
+            <p className="sp-muted">예상 등급 칸은 이 문항 답만 다시 푼 답으로 바꿔 계산한 값이에요. 다시 푼 답은 위 예상 등급과 결과 저장에 넣지 않아요.</p>
+          </section>
+        })()}
       </li>
     })}</ol>
     <section className="sp-summary">

@@ -259,6 +259,21 @@ export function toeicSteps(set: ToeicSet): ToeicStep[] {
   return steps
 }
 
+/**
+ * 문항 하나만 다시 풀 때의 진행 단계. 파트 안내는 빼고 그 문항의 듣기, 준비 시간, 답변 시간은 실제와 같게 둡니다.
+ * 정보 보고 답하기(8 ~ 10번)는 9, 10번만 다시 풀어도 읽기 시간과 안내 음성을 앞에 둡니다.
+ * 질문에 답하기(5 ~ 7번)는 6, 7번만 다시 풀어도 상황 설명을 질문 앞에 붙입니다.
+ */
+export function retrySteps(set: ToeicSet, no: number): ToeicStep[] {
+  const part = partOf(no)
+  if (!part) return []
+  const steps = toeicSteps(set).filter(s => !(s.type === 'narrate' && s.directions))
+  const shared = part.reading ? steps.filter(s => s.q === part.first && ((s.type === 'timer' && s.phase === 'reading') || (s.type === 'narrate' && s.say === set.call))) : []
+  const own = steps.filter(s => s.q === no && !shared.includes(s))
+    .map(s => (s.type === 'narrate' && part.kind === 'respond' && no !== part.first ? { ...s, say: set.interview + ' ' + s.say } : s))
+  return [...shared.map(s => ({ ...s, q: no })), ...own]
+}
+
 export function maxRaw(): number {
   return TOEIC_PARTS.reduce((sum, p) => sum + (p.last - p.first + 1) * p.scale, 0)
 }

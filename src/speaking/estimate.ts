@@ -97,6 +97,7 @@ export const ASK_GOOD = 3
 export const SOLVE_GOOD = 2
 export const questionCount = (text: string) => count(text, QUESTION)
 export const alternativeCount = (text: string) => count(text, ALTERNATIVE)
+export const linkCount = (text: string) => count(text, LINK)
 /** 답한 것으로 보는 기준: 인식한 글이 있으면 5단어 이상, 없으면 8초 이상 */
 export const saidEnough = (a: Answer, transcript: boolean) => (transcript ? words(a.text ?? '').length >= 5 : a.seconds >= 8)
 

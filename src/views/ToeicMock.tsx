@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { TOEIC_LEVELS, TOEIC_PARTS, TOEIC_SETS, maxRaw, partOf, toeicSteps } from '../speaking/toeic'
+import { TOEIC_LEVELS, TOEIC_PARTS, TOEIC_SETS, maxRaw, partOf, retrySteps, toeicSteps } from '../speaking/toeic'
 import { toeicRange } from '../speaking/estimate'
 import type { ToeicQuestion, ToeicSchedule, ToeicSet } from '../speaking/toeic'
 import { captureSettings, Recorder, beep, canSpeak, readingTime, speak, stopSpeaking, unlockAudio } from '../speaking/media'
 import { Transcriber, canUseRecognition } from '../speaking/transcribe'
 import { transcribeRecording } from '../speaking/localSpeech'
 import ClipPlayer from './ClipPlayer'
+import RetryCompare from './RetryCompare'
+import { retryKey, side } from '../speaking/retry'
 import { saveSpeakingResult } from '../speaking/resultStore'
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
@@ -61,16 +63,27 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   const aliveView = useRef(true)
   const pendingSave = useRef<{ no: number; promise: Promise<void> } | null>(null)
   const urls = useRef<Record<number, string>>({})
+  /** 문항별 다시 풀기. 녹음과 인식 글은 retryKey(no) 칸에 두어 처음 답을 덮지 않습니다. */
+  const [retryNo, setRetryNo] = useState<number | null>(null)
+  const [retried, setRetried] = useState<number[]>([])
+  const [retryScores, setRetryScores] = useState<Record<number, number>>({})
+  /** 기기 내 인식을 마친 녹음. 다시 풀고 돌아왔을 때 처음 녹음을 또 분석하지 않습니다. */
+  const analyzed = useRef(new Set<number>())
   const set = TOEIC_SETS.find(s => s.id === setId) ?? TOEIC_SETS[0]
-  const steps = useMemo(() => toeicSteps(set), [set])
+  const fullSteps = useMemo(() => toeicSteps(set), [set])
+  const steps = useMemo(() => (retryNo ? retrySteps(set, retryNo) : fullSteps), [retryNo, set, fullSteps])
+  const keyOf = (no: number) => (retryNo ? retryKey(no) : no)
 
   function forget() {
     Object.values(urls.current).forEach(u => URL.revokeObjectURL(u))
     urls.current = {}
     setClips({})
     localBlobs.current = {}
+    analyzed.current.clear()
     setLocalStatus({})
     setTranscripts({})
+    setRetried([])
+    setRetryScores({})
   }
   function save(no: number): Promise<void> {
     if (pendingSave.current?.no === no) return pendingSave.current.promise
@@ -115,6 +128,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       for (const [rawNo, blob] of Object.entries(localBlobs.current)) {
         if (controller.signal.aborted) return
         const no = Number(rawNo)
+        if (analyzed.current.has(no)) continue
         try {
           const text = await transcribeRecording(blob, message => {
             if (!controller.signal.aborted) setLocalStatus(s => ({ ...s, [no]: message }))
@@ -122,6 +136,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
           if (controller.signal.aborted) return
           setTranscripts(t => ({ ...t, [no]: text }))
           setLocalStatus(s => ({ ...s, [no]: text ? '인식 완료' : '인식된 말이 없습니다.' }))
+          analyzed.current.add(no)
         } catch (error) {
           if (controller.signal.aborted) return
           setLocalStatus(s => ({ ...s, [no]: (error as Error).message }))
@@ -170,7 +185,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       else if (listen) transcriber.current.start(captureSettings.deviceId ? recorder.current.track : undefined)
     }
     const timer = setTimeout(() => {
-      if (step.phase === 'response') void save(step.q).then(next)
+      if (step.phase === 'response') void save(keyOf(step.q)).then(next)
       else next()
     }, ms)
     return () => { alive = false; clearTimeout(timer) }
@@ -186,6 +201,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     forget()
     setScores({})
     setSaved('')
+    setRetryNo(null)
     runId.current = 'toeic-' + Date.now()
     setIndex(0)
     setBusy(false)
@@ -196,10 +212,36 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     ending.current = true
     stopSpeaking()
     const step = steps[index]
-    if (step && step.type === 'timer' && step.phase === 'response') await save(step.q)
+    if (step && step.type === 'timer' && step.phase === 'response') await save(keyOf(step.q))
     else { recorder.current.discard(); transcriber.current.stop() }
     setStage('review')
   }
+  /** 돌아보기에서 고른 문항만 실제와 같은 준비 시간과 답변 시간으로 다시 풉니다. */
+  async function retry(no: number) {
+    unlockAudio()
+    setBusy(true)
+    const ok = captureSettings.mode === 'recognize' ? false : await recorder.current.open()
+    if (!aliveView.current) return
+    const k = retryKey(no)
+    if (urls.current[k]) { URL.revokeObjectURL(urls.current[k]); const { [k]: _, ...rest } = urls.current; urls.current = rest; setClips(rest) }
+    delete localBlobs.current[k]
+    analyzed.current.delete(k)
+    setTranscripts(t => { const { [k]: _, ...rest } = t; return rest })
+    setLocalStatus(st => { const { [k]: _, ...rest } = st; return rest })
+    setRetryScores(st => { const { [no]: _, ...rest } = st; return rest })
+    setRetried(list => (list.includes(no) ? list : [...list, no]))
+    ending.current = false
+    setMic(ok)
+    setRetryNo(no)
+    setIndex(0)
+    setBusy(false)
+    setStage('run')
+  }
+  useEffect(() => {
+    if (stage !== 'review' || !retryNo) return
+    const el = document.getElementById('tc-retry-' + retryNo)
+    if (el) { el.scrollIntoView({ block: 'start' }); el.focus() }
+  }, [stage])
 
   if (stage === 'intro') return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
@@ -236,7 +278,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     const label = !timed ? '' : step.phase === 'response' ? 'RESPONSE TIME' : 'PREPARATION TIME'
     return <div className="sp-view sp-exam-view">
       <div className="ex ex-toeic">
-        <div className="ex-head"><span className="ex-brand">TOEIC Speaking</span><span className="ex-q">Question {step.q} of 11</span></div>
+        <div className="ex-head"><span className="ex-brand">TOEIC Speaking</span><span className="ex-q">{retryNo ? `다시 풀기, Question ${step.q}` : `Question ${step.q} of 11`}</span></div>
         <div className="ex-sub">Questions {part.first === part.last ? part.first : part.first + '-' + part.last}: {part.name}</div>
         <div className="ex-body">
           {step.type === 'narrate' && step.directions
@@ -295,6 +337,32 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
             setSaved('')
           }}><option value="">선택</option>{part.rubric.map((r, i) => <option key={i} value={i}>{i}점: {r}</option>)}</select>
         </label>
+        <div className="rt-box">
+          <button type="button" className="sp-btn" disabled={busy} onClick={() => void retry(q.no)}>{retried.includes(q.no) ? '한 번 더 풀기' : '이 문항 다시 풀기'}</button>
+          {!retried.includes(q.no) && <span className="sp-muted">준비 시간과 답변 시간은 실제와 같아요. 다시 자가 채점하고 처음 답과 비교해요.</span>}
+        </div>
+        {retried.includes(q.no) && (() => {
+          const k = retryKey(q.no)
+          const b = side(transcripts[q.no]), n = side(transcripts[k])
+          const num = (x: number | null, unit: string, pre = '') => (x === null ? '인식 없음' : pre + x + unit)
+          const score = (x: number | undefined) => (x === undefined ? '안 함' : `${x} / ${part.scale}점`)
+          return <section className="rt-compare" id={'tc-retry-' + q.no} tabIndex={-1} aria-labelledby={'tc-rh-' + q.no}>
+            <h3 id={'tc-rh-' + q.no}>다시 푼 답과 비교</h3>
+            <ClipPlayer src={clips[k]} />
+            {listen && <p className="sp-transcript" lang="en">{transcripts[k] || localStatus[k] || '인식된 답변 없음'}</p>}
+            <label className="sp-score">다시 자가 채점
+              <select value={retryScores[q.no] ?? ''} onChange={e => {
+                const v = e.target.value
+                setRetryScores(st => { const x = { ...st }; if (v === '') delete x[q.no]; else x[q.no] = Number(v); return x })
+              }}><option value="">선택</option>{part.rubric.map((r, i) => <option key={i} value={i}>{i}점: {r}</option>)}</select>
+            </label>
+            <RetryCompare caption={`Q${q.no} 처음 답과 다시 푼 답 비교`} rows={[
+              ...(listen ? [{ label: '단어 수', before: num(b.words, '단어'), after: num(n.words, '단어') }, { label: '문장 수', before: num(b.sentences, '문장', '약 '), after: num(n.sentences, '문장', '약 ') }] : []),
+              { label: '자가 채점', before: score(scores[q.no]), after: score(retryScores[q.no]) },
+            ]} />
+            <p className="sp-muted">다시 푼 답과 점수는 자가 채점 합계, 예상 점수, 결과 저장에 넣지 않아요.</p>
+          </section>
+        })()}
       </li>
     })}</ol>
     <section className="sp-summary">
