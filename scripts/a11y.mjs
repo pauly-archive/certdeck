@@ -46,8 +46,14 @@ try {
     await clickButton('조건 지우기')
     await clickButton('개항기와 일제강점기')
     await clickButton('선택한 36장 학습')
+    await check('한국사 문제')
     await page.locator('.history-scene').click()
     await page.locator('.history-scene .card-answer').waitFor()
+    for (const button of await page.locator('.study-actions button').all()) {
+      if (!await button.isEnabled() || await button.evaluate(el => getComputedStyle(el).opacity !== '1')) {
+        throw new Error('답을 펼칠 때 학습 버튼의 대비를 유지해야 합니다')
+      }
+    }
     await check('한국사 연도 학습')
     await page.locator('nav button').getByText('홈', { exact: true }).click()
     await clickButton('AICE 파이썬')
