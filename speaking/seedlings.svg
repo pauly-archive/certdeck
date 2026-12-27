@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440">
+<title>온실의 화분 세 개와 물뿌리개</title>
+<path fill="#d6edec" d="M0 0h720v440H0z"/>
+<path fill="#97b998" d="M0 226Q75 155 195 245T450 215T720 198V367H0"/>
+<path fill="none" stroke="#56757a" stroke-width="12" d="M-12 138L360 5l372 133M0 134h720M360 5v358M171 73v286M551 73v286M0 279h720"/>
+<path fill="#d1c6ac" d="M0 334h720v106H0z"/>
+<path stroke="#70513d" stroke-width="19" d="M62 272v119m385-119v119M28 271h455"/>
+<defs><g id="plant">
+<path fill="none" stroke="#355e38" stroke-width="6" d="M0 0v-83"/>
+<path fill="#367450" d="M0-20q-50 1-52-36q41-4 52 36M0-48q2-43 49-47Q46-51 0-48"/>
+<path fill="#64934f" d="M0-67q-38-6-31-46Q5-102 0-67M0-12q9-37 44-36Q40-13 0-12"/>
+</g>
+<g id="pot"><path fill="#b15c40" d="M-40 0h80l-11 60h-58z"/><rect x="-46" y="-6" width="92" height="16" rx="3" fill="#d7875a"/></g>
+</defs>
+<use href="#plant" transform="translate(103 207) scale(.8)"/>
+<use href="#plant" transform="translate(252 207) scale(1.32)"/>
+<use href="#plant" transform="translate(397 207) scale(.9)"/>
+<use href="#pot" x="103" y="201"/><use href="#pot" x="252" y="201"/><use href="#pot" x="397" y="201"/>
+<g fill="none" stroke="#315969" stroke-width="13"><circle cx="637" cy="345" r="39"/><path d="M541 328q0-101 81-40"/></g>
+<path fill="#42788a" d="M531 310h111v83H531v-34l-82-64 14-12 68 36z"/>
+<path stroke="#305663" stroke-width="12" d="M439 304l30-30M526 310h121"/>
+</svg>

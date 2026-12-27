@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440">
+<title>호수의 배 두 척과 부두</title>
+<path fill="#dcebef" d="M0 0h720v440H0z"/>
+<circle fill="#fff6cf" cx="540" cy="71" r="39"/>
+<path fill="#8eafa3" d="M0 93Q80 51 216 121Q350 45 462 104T720 64V209H0"/>
+<path fill="#4d796a" d="M0 115Q170 173 248 129T465 140Q610 86 720 129V190H0"/>
+<path fill="#85c0ca" d="M0 164H720V440H0z"/>
+<g fill="none" stroke="#d1e9e7" stroke-width="4" stroke-linecap="round">
+<path d="M28 192h59m80-10h38m220 9h113M10 268h70m106 9h105M33 398h174m23-9h114m34-148h54M637 223h66"/>
+<path d="M28 312h70m230-21h60M145 416h78m195-213h64"/>
+</g>
+<path fill="#77503c" d="M467 210h107l146 204v26H350z"/>
+<path fill="#c99969" d="M469 204h107l144 202v34H366z"/>
+<path stroke="#835c44" stroke-width="4" d="M459 227h133M447 257h167M431 293h209M413 333h256M390 383h315"/>
+<g stroke="#334d58" stroke-width="4">
+<g id="boat">
+<path fill="#b04a40" d="M116 207Q211 236 336 207L302 243Q235 262 150 242Z"/>
+<path fill="#fff4da" d="M116 207Q205 180 336 207Q230 236 116 207Z"/>
+<path d="M180 197l10 21m72-22 8 21" stroke-width="9"/>
+</g>
+<path fill="#edb53f" d="M27 314Q179 357 343 309L305 363Q176 389 69 361Z"/>
+<path fill="#fff4da" d="M27 314Q160 265 343 309Q218 360 27 314Z"/>
+<path d="M120 295l10 37m87-39 11 40" stroke-width="13"/>
+</g>
+<rect x="549" y="124" width="30" height="218" rx="5" fill="#674535"/>
+<circle cx="564" cy="219" r="51" fill="none" stroke="#fff7e2" stroke-width="23"/>
+<circle cx="564" cy="219" r="51" fill="none" stroke="#c85137" stroke-width="24" stroke-dasharray="40 40"/>
+</svg>

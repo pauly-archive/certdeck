@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440">
+<title>창가 작업대의 꽃병과 컵</title>
+<path fill="#ece3d2" d="M0 0h720v440H0z"/>
+<path fill="#cabbab" d="M0 338h720v102H0z"/>
+<rect x="24" y="18" width="265" height="218" fill="#bddbe3" stroke="#fffdf7" stroke-width="14"/>
+<path fill="#8ead91" d="M31 154q40-64 98-8t153-15v98H31z"/>
+<path stroke="#fffdf7" stroke-width="12" d="M155 16v212M20 119h271M7 237h299"/>
+<path stroke="#77503c" stroke-width="26" d="M101 293v129m508-129v129"/>
+<path fill="#ae7047" d="M40 285h624v25H40z"/>
+<path fill="#d49863" d="M40 285l65-48h500l59 48z"/>
+<path fill="#bf8d61" d="M180 334h155v73H180z"/>
+<path fill="#916345" d="M335 334l42-14v69l-42 18z"/>
+<path fill="#deb780" d="M180 334l40-14h157l-42 14z"/>
+<path fill="#f3dbb3" d="M246 334l40-14h23l-40 14v35h-23z"/>
+<g fill="#80532c" opacity=".45"><ellipse cx="324" cy="265" rx="83" ry="8"/><ellipse cx="483" cy="265" rx="103" ry="7"/></g>
+<path fill="#41717b" d="M286 78h72q-25 74 3 88q50 29-2 95q-35 11-75 0q-53-66-3-95q29-12 5-88z"/>
+<ellipse fill="#193e4b" stroke="#609099" stroke-width="6" cx="322" cy="78" rx="36" ry="8"/>
+<path fill="none" stroke="#ecddbe" stroke-width="9" d="M260 204q59 20 123 0m-120 20q59 19 116 0"/>
+<g id="cup" transform="translate(407 215)">
+<circle fill="none" stroke="#ad523b" stroke-width="9" cx="58" cy="22" r="16"/>
+<path fill="#c66c4f" d="M0 0h60l-5 46q-25 8-50 0z"/>
+<ellipse cx="30" rx="30" ry="7" fill="#793d2a" stroke="#f0b692" stroke-width="4"/>
+</g>
+<use href="#cup" x="94"/>
+</svg>
