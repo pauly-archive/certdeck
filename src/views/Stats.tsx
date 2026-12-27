@@ -1,3 +1,4 @@
+import { Clue } from './HistoryTerms'
 import { useState, useMemo } from 'react'
 import type { Card, Answer, Settings } from '../model'
 import type { DeckInfo } from '../decks'
@@ -127,7 +128,7 @@ export default function Stats({ deck, shared, cards, answers, settings, onSettin
           <ol className="top-missed-list">
             {topMissed.map(({ card, count }) => (
               <li key={card.id} className="top-missed-item">
-                <span className="missed-front">{card.front}</span>
+                <span className="missed-front"><Clue card={card}/></span>
                 <span className="missed-count">{count}회 오답</span>
               </li>
             ))}

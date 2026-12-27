@@ -15,3 +15,9 @@ export function historyOptions(card: Card, random = Math.random) {
 export function roundCount(card: Card) {
   return new Set(card.refs?.map(ref => ref.split('-')[0])).size
 }
+
+export function orderedCards(cards: Card[], events: {ids: number[]}[]) {
+  const index = new Map(cards.map(card => [card.id, card]))
+  const ids = new Set(events.flatMap(event=>event.ids))
+  return [...ids].map(id=>index.get(id)).filter((card): card is Card => !!card)
+}

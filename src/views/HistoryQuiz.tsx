@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Card } from '../model'
+import { Clue, Explanation, Context } from './HistoryTerms'
 import { historyOptions } from '../history'
 import exams from '../decks/exams.json'
 
@@ -47,7 +48,7 @@ export default function HistoryQuiz({deck, onAnswer, onRetry, onHome}: Props) {
     {missed.length > 0 && <button className="cat-tab active" onClick={() => onRetry(missed)}>오답 {missed.length}개 다시 풀기</button>}
     <button className="cat-tab" onClick={() => onRetry(deck)}>다시 풀기</button>
     <button className="cat-tab" onClick={onHome}>홈으로</button>
-    {missed.map(c => <p key={c.id}>{c.front.split(' / ')[0]} → <strong>{c.back}</strong></p>)}
+    {missed.map(c => <p key={c.id}><Clue card={c}/> → <Explanation card={c}/></p>)}
   </section>
 
   async function choose(option: string) {
@@ -74,7 +75,7 @@ export default function HistoryQuiz({deck, onAnswer, onRetry, onHome}: Props) {
   const right = selected === card.answer
   return <section className="history-quiz">
     <p>{card.category} / {card.topic} / {index + 1}문항째, 전체 {deck.length}문항</p>
-    <h1 tabIndex={-1} ref={heading}>{card.front}</h1>
+    <h1 tabIndex={-1} ref={heading}><Clue card={card}/></h1>
     <div className="quiz-options" role="group" aria-label="보기">
       {choices.map((c,i) => <button key={c} disabled={!!selected} onClick={() => choose(c)}
         className={selected && c === card.answer ? 'correct' : ''}>
@@ -84,7 +85,7 @@ export default function HistoryQuiz({deck, onAnswer, onRetry, onHome}: Props) {
     </div>
     <div role="status">
       {selected && <>
-        <p><strong>{right ? '맞혔어요.' : '틀렸어요.'} {card.back}</strong></p>
+        <p><strong>{right ? '맞혔어요.' : '틀렸어요.'}</strong> <Explanation card={card}/></p>
         {!right && <p>내 선택 {selected}</p>}
       </>}
     </div>
@@ -93,6 +94,7 @@ export default function HistoryQuiz({deck, onAnswer, onRetry, onHome}: Props) {
       : <button className="cat-tab active" disabled={save === 'saving'} onClick={next}>
           {index+1 === deck.length ? '결과 보기' : '다음 문제'}
         </button>)}
+    {selected && <Context key={index} id={card.id}/>}
     {selected && <details key={card.id} className="history-detail">
       <summary>문제 출처 확인</summary>
       <HistoryLinks card={card}/>

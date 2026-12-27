@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import type { Card, Answer } from '../model'
 import { categoryClass as catClass, type DeckInfo } from '../decks'
+import { Clue, Explanation, Timeline } from './HistoryTerms'
 import { HistoryLinks } from './HistoryQuiz'
 import { roundCount } from '../history'
 import './views.css'
@@ -9,7 +10,7 @@ interface LibraryProps {
   cards: Card[]
   answers: Answer[]
   initialCategory: string
-  onStudy: (cards: Card[]) => void
+  onStudy: (cards: Card[], ordered?: boolean) => void
 }
 function getStatus(cardId: number, answers: Answer[]): 'known' | 'missed' | 'unseen' {
   for (let index = answers.length - 1; index >= 0; index--) {
@@ -83,6 +84,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
           선택한 {filtered.length}문항 풀기
         </button>}
       </div>
+      {history && <Timeline cards={filtered} start={onStudy}/>}
       {filtered.length === 0 ? (
         <div className="library-empty">
           <p>조건에 맞는 카드가 없어요</p>
@@ -104,12 +106,12 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
                     {statusLabel(status)}
                   </span>
                 </div>
-                <p className="library-front">{card.front}</p>
+                <p className="library-front">{history ? <Clue card={card}/> : card.front}</p>
                 {deck.code
                   ? <pre className="library-code">{card.back}</pre>
                   : <details className="history-detail">
                       <summary>답과 출처 보기</summary>
-                      <p className="library-answer">{card.back}</p>
+                      <p className="library-answer"><Explanation card={card}/></p>
                       <HistoryLinks card={card}/>
                     </details>}
               </li>

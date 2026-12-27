@@ -9,9 +9,9 @@ const history = read('../src/decks/history.json')
 const all = [...tagDeck(aice, 'aice'), ...tagDeck(history, 'history')]
 const at = '2026-12-23T00:00:00.000Z'
 
-test('한국사 카드는 250장이고 번호가 1162부터 이어지며 AICE 카드와 겹치지 않습니다', () => {
-  assert.equal(history.length, 250)
-  assert.deepEqual(history.map(c => c.id), Array.from({ length: 250 }, (_, i) => 1162 + i))
+test('한국사 카드는 280장이고 번호가 1162부터 이어지며 AICE 카드와 겹치지 않습니다', () => {
+  assert.equal(history.length, 280)
+  assert.deepEqual(history.map(c => c.id), Array.from({ length: 280 }, (_, i) => 1162 + i))
   const aiceIds = new Set(aice.map(c => c.id))
   assert.ok(history.every(c => !aiceIds.has(c.id)))
   assert.ok(Math.max(...aice.map(c => c.id)) < 1001)
@@ -23,7 +23,7 @@ test('두 묶음은 각 시대와 분야의 카드 수를 유지합니다', () =
     const names = deck.categories.map(c => c.name)
     assert.ok(cards.every(c => names.includes(c.category)), deck.id)
     assert.deepEqual(names.map(name => cards.filter(c => c.category === name).length),
-      deck.code ? [10, 10, 10, 10] : [10, 36, 36, 56, 83, 29])
+      deck.code ? [10, 10, 10, 10] : [10, 42, 39, 60, 94, 35])
   }
 })
 
@@ -114,4 +114,35 @@ test('한국사 보기는 중복 없이 다섯 개이고 반복 주제에는 세
       for (const ref of card.refs) assert.ok(links[ref.split('-')[0]] && /^7\d-(0[1-9]|[1-4]\d|50)$/.test(ref))
     }
   }
+})
+
+test('모든 문제는 정답을 드러내지 않는 본문 단서가 있고 반복 주제와 출처를 보존합니다', () => {
+  assert.equal(history.filter(c => c.refs).length, 108)
+  for (const card of history) {
+    assert.ok(card.clue.length > 1 && card.front.includes(card.clue), String(card.id))
+    assert.ok(!card.front.includes(card.answer), String(card.id))
+    assert.ok(!card.others.includes(card.answer))
+  }
+})
+
+test('주제별 연표는 날짜순이고 필터에 없는 카드와 여러 사건에 걸친 중복은 빼고 풉니다', async () => {
+  const { orderedCards } = await import('../src/history.ts')
+  const groups = read('../src/decks/timeline.json')
+  assert.equal(groups.length, 16)
+  const allIds = new Set(history.map(c => c.id))
+  for (const {events} of groups) {
+    let last = 0
+    for (const {date, label, ids} of events) {
+      assert.match(date, /^\d{3,4}(?:\.(?:0[1-9]|1[0-2])(?:\.(?:0[1-9]|[12]\d|3[01]))?)?$/)
+      const [year,month=0,day=0] = date.split('.').map(Number)
+      const value = year*10000+month*100+day
+      assert.ok(value >= last && label && ids.length && ids.every(id=>allIds.has(id)), label)
+      last = value
+    }
+    const filter = history.filter(c=>c.id%2===1).reverse()
+    const selected = orderedCards(filter,events)
+    assert.deepEqual(selected.map(c=>c.id), [...new Set(events.flatMap(e=>e.ids))].filter(id=>id%2===1))
+  }
+  const change = groups.find(g=>g.title==='헌법과 민주화')
+  assert.deepEqual(orderedCards(history.filter(c=>[1392,1393].includes(c.id)),change.events).map(c=>c.id),[1393,1392])
 })

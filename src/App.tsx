@@ -57,9 +57,9 @@ export default function App(){
  useEffect(()=>{document.documentElement.dataset.theme=state?.settings.dark?'dark':'light'},[state?.settings.dark])
  useEffect(()=>{if(!message)return; const t=window.setTimeout(()=>notify(''),4500);return ()=>clearTimeout(t)},[message])
  useEffect(()=>{window.scrollTo({top:0})},[tab,round])
- function begin(list:Card[]){
+ function begin(list:Card[], ordered=false){
    if(!list.length){notify('복습할 카드가 아직 없어요. 전체 학습을 먼저 시작해 보세요.');return}
-   const arr=list.slice();if(state?.settings.shuffle)for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+   const arr=list.slice();if(!ordered && state?.settings.shuffle)for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
    setDeck(arr);setRound(k=>k+1);setTab(1)
  }
  // 서버 버전은 AICE 카드만 있으므로 묶음 고르기를 보이지 않고, 기록 초기화도 예전처럼 전부 지운다
