@@ -143,7 +143,7 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
       {/* 카드 */}
       <div
         ref={sceneRef}
-        className={card.deck === 'history' ? 'card-scene history-scene' : 'card-scene'}
+        className="card-scene"
         onClick={handleFlip}
         tabIndex={0}
         role="button"

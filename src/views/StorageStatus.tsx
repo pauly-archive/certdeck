@@ -62,7 +62,7 @@ export default function StorageStatus() {
         <div><dt>로그인 남은 시간</dt><dd>{loginText}</dd></div>
       </dl>
       {cloud.enabled && cloud.error && <p className="st-warn">{cloud.error}</p>}
-      <p className="st-muted">로그인은 이 탭에서 토큰이 만료될 때(발급 뒤 1시간)까지만 유지되고 자동으로 다시 로그인하지 않아요.</p>
+      <p className="st-muted">이 브라우저에서 최대 30일간 로그인을 유지해요. 로그아웃하면 연결된 앱에서 함께 로그아웃해요.</p>
       {loggedIn && <div className="st-actions"><button type="button" className="st-btn" disabled={syncing || cloud.status === 'syncing'} onClick={() => void syncNowClick()}>{syncing ? '동기화 중' : '지금 동기화'}</button></div>}
     </section>
 

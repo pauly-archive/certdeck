@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react'
 import type { Card, Answer } from '../model'
 import { categoryClass as catClass, type DeckInfo } from '../decks'
+import { HistoryLinks } from './HistoryQuiz'
+import { roundCount } from '../history'
 import './views.css'
 interface LibraryProps {
   deck: DeckInfo
@@ -26,10 +28,15 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
   const [onlyMissed, setOnlyMissed] = useState(false)
   const history = deck.id === 'history'
   const [query, setQuery] = useState('')
+  const [topic, setTopic] = useState('')
+  const [frequent, setFrequent] = useState(false)
+  const topics = [...new Set(cards.filter(c => category === '전체' || c.category === category).map(c => c.topic))]
   const keyword = query.replace(/\s/g, '')
   const filtered = useMemo(() => {
     return cards.filter(c => {
       if (category !== '전체' && c.category !== category) return false
+      if (topic && c.topic !== topic) return false
+      if (frequent && roundCount(c) < 3) return false
       if (keyword && ![c.front, c.back].some(text => text.replace(/\s/g, '').includes(keyword))) return false
       if (onlyMissed) {
         const s = getStatus(c.id, answers)
@@ -37,7 +44,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
       }
       return true
     })
-  }, [cards, answers, category, onlyMissed, keyword])
+  }, [cards, answers, category, onlyMissed, keyword, topic, frequent])
   return (
     <div className="library-view">
       <header className="intro"><p className="kicker"><i/> CARD LIBRARY</p><h1>카드 목록</h1><p className="intro-desc">{deck.libraryDesc}</p></header>
@@ -49,7 +56,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
               key={cat}
               aria-pressed={category === cat}
               className={`cat-tab${category === cat ? ' active' : ''}`}
-              onClick={() => setCategory(cat)}
+              onClick={() => { setCategory(cat); setTopic('') }}
             >
               {cat}
             </button>
@@ -57,8 +64,12 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
         </div>
         {history && <div className="history-search">
           <input type="search" aria-label="한국사 검색" placeholder="인물, 사건, 연도 검색" value={query} onChange={e => setQuery(e.target.value)} />
-          <button className="cat-tab" onClick={() => { setCategory('전체'); setQuery('승려') }}>승려 모아 보기</button>
-          <button className="cat-tab" onClick={() => { setCategory('전체'); setQuery(''); setOnlyMissed(false) }}>조건 지우기</button>
+          <select aria-label="학습 유형" value={topic} onChange={e => setTopic(e.target.value)}>
+            <option value="">모든 유형</option>
+            {topics.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <label className="toggle-label"><input type="checkbox" checked={frequent} onChange={e => setFrequent(e.target.checked)} />반복 주제만</label>
+          <button className="cat-tab" onClick={() => { setCategory('전체'); setQuery(''); setOnlyMissed(false); setTopic(''); setFrequent(false) }}>조건 지우기</button>
         </div>}
         <label className="toggle-label">
           <input
@@ -69,7 +80,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
           못 외운 카드만 보기
         </label>
         {history && <button className="cat-tab active" disabled={!filtered.length} onClick={() => onStudy(filtered)}>
-          선택한 {filtered.length}장 학습
+          선택한 {filtered.length}문항 풀기
         </button>}
       </div>
       {filtered.length === 0 ? (
@@ -87,7 +98,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
               >
                 <div className="library-item-header">
                   <span className={`cat-tag ${catClass(card.category)}`}>
-                    {card.category}
+                    {card.category}{history && " / " + card.topic}
                   </span>
                   <span className={`status-badge status-${status}`}>
                     {statusLabel(status)}
@@ -99,10 +110,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
                   : <details className="history-detail">
                       <summary>답과 출처 보기</summary>
                       <p className="library-answer">{card.back}</p>
-                      <div className="history-links">
-                        {Object.entries(card.sources ?? {}).map(([code, title]) =>
-                          <a key={code} href={'https://encykorea.aks.ac.kr/Article/' + code} target="_blank" rel="noreferrer">{title}</a>)}
-                      </div>
+                      <HistoryLinks card={card}/>
                     </details>}
               </li>
             )

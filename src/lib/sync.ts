@@ -1,9 +1,11 @@
+import { createSession } from './session.ts';
 import { useSyncExternalStore } from 'react';
 import { APP, OWNER_KEY, onLocalChange, replaceLocal, owner, recordPrefix, records, selectOwner, validateRecords, progressKey, validProgress } from './scope.ts';
 import { preserve } from './backup.ts';
 import { isQuotaError, logProblem } from './status.ts';
 
 export const API_BASE: string = (import.meta.env?.VITE_API_BASE as string | undefined) || 'https://pauly-api.pauly1234.workers.dev';
+export const session = createSession(API_BASE);
 /** Music Lab 과 같은 공개 클라이언트 ID. 비밀값이 아닙니다 */
 export const GOOGLE_CLIENT_ID = '297174594193-r6801jnhgkg6turee9nhutbdujpsqc5s.apps.googleusercontent.com';
 const GSI_SRC = 'https://accounts.google.com/gsi/client?hl=ko';
@@ -98,7 +100,7 @@ async function api(token: string, init: RequestInit & { ifMatch?: number; create
   if (init.createOnly) headers['If-None-Match'] = '*';
   let res: Response;
   try {
-    res = await fetcher(RECORD_URL, { method: init.method, body: init.body, headers });
+    res = await session.request(token, RECORD_URL, { method: init.method, body: init.body, headers }, fetcher);
   } catch {
     throw new Error('서버에 연결하지 못했습니다. 이 브라우저의 기록은 그대로 남아 있습니다.');
   }
@@ -129,6 +131,7 @@ export async function writeRemote(token: string, data: Data, baseVersion: number
 const OFF: CloudState = { enabled: false, email: '', name: '', lastRev: null, lastFingerprint: null, lastSyncedAt: null, status: 'off', error: '' };
 
 function loadToken(): string | null {
+  if (session.supported() && session.signal()) return session.peek(owner())?.accessToken ?? null;
   try {
     const raw = sessionStorage.getItem(TOKEN_KEY);
     if (!raw) return null;
@@ -148,7 +151,9 @@ function loadToken(): string | null {
 /** 지금 계정의 아직 유효한 ID 토큰. 없으면 null */
 export const currentToken = () => loadToken();
 /** 화면 안내용 토큰 만료 시각(초). 토큰이 없으면 null */
-export const tokenExp = () => { const t = loadToken(); return t ? readClaims(t).exp : null; };
+export const tokenExp = () => {
+  if (session.supported() && session.signal()) return session.peek(owner())?.expires ?? null;
+ const t = loadToken(); return t ? readClaims(t).exp : null; };
 function saveToken(t: string | null) {
   try {
     if (t) sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: t, owner: owner() }));
@@ -299,7 +304,9 @@ export async function connect(credential: string, fetcher: typeof fetch = fetch)
   connecting = true;
   const { email, name } = readClaims(credential);
   try {
-    const response = await fetcher(`${API_BASE}/api/v1/me`, { headers: { Authorization: `Bearer ${credential}` } });
+    const response = session.supported()
+      ? await session.exchange(credential, () => generation === epoch)
+      : await fetcher(`${API_BASE}/api/v1/me`, { headers: { Authorization: `Bearer ${credential}` } });
     if (response.status === 401) throw new AuthExpired('로그인을 확인하지 못했습니다. 다시 연결해 주세요.');
     if (!response.ok) throw new Error('서버에서 계정을 확인하지 못했습니다. 기록은 이 브라우저에 남아 있습니다.');
     const body = (await response.json()) as { data?: { userId?: string } };
@@ -309,7 +316,7 @@ export async function connect(credential: string, fetcher: typeof fetch = fetch)
     selectOwner(id);
     stateOwner = id;
     const saved = loadState();
-    saveToken(credential);
+    saveToken(session.supported() ? null : credential);
     set({ ...saved, enabled: true, email, name, status: 'syncing', error: '' });
     connecting = false;
     await syncNow(fetcher);
@@ -321,6 +328,7 @@ export async function connect(credential: string, fetcher: typeof fetch = fetch)
   } finally { if (generation === epoch) connecting = false; }
 }
 export function disconnect() {
+  session.logout();
   generation++;
   connecting = false;
   saveToken(null);
@@ -341,7 +349,7 @@ export async function withdraw(opts: { clearLocal?: boolean } = {}, fetcher: typ
   try {
     await running;
     if (generation !== epoch || currentOwner !== owner()) throw new Error('계정이 변경되었습니다.');
-    const res = await fetcher(RECORD_URL, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const res = await session.request(token, RECORD_URL, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }, fetcher);
     if (res.status !== 204) throw new Error('탈퇴하지 못했습니다. 잠시 뒤 다시 해 주세요.');
     if (generation !== epoch || currentOwner !== owner()) return;
     if (opts.clearLocal) { preserve(snapshot()); replaceLocal({}, LOCAL_ONLY); }
@@ -361,8 +369,40 @@ export function reloadAccount() {
 
 export function startAutoSync(delayMs = 1000): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  // 아직 유효한 토큰이 있을 때만 동기화합니다. 토큰이 없으면 다시 연결 상태로 두고 Google 로그인을 부르지 않습니다.
+
+  let stopped = false;
+  const restore = async () => {
+    if (stopped || connecting || !session.supported() || !session.signal()) return;
+    const epoch = generation;
+    try {
+      const id = await session.restore();
+      if (stopped || epoch !== generation || connecting) return;
+      if (!id) {
+        if (session.signal() === 'off' && owner()) {
+          generation++;
+          selectOwner(null);
+          stateOwner = null;
+          state = { ...OFF };
+          listeners.forEach(l => l());
+        }
+        return;
+      }
+      if (!session.peek(id)) return;
+      if (id !== stateOwner || id !== owner() || !state.enabled) {
+        generation++;
+        stateOwner = id;
+        selectOwner(id);
+        set({ ...loadState(), enabled:true, status:'syncing', error:'' });
+      }
+      if (state.status !== 'conflict') await syncNow();
+    } catch {
+      if (!stopped && generation === epoch && state.enabled && state.status !== 'conflict')
+        set({ status:'error', error:'로그인 연결을 다시 시도합니다. 이 기기의 기록은 유지됩니다.' });
+    }
+  };
+  const resume = () => { void restore(); };
   const trigger = () => {
+    if (session.supported() && session.signal()) { resume(); return; }
     if (!state.enabled || connecting) return;
     if (!validToken()) return;
     void syncNow();
@@ -374,13 +414,25 @@ export function startAutoSync(delayMs = 1000): () => void {
   });
   // 같은 계정의 다른 탭에서 수정한 기록도 확인합니다.
   const onStorage = (e: StorageEvent) => {
-    if (e.key === OWNER_KEY) { reloadAccount(); window.dispatchEvent(new Event(APP + ':replaced')); return; }
+    if (e.key === session.key && session.supported()) {
+      generation++;
+      connecting = false;
+      if (!session.peek(owner()) && owner()) {
+        if (session.signal() === "off") selectOwner(null);
+        stateOwner = null;
+        state = { ...OFF };
+        listeners.forEach(l => l());
+      }
+      resume();
+      return;
+    }
+    if (e.key === OWNER_KEY) { if (session.signal() && !session.peek(owner())) queueMicrotask(resume); reloadAccount(); window.dispatchEvent(new Event(APP + ':replaced')); return; }
     if (e.key === progressKey()) {
       clearTimeout(timer);
       timer = setTimeout(trigger, delayMs);
     }
   };
-  // 탭으로 돌아오면 다른 기기의 변경을 확인합니다. 로그인이 풀렸으면 사용자가 다시 연결을 눌러야 합니다.
+
   const onFocus = () => {
     if (document.visibilityState !== 'visible') return;
     trigger();
@@ -393,8 +445,17 @@ export function startAutoSync(delayMs = 1000): () => void {
   window.addEventListener('storage', onStorage);
   window.addEventListener(APP + ':storage-error', onStorageError);
   document.addEventListener('visibilitychange', onFocus);
+  const refreshTimer = session.supported() ? setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const token = session.peek(owner());
+    if (!token || token.accessUntil <= Date.now()/1000 + 45) resume();
+  }, 30000) : undefined;
+  window.addEventListener('online', resume);
   onFocus();
   return () => {
+    stopped = true;
+    clearInterval(refreshTimer);
+    window.removeEventListener('online', resume);
     off(); clearTimeout(timer);
     window.removeEventListener('storage', onStorage);
     window.removeEventListener(APP + ':storage-error', onStorageError);
