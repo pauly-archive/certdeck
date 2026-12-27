@@ -30,7 +30,7 @@ export default function Home({deck,cards,answers,shuffle,start,library}:Props){
    <div className="cat-grid">{groups.map(g=>{
     const list=cards.filter(c=>c.category===g.name), done=list.filter(c=>known.get(c.id)).length
     return <button key={g.name} className="cat-card" style={{'--cat':g.color,'--chip':g.chip} as CSSProperties}
-       onClick={()=>library(g.name)} aria-label={`${g.name} 카드 목록 보기`}>
+       onClick={()=>library(g.name)} aria-description="카드 목록 보기">
       <div className="cat-top"><span className="cat-icon"><Icon name={g.icon} size={24}/></span><div className="cat-title"><h3>{g.name}</h3><span>{g.label}</span></div>
        <span className="count-pill">{list.length}장</span><Icon name="next" size={13}/></div>
       <p>{g.desc}</p><div className="cat-track"><i style={{width:pct(done,list.length)+'%'}}/></div>

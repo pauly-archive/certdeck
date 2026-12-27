@@ -147,16 +147,16 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
         onClick={handleFlip}
         tabIndex={0}
         role="button"
-        aria-label={flipped ? '카드 앞면 보기' : '카드 뒷면 보기 (클릭)'}
+        aria-description={flipped ? '카드 앞면 보기' : '카드 뒷면 보기 (클릭)'}
       >
         <div className={`card-inner${flipped ? ' flipped' : ''}`}>
           {/* 앞면 */}
-          <div className="card-face card-front">
+          <div className="card-face card-front" aria-hidden={flipped}>
             <p className="card-text">{card.front}</p>
             <span className="card-hint">탭하면 답 보기 ▼</span>
           </div>
           {/* 뒷면 */}
-          <div className="card-face card-back">
+          <div className="card-face card-back" aria-hidden={!flipped}>
             <p className="card-text" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginBottom: 4 }}>
               {card.front}
             </p>

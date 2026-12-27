@@ -14,3 +14,5 @@
 .backup-message:empty{display:none}
 .status-btn{margin-left:auto}.status-btn+.theme-btn{margin-left:0}.status-btn[aria-current]{border-color:var(--color-accent);color:var(--color-text)}
 .account-link{background:none;border:0;padding:0;color:var(--color-accent);font-weight:600;text-decoration:underline}
+
+.cat-title span, .cat-bottom strong, .count-pill { color: var(--color-text); }

@@ -77,7 +77,7 @@ export default function App(){
   <button className="brand" onClick={()=>setTab(0)} aria-label="CertDeck 홈"><span className="brand-icon"><Icon name="book" size={23}/></span><span>CertDeck</span></button>
   <span className="header-divider"/><span className="brand-caption">{import.meta.env.MODE === 'pages' ? '학습 기록' : 'PYTHON FLASHCARDS'}</span>
   {import.meta.env.MODE==='pages'&&<button className="theme-btn status-btn" aria-current={tab===5?'page':undefined} onClick={()=>setTab(5)}><Icon name="stack" size={16}/><span>저장 상태</span></button>}
-  <button className="theme-btn" aria-label={state?.settings.dark?'라이트 모드로 전환':'다크 모드로 전환'} disabled={!state}
+  <button className="theme-btn" aria-label={state?.settings.dark?'라이트 모드 전환':'다크 모드 전환'} disabled={!state}
     onClick={()=>settings({...state.settings,dark:!state.settings.dark}).catch(()=>notify('설정을 저장하지 못했어요. 다시 시도해 주세요.'))}>
    <Icon name={state?.settings.dark?'sun':'moon'} size={16}/><span>{state?.settings.dark?'라이트 모드':'다크 모드'}</span></button>
  </div></header>
