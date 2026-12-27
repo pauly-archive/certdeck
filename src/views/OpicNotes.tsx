@@ -59,7 +59,7 @@ export default function OpicNotes({ onExit }: { onExit: () => void }) {
     <p className="sp-lead">서베이 주제와 돌발 주제마다 답변에 쓸 키워드를 적어요. 주제마다 {NOTE_MAX}자까지 적을 수 있고 입력 칸을 벗어나면 저장해요.</p>
     <ul className="sp-notes">
       <li>메모는 모의고사 도중에는 보여 주지 않아요. 실제 시험처럼 기억에 기대어 말하고, 끝난 뒤 돌아보기의 문항별 검토에서 그 주제의 메모와 비교해요.</li>
-      <li>{bank.source === 'private' ? '응시 후기의 기출 주제를 보여 줘요.' : bankNote || '기본 연습 문항의 주제를 보여 줘요.'} 메모는 이 브라우저에만 남기고 동기화하지 않아요.</li>
+      <li>{bank.source === 'private' ? '기본 주제와 계정 전용 주제를 함께 보여 줘요.' : bankNote || '기본 연습 문항의 주제를 보여 줘요.'} 메모는 이 브라우저에만 남기고 동기화하지 않아요.</li>
     </ul>
     <p className="sp-muted" role="status" aria-live="polite">{status}</p>
     <section className="sp-summary" aria-labelledby="nt-recent">

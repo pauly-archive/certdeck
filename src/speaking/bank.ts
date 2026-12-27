@@ -3,7 +3,7 @@
 // accounts and guests get the built-in practice questions. The private bank
 // stays in memory for this tab and is never written to storage.
 import { API_BASE, currentToken } from '../lib/sync'
-import { BUILTIN_BANK, validBank } from './opic'
+import { BUILTIN_BANK, validBank, supplementBank } from './opic'
 import type { OpicBank } from './opic'
 
 export type BankState = { bank: OpicBank; note: string }
@@ -21,7 +21,7 @@ export async function loadOpicBank(fetcher: typeof fetch = fetch): Promise<BankS
     const body = (await res.json()) as { data?: unknown }
     if (!validBank(body.data)) return { bank: BUILTIN_BANK, note: '받은 기출 문항 형식이 맞지 않아 기본 연습 문항을 써요.' }
     const d = body.data as Omit<OpicBank, 'source'> & { sync?: { syncedAt?: string } | null }
-    cached = { source: 'private', topics: d.topics, roleplays: d.roleplays, refs: d.refs, syncedAt: d.sync?.syncedAt ?? null }
+    cached = supplementBank({ source: 'private', topics: d.topics, roleplays: d.roleplays, refs: d.refs, syncedAt: d.sync?.syncedAt ?? null })
     return { bank: cached, note: '' }
   } catch {
     return { bank: BUILTIN_BANK, note: '서버에 연결하지 못해 기본 연습 문항을 써요.' }

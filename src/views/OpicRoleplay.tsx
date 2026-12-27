@@ -91,7 +91,7 @@ export default function OpicRoleplay({ onExit }: { onExit: () => void }) {
   }
 
   const source = bank.source === 'private'
-    ? `응시 후기의 기출 주제로 만든 비공개 롤플레이 ${bank.roleplays.length}세트를 써요.`
+    ? `기본 및 계정 전용 롤플레이 ${bank.roleplays.length}세트를 써요.`
     : `${bankNote ? bankNote + ' ' : ''}기본 연습 롤플레이 ${bank.roleplays.length}세트예요.`
 
   if (stage === 'intro') return <div className="sp-view">

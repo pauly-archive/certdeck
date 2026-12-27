@@ -66,7 +66,7 @@ export default function OpicTypeQuiz({ onExit }: { onExit: () => void }) {
     setStats({})
   }
 
-  const source = bank.source === 'private' ? `응시 후기의 기출 주제로 만든 비공개 문항 ${pool.length}개에서 골라요.` : `${bankNote || '기본 연습 문항을 써요.'} 모두 ${pool.length}개예요.`
+  const source = bank.source === 'private' ? `기본 및 계정 전용 문항 ${pool.length}개에서 골라요.` : `${bankNote || '기본 연습 문항을 써요.'} 모두 ${pool.length}개예요.`
   const correct = item && picked === item.answer
   const cues = item ? quizCues(item.text, item.answer) : []
   return <div className="sp-view">

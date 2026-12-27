@@ -48,6 +48,50 @@ try {
       if (!await choice.isChecked()) throw new Error(number + '회 선택 실패')
     }
     await check('TOEIC 설정')
+    const button = name => page.getByRole('button', { name, exact: true })
+    const openPractice = name => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) }).getByRole('button', { name: '시작', exact: true }).click()
+    await button('말하기 모의고사 목록').click()
+    await openPractice('OPIc 유형별 말하기')
+    await page.getByRole('combobox', { name: '질문 유형' }).selectOption('compare')
+    await page.getByLabel('질문을 음성으로 듣기').uncheck()
+    await check('유형별 말하기')
+    await button('연습 시작').click()
+    for (let i = 0; i < 3; i++) {
+      await page.locator('.ex-steps .now').filter({ hasText: String(i + 1) }).waitFor()
+      await button('Next').click()
+    }
+    await page.getByText('답변 돌아보기', { exact: true }).waitFor()
+    if (await page.locator('.sp-review-item').count() !== 3) throw new Error('연습 결과 개수 오류')
+    await check('유형별 돌아보기')
+    await button('말하기 모의고사 목록').click()
+    await openPractice('OPIc')
+    await button('설문 시작').click()
+    for (const part of ['job', 'student', 'course', 'residence']) await page.locator('input[name=opic-' + part + ']').first().check()
+    for (const [i, count] of [5, 4, 2, 1].entries()) {
+      for (let j = 0; j < count; j++) await page.locator('.sp-grid').nth(i).getByRole('checkbox').nth(j).check()
+    }
+    await button('다음').click()
+    await page.locator('input[name=opic-mix]').last().check()
+    await page.getByRole('combobox', { name: '집중할 서베이 주제' }).selectOption('profile-owner')
+    await check('돌발 설정')
+    if (width === 390 && !dark) {
+      // Only use the isolated local preview. No microphone, recognition or real unlock.
+      await page.locator('input[name=opic-level]').nth(4).check()
+      await button('다음').click()
+      for (const box of await page.getByRole('checkbox').all()) {
+        if (await box.isChecked()) await box.uncheck()
+      }
+      await button('시작').click()
+      for (let no = 1; no <= 15; no++) {
+        if (no === 8) await button('어려운 질문').click()
+        await page.locator('.ex-steps .now').filter({ hasText: new RegExp('^' + no + '$') }).waitFor()
+        await button('Next').click()
+      }
+      await page.getByRole('heading', { name: 'OPIc 모의고사 돌아보기' }).waitFor()
+      const headers = page.locator('.sp-review-item header')
+      if (await headers.count() !== 15 || await headers.filter({ hasText: '사업 운영' }).count() !== 3 ||
+        await headers.getByText('돌발', { exact: true }).count() !== 6) throw new Error('OPIc 출제 구성 오류')
+    }
     await page.close()
   }
 } finally {

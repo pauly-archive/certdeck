@@ -1,10 +1,12 @@
 // OPIc mock test data. The session structure follows opic.or.kr. The question
 // order inside a session is the pattern test takers report. The questions in
 // this file are original practice material. A signed-in owner can load a
-// private bank from pauly-api instead, written from test taker reports; it
+// supplementary private bank from pauly-api, written from test taker reports; it
 // has the same shape as BUILTIN_BANK and is never stored in this repository.
 
 import { ACTIVITIES } from './survey.ts'
+import type { SurveyAnswers } from './survey.ts'
+import { alternatives, backgrounds, extraRoles, situations, surprises } from './opicDetails.ts'
 
 export type OpicType = 'intro' | 'describe' | 'habit' | 'past' | 'compare' | 'issue' | 'ask' | 'solve' | 'experience'
 export type Adjust = 'easier' | 'same' | 'harder'
@@ -143,6 +145,7 @@ export const UNEXPECTED: OpicTopic[] = [
 ]
 
 export const ROLEPLAYS: OpicRoleplay[] = [
+  ...extraRoles.map(([id, name, ask, solve, experience]) => ({ id, name, ask, solve, experience })),
   { id: 'tickets', name: '공연 티켓',
     ask: "I'd like to give you a situation and ask you to act it out. You want to buy tickets for a concert. Call the ticket office and ask three or four questions to get the information you need.",
     solve: "I'm sorry, but there is a problem I need you to resolve. On the day of the concert, you realize that the tickets you bought are for the wrong date. Call the ticket office, explain the situation, and offer two or three alternatives to solve the problem.",
@@ -234,8 +237,8 @@ export interface OpicBank {
 }
 
 const SURVEY_LINKS: Record<string, string[]> = {
-  home: ['alone', 'friends', 'family', 'dorm', 'barracks'], movies: ['movies'], concerts: ['performance', 'concert'], park: ['park'],
-  cafe: ['cafe'], shopping: ['shopping'], music: ['music'], cooking: ['cooking', 'cooking-show'], walking: ['walking'],
+  home: ['alone', 'friends', 'family', 'dorm', 'barracks'], movies: ['movies'], concerts: ['concert'], park: ['park'],
+  cafe: ['cafe'], shopping: ['shopping'], music: ['music'], cooking: ['cooking'], walking: ['walking'],
   jogging: ['jogging'], cycling: ['cycling'], domestic: ['domestic'], overseas: ['overseas'],
 }
 
@@ -245,15 +248,6 @@ function toBank(t: OpicTopic, kind: BankTopic['kind']): BankTopic {
   return { id: t.id, name: t.name, kind, survey: kind === 'survey' ? SURVEY_LINKS[t.id] ?? [] : [], questions }
 }
 
-export const BUILTIN_BANK: OpicBank = {
-  source: 'builtin',
-  topics: [toBank(HOME, 'survey'), ...SURVEY.map(t => toBank(t, 'survey')), ...UNEXPECTED.map(t => toBank(t, 'unexpected'))],
-  roleplays: ROLEPLAYS,
-  refs: [],
-  syncedAt: null,
-}
-
-/** Checks a bank from the API before use. Anything malformed falls back to the built-in bank. */
 export function validBank(x: unknown): x is Omit<OpicBank, 'source'> {
   if (!x || typeof x !== 'object') return false
   const b = x as Record<string, unknown>
@@ -267,7 +261,7 @@ export function validBank(x: unknown): x is Omit<OpicBank, 'source'> {
   return topicsOk && rolesOk && refsOk && b.topics.some(t => t.kind === 'unexpected') && b.roleplays.length > 0
 }
 
-/** Survey topics that match the survey answers: the residence and the Part 4 picks. */
+/** Survey topics that match the survey answers: background, residence and activities. */
 export function surveyTopics(bank: OpicBank, picks: string[]): BankTopic[] {
   const written = bank.topics.filter(t => t.kind === 'survey' && t.survey.some(id => picks.includes(id)))
   const covered = new Set(bank.topics.filter(t => t.kind === 'survey').flatMap(t => t.survey))
@@ -310,6 +304,75 @@ export function pickTopic(id: string): BankTopic | null {
   } }
 }
 
+function scenarios(routine: string, incident: string, contrast: string): BankTopic['questions'] {
+  return {
+    describe: [`Picture the setting where you would ${routine}. What would someone notice there? Describe the scene in detail.`],
+    habit: [`How do you usually ${routine}? Walk me through the steps and explain what you pay attention to.`],
+    past: [`Tell me about a time when ${incident}. If this has never happened to you, describe a similar experience. What happened next?`],
+    compare: [`Compare ${contrast}. What is the biggest difference for you? Give an example.`],
+  }
+}
+
+function combine(a: BankTopic, b: BankTopic): BankTopic {
+  const questions = { ...a.questions }
+  for (const k of Object.keys(b.questions) as BankType[]) {
+    questions[k] = [...new Set([...(questions[k] ?? []), ...b.questions[k]])]
+  }
+  return { ...a, questions }
+}
+
+function activityTopics(): BankTopic[] {
+  const written = SURVEY.map(t => toBank(t, 'survey'))
+  return ACTIVITIES.flatMap(g => g.options).filter(o => o.id !== 'no-sport').map(({ id }) => {
+    const base = written.find(t => t.survey.includes(id)) ?? pickTopic(id)!
+    if (id === 'concert') base.name = '콘서트 보기'
+    const [routine, incident, contrast] = situations[id]
+    return combine(base, { ...base, questions: scenarios(routine, incident, contrast) })
+  })
+}
+
+const profileTopics: BankTopic[] = backgrounds.map(([id, name, context, routine, incident, contrast]) => {
+  const questions = scenarios(routine, incident, contrast)
+  questions.describe!.push(`Think about your experience with ${context}. Describe a place or a person that stands out and explain why.`)
+  return { id: 'profile-' + id, name, kind: 'survey', survey: [id], questions }
+})
+
+export function surveySelections(a: SurveyAnswers): string[] {
+  return [...new Set([a.job, a.student === 'yes' ? 'yes' : '', a.course, a.residence, ...a.activities].filter(id => id && !['none', 'none5', 'no-sport'].includes(id)))]
+}
+
+const extraUnexpected: BankTopic[] = surprises.map(([id, name, place, routine, incident, contrast, issue]) => ({
+  id: 'extra-' + id, name, kind: 'unexpected', survey: [],
+  questions: { ...scenarios(routine, incident, contrast), describe: [`Describe ${place}. What details would help someone picture it?`], issue: [issue] },
+}))
+
+const unexpectedTopics = [...UNEXPECTED.map(t => toBank(t, 'unexpected')), ...extraUnexpected].map(topic => {
+  const [describe, habit, past, compare, issue] = alternatives[topic.id]
+  return combine(topic, { ...topic, questions: { describe: [describe], habit: [habit], past: [past], compare: [compare], issue: [issue] } })
+})
+
+export const BUILTIN_BANK: OpicBank = {
+  source: 'builtin',
+  topics: [toBank(HOME, 'survey'), ...activityTopics(), ...profileTopics, ...unexpectedTopics],
+  roleplays: ROLEPLAYS,
+  refs: [],
+  syncedAt: null,
+}
+
+
+// Supplement signed-in users in memory only. Keep private ids and references.
+export function supplementBank(bank: OpicBank): OpicBank {
+  const topics = new Map(bank.topics.map(t => [t.id, t]))
+  for (const t of BUILTIN_BANK.topics) {
+    const old = topics.get(t.id)
+    if (!old) topics.set(t.id, t)
+    else if (old.kind === t.kind) topics.set(t.id, combine(old, t))
+  }
+  const roles = new Map(BUILTIN_BANK.roleplays.map(r => [r.id, r]))
+  for (const r of bank.roleplays) roles.set(r.id, r)
+  return { ...bank, topics: [...topics.values()], roleplays: [...roles.values()] }
+}
+
 /** Reports that mention a topic or roleplay. Roleplay ids carry an rp: prefix. */
 export function refsFor(bank: OpicBank, id: string): OpicRef[] {
   return bank.refs.filter(r => r.topics.includes(id))
@@ -342,39 +405,61 @@ function combo(topic: BankTopic, types: OpicType[], start: number, rand: () => n
 
 const has = (t: BankTopic, types: OpicType[]) => types.every(k => (t.questions[k as BankType] ?? []).length > 0)
 
-/**
- * Questions 1 to 7. Set one is a survey topic. Set two is a survey topic or an
- * unexpected one, because test takers say at most half the questions follow
- * the survey. With fewer than two matching survey topics, unexpected topics fill in.
- */
-export function firstSession(bank: OpicBank, picks: string[], level: number, rand: () => number): OpicItem[] {
+export type Mix = 'balanced' | 'shuffle' | 'intensive'
+export interface MockOptions { mix?: Mix; focus?: string; recent?: string[] }
+
+// These are practice presets, not estimated frequencies on the official test.
+export function surpriseStarts(mix: Mix, rand: () => number): number[] {
+  if (mix === 'balanced') return [pick([5, 8], rand)]
+  const position = pick([2, 5, 8], rand)
+  if (mix === 'intensive') return [2, 5, 8].filter(n => n !== position)
+  return [position]
+}
+
+function freshChoice(bank: OpicBank, pool: BankTopic[], used: Set<string>, recent: string[], rand: () => number) {
+  const available = pool.filter(t => !used.has(t.id) && !used.has('name:' + t.name))
+  const newTopics = available.filter(t => !recent.includes(t.id))
+  return weighted(bank, newTopics.length ? newTopics : available, rand)
+}
+
+function remember(used: Set<string>, t: BankTopic) {
+  used.add(t.id)
+  used.add('name:' + t.name)
+}
+
+function chooseCombo(bank: OpicBank, picks: string[], types: OpicType[], used: Set<string>, surprise: boolean, options: MockOptions, rand: () => number) {
+  const eligible = (t: BankTopic) => has(t, types) && !used.has(t.id) && !used.has('name:' + t.name)
+  const survey = surveyTopics(bank, picks).filter(t => eligible(t) && !t.survey.some(id => used.has('survey:' + id)))
+  const unexpected = bank.topics.filter(t => t.kind === 'unexpected' && eligible(t))
+  const focus = survey.find(t => t.id === options.focus)
+  const pool = surprise || !survey.length ? unexpected : survey
+  const fallback = BUILTIN_BANK.topics.filter(t => t.kind === 'unexpected' && eligible(t))
+  const topic = (!surprise && focus) || freshChoice(bank, pool.length ? pool : fallback, used, options.recent ?? [], rand)
+  remember(used, topic)
+  if (topic.kind === 'survey') for (const id of topic.survey) used.add('survey:' + id)
+  return topic
+}
+
+export function firstSession(bank: OpicBank, picks: string[], level: number, rand: () => number, options: MockOptions = {}): OpicItem[] {
   const types = comboTypes(level)
-  const survey = surveyTopics(bank, picks).filter(t => has(t, types))
-  const unexpected = bank.topics.filter(t => t.kind === 'unexpected' && has(t, types))
-  const a = survey.length ? weighted(bank, survey, rand) : weighted(bank, unexpected, rand)
-  const rest = survey.filter(t => t.id !== a.id)
-  const b = rest.length && rand() < 0.5 ? weighted(bank, rest, rand) : weighted(bank, unexpected.filter(t => t.id !== a.id), rand)
+  const starts = surpriseStarts(options.mix ?? 'balanced', rand)
+  const used = new Set<string>()
+  const a = chooseCombo(bank, picks, types, used, starts.includes(2), options, rand)
+  const b = chooseCombo(bank, picks, types, used, starts.includes(5), options, rand)
   return [{ no: 1, type: 'intro', topic: '자기소개', topicId: 'intro', text: INTRO }, ...combo(a, types, 2, rand), ...combo(b, types, 5, rand)]
 }
 
-/**
- * Questions 8 to 15 after the level is set again. Set three is an unexpected
- * topic when the first session had none, else either kind. Then a roleplay,
- * then two final questions on a topic not used yet.
- */
-export function secondSession(bank: OpicBank, picks: string[], first: OpicItem[], level: number, rand: () => number): OpicItem[] {
-  const types = comboTypes(level)
-  const used = new Set(first.map(x => x.topicId))
-  const fresh = (t: BankTopic) => !used.has(t.id)
-  const unexpected = bank.topics.filter(t => t.kind === 'unexpected' && fresh(t) && has(t, types))
-  const hadUnexpected = first.some(x => bank.topics.find(t => t.id === x.topicId)?.kind === 'unexpected')
-  const survey = surveyTopics(bank, picks).filter(t => fresh(t) && has(t, types))
-  const third = hadUnexpected && survey.length && rand() < 0.5 ? weighted(bank, survey, rand) : weighted(bank, unexpected.length ? unexpected : survey, rand)
-  used.add(third.id)
-  const roleplay = roleplayItems(pickRoleplay(bank, rand))
+export function secondSession(bank: OpicBank, picks: string[], first: OpicItem[], level: number, rand: () => number, options: MockOptions = {}): OpicItem[] {
+  const used = new Set(first.flatMap(x => [x.topicId, 'name:' + x.topic]))
+  for (const t of bank.topics) {
+    if (t.kind === 'survey' && used.has(t.id)) for (const id of t.survey) used.add('survey:' + id)
+  }
+  const surprises = first.filter(x => (x.no === 2 || x.no === 5) &&
+    (bank.topics.find(t => t.id === x.topicId) ?? BUILTIN_BANK.topics.find(t => t.id === x.topicId))?.kind === 'unexpected').length
+  const third = chooseCombo(bank, picks, comboTypes(level), used, surprises < (options.mix === 'intensive' ? 2 : 1), options, rand)
+  const roles = bank.roleplays.filter(r => !options.recent?.includes('rp:' + r.id))
+  const roleplay = roleplayItems(pickRoleplay(roles.length ? { ...bank, roleplays: roles } : bank, rand))
   const finals = finalTypes(level)
-  const open = bank.topics.filter(t => !used.has(t.id) && has(t, finals))
-  const pool = open.length ? open : bank.topics.filter(t => has(t, finals))
-  const last = weighted(bank, pool.some(t => t.kind === 'unexpected') ? pool.filter(t => t.kind === 'unexpected') : pool, rand)
-  return [...combo(third, types, 8, rand), ...roleplay, ...combo(last, finals, 14, rand)]
+  const last = chooseCombo(bank, picks, finals, used, true, options, rand)
+  return [...combo(third, comboTypes(level), 8, rand), ...roleplay, ...combo(last, finals, 14, rand)]
 }

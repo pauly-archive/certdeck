@@ -96,9 +96,9 @@ export function surveyGaps(a: SurveyAnswers): string[] {
   return gaps
 }
 
-/** Survey ids that question topics can be linked to: the residence and every activity. */
+/** Survey ids that question topics can be linked to: background, residence and activities. */
 export function surveyIds(): string[] {
-  return [...RESIDENCE.options.map(x => x.id), ...ACTIVITIES.flatMap(g => g.options.map(x => x.id))]
+  return [...JOB.options.map(x => x.id), 'yes', ...COURSE.no.options.map(x => x.id), ...RESIDENCE.options.map(x => x.id), ...ACTIVITIES.flatMap(g => g.options.map(x => x.id))]
 }
 
 export function optionName(id: string): string {

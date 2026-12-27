@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { BUILTIN_BANK, LEVELS, OPIC_TYPES, adjustLevel, firstSession, refsFor, secondSession, seeded } from '../speaking/opic'
-import type { Adjust, OpicBank, OpicItem } from '../speaking/opic'
+import { BUILTIN_BANK, LEVELS, OPIC_TYPES, adjustLevel, firstSession, refsFor, secondSession, seeded, surveySelections, surveyTopics } from '../speaking/opic'
+import type { Adjust, Mix, OpicBank, OpicItem } from '../speaking/opic'
 import { ACTIVITIES, COURSE, EMPTY_SURVEY, JOB, MIN_ACTIVITIES, RESIDENCE, STUDENT, activityCount, surveyGaps } from '../speaking/survey'
 import type { SurveyAnswers, SurveyChoice } from '../speaking/survey'
 import { estimate, sentences, SOURCE_NAMES, words } from '../speaking/estimate'
@@ -74,7 +74,14 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const rand = useRef(seeded(Date.now()))
   useEffect(() => { if (stage === 'review') recorder.current.close() }, [stage])
   const item = items[index]
-  const picks = [survey.residence, ...survey.activities].filter(Boolean)
+  const picks = surveySelections(survey)
+  const [mix, setMix] = useState<Mix>('shuffle')
+  const [focus, setFocus] = useState('')
+  const recent = useRef<string[]>([])
+  const activeBank = useRef(bank)
+  const startedRun = useRef(false)
+  const topics = surveyTopics(bank, picks)
+  const selected = topics.some(t => t.id === focus) ? focus : ''
 
   function forget() {
     Object.values(urls.current).forEach(u => URL.revokeObjectURL(u))
@@ -95,7 +102,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
 
   useEffect(() => {
     let alive = true
-    void loadOpicBank().then(r => { if (alive) { setBank(r.bank); setBankNote(r.note) } })
+    void loadOpicBank().then(r => { if (alive && !startedRun.current) { setBank(r.bank); setBankNote(r.note) } })
     return () => { alive = false; stopSpeaking(); transcriber.current.stop(); recorder.current.close(); Object.values(urls.current).forEach(u => URL.revokeObjectURL(u)) }
   }, [])
 
@@ -110,6 +117,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     setBusy(false)
   }
   async function begin() {
+    startedRun.current = true
     unlockAudio()
     setBusy(true)
     setMic(captureSettings.mode === 'recognize' ? false : await recorder.current.open())
@@ -119,7 +127,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     setSaved('')
     runId.current = 'opic-' + Date.now()
     rand.current = seeded(Date.now())
-    setItems(firstSession(bank, picks, level, rand.current))
+    activeBank.current = bank
+    setItems(firstSession(bank, picks, level, rand.current, { mix, focus: selected, recent: recent.current }))
     setSecond(0)
     setIndex(0)
     setStartedAt(Date.now())
@@ -134,7 +143,9 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   function adjust(choice: Adjust) {
     const lv = adjustLevel(level, choice)
     setSecond(lv)
-    setItems(list => [...list.slice(0, 7), ...secondSession(bank, picks, list.slice(0, 7), lv, rand.current)])
+    const first = items.slice(0, 7)
+    const rest = secondSession(activeBank.current, picks, first, lv, rand.current, { mix, focus, recent: recent.current })
+    setItems([...first, ...rest])
     setIndex(7)
     setStage('question')
   }
@@ -177,13 +188,13 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   }, [stage])
 
   const source = bank.source === 'private'
-    ? `응시 후기의 기출 주제로 만든 비공개 문항을 써요${bank.syncedAt ? ` (${bank.syncedAt.slice(0, 10)} 갱신)` : ''}.`
+    ? `기본 문항과 계정 전용 연습 문항을 함께 사용합니다${bank.syncedAt ? ` (${bank.syncedAt.slice(0, 10)} 갱신)` : ''}.`
     : bankNote
 
   if (stage === 'intro') return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">OPIc 모의고사</h1>
-    <p className="sp-lead">실제와 같은 Background Survey와 자가 평가로 시작해 15문항을 답합니다. 7번 뒤에 난이도를 다시 고르고, 끝나면 예상 등급과 근거, 보완할 점을 보여 줍니다.</p>
+    <p className="sp-lead">배경 설문과 자가 평가로 시작해 15문항을 답합니다. 7번 뒤에 난이도를 다시 고르고, 끝나면 예상 등급과 근거, 보완할 점을 보여 줍니다.</p>
     <table className="sp-table sp-format"><tbody>
       <tr><th>공식 안내</th><td>12~15문항, 본 시험 40분, 오리엔테이션 포함 약 60분</td></tr>
       <tr><th>오리엔테이션</th><td>Background Survey, Self Assessment, 녹음 점검, 샘플 문항</td></tr>
@@ -192,8 +203,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <tr><th>평가</th><td>전체 답변을 종합해 AL, IH, IM3, IM2, IM1, IL, NH, NM, NL 중 하나로 판정합니다</td></tr>
     </tbody></table>
     <ul className="sp-notes">
-      <li>문항 순서는 응시 후기에서 공통으로 말하는 자기소개, 콤보 세 세트, 롤플레이, 14번과 15번 순서를 따릅니다. 서베이 주제는 많아야 절반이고 돌발 주제가 섞인다는 후기에 맞춰 돌발 주제를 한 세트 이상 넣습니다.</li>
-      <li>자가 평가 단계에 따라 문항 유형이 바뀌는 규칙은 공식 공개 자료가 없어 이 앱이 정한 연습용 규칙입니다.</li>
+      <li>자기소개 뒤에 같은 주제의 세 문항이 세 묶음으로 이어집니다. 돌발 질문은 설문에서 고르지 않은 생활 주제로 연습합니다.</li>
+      <li>11~13번은 롤플레이, 14~15번은 새 주제입니다. 문제 번호와 돌발 비율은 이 앱의 연습 설정이며 실제 시험에서 고정된 순서를 뜻하지 않습니다.</li>
       <li>{source}</li>
       <li>녹음과 인식한 글은 이 탭 메모리에만 있고 서버로 보내지 않습니다.</li>
     </ul>
@@ -204,7 +215,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     const gaps = surveyGaps(survey)
     return <div className="sp-view">
       <h1 className="sp-title">Background Survey</h1>
-      <p className="sp-lead">실제 설문처럼 네 부분을 고릅니다. 사는 곳과 Part 4에서 고른 활동에서 서베이 문항이 나옵니다.</p>
+      <p className="sp-lead">직업, 학생 여부와 수강 이력, 거주 형태, 관심 활동을 바탕으로 연습 주제를 고릅니다.</p>
       <h2 className="sp-part">Part 1 of 4</h2>
       <Choice c={JOB} value={survey.job} onPick={id => set({ job: id })} />
       <h2 className="sp-part">Part 2 of 4</h2>
@@ -219,13 +230,12 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       </fieldset>)}
       <ul className="sp-notes">
         <li>설문 항목과 최소 개수는 ACTFL이 공개하지 않아 2026년 응시 안내 글 두 곳과 2022년 응시 기록을 맞춰 본 것입니다. 안내 글마다 다른 항목은 모두 넣었습니다.</li>
-        <li>직업과 학생 여부에 따른 추가 질문은 확인된 자료가 없어 넣지 않았습니다. 이 모의고사에서는 Part 1과 Part 2가 문항에 영향을 주지 않습니다.</li>
-        <li>일 경험 없음을 골라도 산업이나 회사 관련 돌발 문항이 나왔다는 후기가 있습니다.</li>
+        <li>직업과 수강 이력은 이번 연습에서만 사용합니다. 최근 서베이에는 거주 형태와 선택한 활동만 남깁니다.</li>
       </ul>
       <div className="sp-actions">
         <span className="sp-muted">{gaps[0] ?? `선택 ${survey.activities.length}개`}</span>
         <button type="button" className="sp-btn" onClick={() => setStage('intro')}>이전</button>
-        <button type="button" className="sp-btn primary" disabled={gaps.length > 0} onClick={() => { saveSurveyPicks(picks); setStage('self') }}>다음</button>
+        <button type="button" className="sp-btn primary" disabled={gaps.length > 0} onClick={() => { saveSurveyPicks([survey.residence, ...survey.activities]); setStage('self') }}>다음</button>
       </div>
     </div>
   }
@@ -236,6 +246,20 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     <fieldset className="sp-choice"><legend>난이도</legend>
       {LEVELS.map(l => <label key={l.level}><input type="radio" name="opic-level" checked={level === l.level} onChange={() => setLevel(l.level)} /><b>{l.level}단계</b>{l.text}</label>)}
     </fieldset>
+    <fieldset className="sp-choice">
+      <legend>돌발 질문 배치</legend>
+      {([['balanced', '서베이부터 시작합니다. 5번이나 8번에 돌발 주제가 나옵니다.'],
+        ['shuffle', '위치를 섞습니다. 2번, 5번, 8번 중 한 곳에 돌발 주제가 나옵니다.'],
+        ['intensive', '돌발 질문을 집중 연습합니다. 세 묶음 중 두 묶음이 돌발 주제입니다.']] as const).map(([id, text]) =>
+        <label key={id}><input type="radio" name="opic-mix" checked={mix === id} onChange={() => setMix(id)} />{text}</label>)}
+    </fieldset>
+    <label className="sp-mic-label">집중할 서베이 주제
+      <select value={selected} onChange={e => setFocus(e.target.value)}>
+        <option value="">선택한 주제에서 무작위로 출제합니다</option>
+        {topics.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>
+    </label>
+    <p className="sp-muted">주제를 지정하면 첫 서베이 묶음에서 연습합니다. 돌발 주제와 위치는 돌아보기에서 확인합니다.</p>
     <p className="sp-note">5단계와 6단계를 고르면 콤보 세트에 과거 경험과 비교 문항이 더 나오고, 3단계 이상이면 14번과 15번에 비교와 사회 이슈 문항이 나옵니다.</p>
     <div className="sp-actions">
       <button type="button" className="sp-btn" onClick={() => setStage('survey')}>이전</button>
@@ -301,7 +325,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">OPIc 모의고사 돌아보기</h1>
-    <p className="sp-lead">난이도 {level}단계{second ? `, 재조정 후 ${second}단계` : ''}. {bank.source === 'private' ? '기출 주제 문항' : '기본 연습 문항'}으로 {reached}문항까지 진행했습니다.</p>
+    <p className="sp-lead">난이도 {level}단계{second ? `, 재조정 후 ${second}단계` : ''}. {activeBank.current.source === 'private' ? '기본 및 계정 전용 문항' : '기본 연습 문항'}으로 {reached}문항까지 진행했습니다.</p>
     <section className="sp-summary sp-estimate">
       <h2>예상 등급</h2>
       {result ? <>
@@ -315,9 +339,11 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     </section>
     <ol className="sp-review">{shown.map(q => {
       const a = answers[q.no]
-      const all = refsFor(bank, q.topicId)
+      const all = refsFor(activeBank.current, q.topicId)
+      const kind = activeBank.current.topics.find(t => t.id === q.topicId)?.kind
+      const section = q.no === 1 ? '도입' : q.no >= 11 && q.no <= 13 ? '롤플레이' : kind === 'unexpected' ? (q.no >= 14 ? '마지막 돌발' : '돌발') : '서베이'
       return <li key={q.no} className="sp-review-item">
-        <header><b>Q{q.no}</b><span>{OPIC_TYPES[q.type].label}</span><span className="sp-muted">{q.topic}</span>
+        <header><b>Q{q.no}</b><span>{section}</span><span>{OPIC_TYPES[q.type].label}</span><span className="sp-muted">{q.topic}</span>
           {a && <span className="sp-muted">{a.seconds}초{a.text !== null ? `, ${words(a.text).length}단어, 약 ${sentences(a.text)}문장` : ''}</span>}</header>
         <p className="sp-question" lang="en">{q.text}</p>
         {a?.text && <p className="sp-transcript" lang="en">{a.text}</p>}
@@ -368,7 +394,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <table className="sp-table"><tbody>{GRADES.map(([g, t]) => <tr key={g}><th>{g}</th><td>{t}</td></tr>)}</tbody></table>
     </section>
     <div className="sp-actions">
-      <button type="button" className="sp-btn primary" onClick={() => { forget(); setLevel(0); setItems([]); setStage('intro') }}>다시 풀기</button>
+      <button type="button" className="sp-btn primary" onClick={() => { recent.current = [...new Set(shown.map(q => q.topicId))]; forget(); setLevel(0); setItems([]); setStage('intro') }}>다시 풀기</button>
       <button type="button" className="sp-btn" onClick={onExit}>목록</button>
     </div>
   </div>
