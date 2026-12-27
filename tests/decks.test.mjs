@@ -9,20 +9,21 @@ const history = read('../src/decks/history.json')
 const all = [...tagDeck(aice, 'aice'), ...tagDeck(history, 'history')]
 const at = '2026-12-23T00:00:00.000Z'
 
-test('한국사 카드는 40장이고 번호가 1001부터 이어지며 AICE 카드와 겹치지 않습니다', () => {
-  assert.equal(history.length, 40)
-  assert.deepEqual(history.map(c => c.id), Array.from({ length: 40 }, (_, i) => 1001 + i))
+test('한국사 카드는 121장이고 번호가 1041부터 이어지며 AICE 카드와 겹치지 않습니다', () => {
+  assert.equal(history.length, 121)
+  assert.deepEqual(history.map(c => c.id), Array.from({ length: 121 }, (_, i) => 1041 + i))
   const aiceIds = new Set(aice.map(c => c.id))
   assert.ok(history.every(c => !aiceIds.has(c.id)))
   assert.ok(Math.max(...aice.map(c => c.id)) < 1001)
 })
 
-test('카드는 정해 둔 네 카테고리에 10장씩 있습니다', () => {
+test('두 묶음은 각 시대와 분야의 카드 수를 유지합니다', () => {
   for (const deck of DECKS) {
     const cards = cardsOf(all, deck.id)
     const names = deck.categories.map(c => c.name)
     assert.ok(cards.every(c => names.includes(c.category)), deck.id)
-    for (const name of names) assert.equal(cards.filter(c => c.category === name).length, 10, `${deck.id} ${name}`)
+    assert.deepEqual(names.map(name => cards.filter(c => c.category === name).length),
+      deck.code ? [10, 10, 10, 10] : [6, 17, 18, 26, 36, 18])
   }
 })
 
@@ -64,20 +65,36 @@ test('묶음 표시가 없는 카드는 AICE 카드로 봅니다', () => {
 
 test('응답은 고른 묶음 것만 골라 보고, 초기화는 그 묶음 응답만 지웁니다', () => {
   const answers = [
-    { cardId: 1, known: true, at },
-    { cardId: 1001, known: false, at },
-    { cardId: 999999, known: true, at },
     { cardId: 1001, known: true, at },
+    { cardId: 1, known: true, at },
+    { cardId: 1041, known: false, at },
+    { cardId: 999999, known: true, at },
+    { cardId: 1041, known: true, at },
   ]
-  assert.deepEqual(answersOf(answers, cardsOf(all, 'history')).map(a => a.cardId), [1001, 1001])
+  assert.deepEqual(answersOf(answers, cardsOf(all, 'history')).map(a => a.cardId), [1041, 1041])
   assert.deepEqual(answersOf(answers, cardsOf(all, 'aice')).map(a => a.cardId), [1])
-  assert.deepEqual(withoutDeck(answers, all, 'history').map(a => a.cardId), [1, 999999])
-  assert.deepEqual(withoutDeck(answers, all, 'aice').map(a => a.cardId), [1001, 999999, 1001])
+  assert.deepEqual(withoutDeck(answers, all, 'history').map(a => a.cardId), [1001, 1, 999999])
+  assert.deepEqual(withoutDeck(answers, all, 'aice').map(a => a.cardId), [1001, 1041, 999999, 1041])
 })
 
 test('카테고리마다 색 클래스가 있고 묶음 안에서는 서로 다릅니다', () => {
   assert.equal(categoryClass('라이브러리 기초'), 'cat-lib')
-  assert.equal(categoryClass('근현대'), 'cat-ml')
+  assert.equal(categoryClass('현대'), 'cat-history-6')
   assert.equal(categoryClass('없는 카테고리'), 'cat-lib')
   for (const deck of DECKS) assert.equal(new Set(deck.categories.map(c => c.cls)).size, deck.categories.length)
+})
+
+test('심화 카드에 출처가 있고 개항 이후 모든 답에 연도가 있습니다', () => {
+  const doc = readFileSync(new URL('../docs/history.md', import.meta.url), 'utf8')
+  assert.equal(history.filter(c => c.front.includes('승려')).length, 12)
+  for (const c of history) {
+    assert.doesNotMatch(c.front + c.back, /구석기|신석기|서희/)
+    if (['개항기와 일제강점기', '현대'].includes(c.category)) assert.match(c.back, /[12]\d{3}년/)
+    const section = doc.split('<summary>' + c.id + '. ')[1].split('</details>')[0]
+    assert.ok(Object.keys(c.sources).length)
+    for (const [code, name] of Object.entries(c.sources)) {
+      assert.match(code, /^E[0-9]{7}$/)
+      assert.ok(name && section.includes('[' + name + '](https://encykorea.aks.ac.kr/Article/' + code + ')'))
+    }
+  }
 })

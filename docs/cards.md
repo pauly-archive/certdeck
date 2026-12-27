@@ -7,7 +7,7 @@
 | 파일 | 카드 묶음 | 카드 번호 | 쓰는 곳 |
 |---|---|---|---|
 | `cards.json` (레포 루트) | AICE 파이썬 40장 | 1~40 | 웹 버전과 서버 버전 |
-| `src/decks/history.json` | 한국사 40장 | 1001~1040 | 웹 버전만 |
+| `src/decks/history.json` | 한국사 심화 121장 | 1041~1161 | 웹 버전만 |
 
 두 파일 모두 카드 객체의 배열입니다. `cards.json` 은 `{"cards": [...]}` 형태도 읽을 수 있습니다.
 
@@ -41,73 +41,26 @@ AICE 시험 대비 파이썬 예제 40장입니다. 전체 카드는 [study.md](
 | 데이터 시각화 | 10 | 그래프 그리기 |
 | 머신러닝 | 10 | 모델 학습과 성능 평가 |
 
-### 한국사
+### 한국사 심화
 
-한국사능력검정시험 대비용으로 시대별 주요 사건과 인물과 제도를 묻는 40장입니다. 앞면은 물음이고 뒷면은 해요체 답입니다. 전체 카드는 [history.md](history.md) 에서 볼 수 있습니다.
+웹에서 여섯 시대의 문제를 골라 학습합니다. 각 문제는 새로 작성했으며 공식 기출 문항이 아닙니다. [전체 문제와 출처](history.md)에서 해설을 펼칠 수 있습니다.
 
-| 카테고리 | 장수 | 내용 |
+| 시대 | 장수 | 비교할 내용 |
 |---|---|---|
-| 선사와 고대 | 10 | 선사 시대와 고조선부터 삼국과 남북국까지 |
-| 고려 | 10 | 건국과 제도 정비부터 대외 항쟁과 공민왕 개혁까지 |
-| 조선 | 10 | 건국부터 임진왜란과 병자호란, 실학, 흥선 대원군까지 |
-| 근현대 | 10 | 개항부터 국권 피탈과 독립운동, 4.19 혁명까지 |
-
-## 한국사 카드 출처
-
-- 시험 기출 문항을 옮기지 않았습니다. 사실만 확인해 문장을 새로 썼습니다
-- 사실은 2026-12-23 에 아래 한국어 위키백과 문서에서 확인했습니다
-- 기록마다 내용이 다른 것은 넣지 않았습니다. 대조영의 출신은 구당서와 신당서의 기록이 달라 적지 않고, 고구려 유민과 말갈족을 이끌었다는 내용만 적었습니다
-- 8조법은 한서 지리지에 전하는 세 조항만 적었습니다
-- 카드를 고칠 때도 출처에서 확인한 내용만 쓰고 이 표를 함께 고칩니다
-
-| 카드 | 확인한 문서 |
-|---|---|
-| 1001 | [빗살무늬토기](https://ko.wikipedia.org/wiki/빗살무늬토기) |
-| 1002 | [팔조지교](https://ko.wikipedia.org/wiki/팔조지교) |
-| 1003 | [삼국유사](https://ko.wikipedia.org/wiki/삼국유사) |
-| 1004 | [근초고왕](https://ko.wikipedia.org/wiki/근초고왕) |
-| 1005 | [광개토대왕릉비](https://ko.wikipedia.org/wiki/광개토대왕릉비) |
-| 1006 | [진흥왕](https://ko.wikipedia.org/wiki/진흥왕) |
-| 1007 | [살수 대첩](https://ko.wikipedia.org/wiki/살수_대첩) |
-| 1008 | [기벌포 전투](https://ko.wikipedia.org/wiki/기벌포_전투) |
-| 1009 | [고왕](https://ko.wikipedia.org/wiki/고왕) |
-| 1010 | [신문왕](https://ko.wikipedia.org/wiki/신문왕) |
-| 1011 | [태조 (고려)](https://ko.wikipedia.org/wiki/태조_%28고려%29) |
-| 1012 | [광종 (고려)](https://ko.wikipedia.org/wiki/광종_%28고려%29) |
-| 1013 | [성종 (고려)](https://ko.wikipedia.org/wiki/성종_%28고려%29), [최승로](https://ko.wikipedia.org/wiki/최승로) |
-| 1014 | [서희](https://ko.wikipedia.org/wiki/서희) |
-| 1015 | [귀주 대첩](https://ko.wikipedia.org/wiki/귀주_대첩) |
-| 1016 | [별무반](https://ko.wikipedia.org/wiki/별무반) |
-| 1017 | [무신정변](https://ko.wikipedia.org/wiki/무신정변) |
-| 1018 | [삼별초](https://ko.wikipedia.org/wiki/삼별초) |
-| 1019 | [공민왕](https://ko.wikipedia.org/wiki/공민왕) |
-| 1020 | [직지심체요절](https://ko.wikipedia.org/wiki/직지심체요절) |
-| 1021 | [태조 (조선)](https://ko.wikipedia.org/wiki/태조_%28조선%29) |
-| 1022 | [훈민정음](https://ko.wikipedia.org/wiki/훈민정음) |
-| 1023 | [경국대전](https://ko.wikipedia.org/wiki/경국대전) |
-| 1024 | [한산도 대첩](https://ko.wikipedia.org/wiki/한산도_대첩) |
-| 1025 | [병자호란](https://ko.wikipedia.org/wiki/병자호란) |
-| 1026 | [대동법](https://ko.wikipedia.org/wiki/대동법) |
-| 1027 | [균역법](https://ko.wikipedia.org/wiki/균역법) |
-| 1028 | [규장각](https://ko.wikipedia.org/wiki/규장각) |
-| 1029 | [정약용](https://ko.wikipedia.org/wiki/정약용) |
-| 1030 | [척화비](https://ko.wikipedia.org/wiki/척화비) |
-| 1031 | [조일수호조규](https://ko.wikipedia.org/wiki/조일수호조규) |
-| 1032 | [갑신정변](https://ko.wikipedia.org/wiki/갑신정변) |
-| 1033 | [동학 농민 혁명](https://ko.wikipedia.org/wiki/동학_농민_혁명) |
-| 1034 | [갑오개혁](https://ko.wikipedia.org/wiki/갑오개혁) |
-| 1035 | [대한제국](https://ko.wikipedia.org/wiki/대한제국) |
-| 1036 | [을사조약](https://ko.wikipedia.org/wiki/을사조약) |
-| 1037 | [대한민국 임시정부](https://ko.wikipedia.org/wiki/대한민국_임시정부) |
-| 1038 | [신간회](https://ko.wikipedia.org/wiki/신간회) |
-| 1039 | [대한민국 정부 수립](https://ko.wikipedia.org/wiki/대한민국_정부_수립) |
-| 1040 | [4.19 혁명](https://ko.wikipedia.org/wiki/4%C2%B719_혁명) |
+| 고조선과 여러 나라 | 6 | 지배층과 읍락, 제천 행사 |
+| 삼국부터 후삼국 | 17 | 비문과 외교, 승려와 저술, 발해와 후삼국 |
+| 고려 | 18 | 통치 조직, 불교 결사, 역사서 |
+| 조선 | 26 | 왕대별 정책, 예송, 법전과 실학 |
+| 개항기와 일제강점기 | 36 | 조약, 개혁, 단체별 활동 연도 |
+| 현대 | 18 | 개헌, 민주화, 남북 관계 연표 |
 
 ## 카드를 고치거나 추가할 때
 
 ### 한국사 카드
 
-`src/decks/history.json` 을 고치면 다음 배포부터 웹 버전에 바로 반영됩니다. 기존 카드의 `id` 는 바꾸지 말고, 새 카드는 1041부터 씁니다. 카드를 고친 뒤에는 [history.md](history.md) 를 같은 내용으로 고칩니다. `npm test` 가 두 파일이 같은지 확인합니다.
+이전 1001부터 1040까지는 사용하지 않습니다. 새 카드는 1162부터 추가합니다. 기존 학습 기록의 의미가 달라지지 않도록 문제를 교체할 때는 새 번호를 사용합니다.
+
+한국사 카드의 sources에는 한국민족문화대백과사전의 항목 번호와 제목을 넣습니다. 개항기 이후의 해설에는 연도를 명시합니다. 카드와 [문제별 해설](history.md)을 함께 고치고 npm run check로 문장과 출처를 검사합니다.
 
 ### AICE 카드
 

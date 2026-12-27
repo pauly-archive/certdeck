@@ -3,7 +3,7 @@ import type { Answer, Card, DeckId } from './model.ts'
 /**
  * 카드 묶음(자격증) 정의
  * 서버 버전은 AICE 카드만 내려주고 묶음 표시가 없으므로, 표시가 없는 카드는 AICE 로 본다.
- * 한국사 카드는 GitHub Pages 버전에서만 쓴다. 번호는 1001부터 써서 AICE 카드 번호와 겹치지 않게 한다.
+ * 한국사 카드는 GitHub Pages 버전에서만 쓴다. 기존 1001~1040은 보존하고 새 번호는 1041부터 써서 AICE 카드 번호와 겹치지 않게 한다.
  */
 export interface CategoryInfo {
   name: string
@@ -53,15 +53,20 @@ export const DECKS: DeckInfo[] = [
   {
     id: 'history',
     title: '한국사',
-    intro: '한국사능력검정시험 대비 카드로 시대별 주요 사건과 인물과 제도를 외워요. 말하기 탭에서는 TOEIC Speaking과 OPIc 모의고사를 연습해요.',
-    libraryDesc: '문제와 답을 함께 보는 빠른 복습 노트',
+    intro: '한국사능력검정시험 심화에서 헷갈리는 인물과 제도를 비교해요. 시대를 고르면 해당 카드만 학습할 수 있어요.',
+    libraryDesc: '시대별로 문제를 풀거나 인물, 사건, 연도로 찾아요. 답은 펼쳐서 확인해요.',
     code: false,
     categories: [
-      { name: '선사와 고대', label: 'ANCIENT', icon: 'stack', desc: '선사 시대와 고조선부터 삼국과 남북국까지', ...PALETTE[0] },
-      { name: '고려', label: 'GORYEO', icon: 'book', desc: '건국과 제도 정비부터 대외 항쟁과 공민왕 개혁까지', ...PALETTE[1] },
-      { name: '조선', label: 'JOSEON', icon: 'grid', desc: '건국부터 임진왜란과 병자호란, 실학, 흥선 대원군까지', ...PALETTE[2] },
-      { name: '근현대', label: 'MODERN', icon: 'bolt', desc: '개항부터 국권 피탈과 독립운동, 4.19 혁명까지', ...PALETTE[3] },
-    ],
+      ['고조선과 여러 나라', 'stack', '관직과 교역, 제천 행사와 읍락의 경계를 비교해요.'],
+      ['삼국부터 후삼국', 'book', '왕대와 비문, 승려의 저술과 발해의 무덤을 대조해요.'],
+      ['고려', 'grid', '수행론과 결사, 토지 제도와 권력 기구를 구분해요.'],
+      ['조선', 'book', '왕별 정책, 예송의 쟁점과 법전의 변화를 짚어요.'],
+      ['개항기와 일제강점기', 'bolt', '조약의 조항과 독립운동 단체의 활동을 연도로 구별해요.'],
+      ['현대', 'stack', '개헌과 민주화, 남북 합의의 시점과 내용을 비교해요.'],
+    ].map(([name, icon, desc], i) => ({
+      name, icon, desc, label: '심화 ' + (i + 1),
+      color: 'var(--color-accent)', chip: 'var(--color-surface-2)', cls: 'cat-history-' + (i + 1),
+    })),
   },
 ]
 

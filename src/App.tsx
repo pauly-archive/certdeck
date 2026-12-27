@@ -85,7 +85,7 @@ export default function App(){
   {decks.length>1&&(tab===0||tab===2||tab===3)&&<DeckSwitch decks={decks} current={current.id} onChange={chooseDeck}/>}
   {tab===0&&<Home deck={current} cards={deckCards} answers={deckAnswers} shuffle={state.settings.shuffle} start={start} library={name=>{setCategory(name);setTab(2)}}/>}
   {deck.length>0&&<div hidden={tab!==1}><Study key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)} active={tab===1}/></div>}
-  {tab===2&&<Library key={current.id} deck={current} cards={deckCards} answers={deckAnswers} initialCategory={category}/>}
+  {tab===2&&<Library key={current.id} deck={current} cards={deckCards} answers={deckAnswers} initialCategory={category} onStudy={begin}/>}
   {tab===3&&<Stats key={current.id} deck={current} shared={decks.length>1} cards={deckCards} answers={deckAnswers} settings={state.settings} onSettings={settings} onReset={reset}/>}
  </>}</main>
  <nav className="bottom-nav" aria-label="주 메뉴"><div>{tabs.map(([icon,label],i)=><button key={label} aria-current={tab===i?'page':undefined} onClick={()=>select(i)}><Icon name={icon} size={21}/><span>{label}</span></button>)}</div></nav>
