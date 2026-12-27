@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import BackupFiles from '../components/BackupFiles'
 import { CLOUD_LABEL } from '../components/Cloud'
-import { STATUS_KIND_NAMES, formatBytes, minutesLeft } from '../lib/common'
+import { STATUS_KIND_NAMES, formatChars, minutesLeft } from '../lib/common'
 import type { StatusEvent } from '../lib/common'
 import { logProblem, statusLog, usageView } from '../lib/status'
 import { syncNow, tokenExp, useCloud } from '../lib/sync'
@@ -37,19 +37,19 @@ export default function StorageStatus() {
 
     <section className="st-card" aria-labelledby="st-storage">
       <h2 id="st-storage">브라우저 저장 공간</h2>
-      <p>같은 주소의 앱들이 브라우저 저장 공간을 함께 써요. 보통 주소마다 약 5 MiB 예요.</p>
+      <p>같은 주소의 앱들이 브라우저 저장 공간을 함께 써요. 키와 값의 UTF-16 길이로 비율을 추정해요.</p>
       {usage ? <div className="st-scroll"><table className="st-table">
         <caption className="visually-hidden">pauly-archive.github.io 앱별 브라우저 저장 공간 사용량</caption>
         <thead><tr><th scope="col">앱</th><th scope="col">항목</th><th scope="col">크기</th></tr></thead>
         <tbody>{usage.rows.map(r => {
           const mine = r === usage.mine
           return <tr key={r.app} className={mine ? 'st-mine' : undefined}>
-            <th scope="row">{r.app}{mine && <span className="st-tag">이 앱</span>}</th><td>{r.keys}개</td><td>{formatBytes(r.bytes)}</td>
+            <th scope="row">{r.app}{mine && <span className="st-tag">이 앱</span>}</th><td>{r.keys}개</td><td>{formatChars(r.chars)}</td>
           </tr>
         })}</tbody>
-        <tfoot><tr><th scope="row">합계</th><td>{keys}개</td><td>{formatBytes(usage.total)}, 약 5 MiB 의 {usage.percent}%</td></tr></tfoot>
+        <tfoot><tr><th scope="row">합계</th><td>{keys}개</td><td>{formatChars(usage.total)}, 5,242,880자의 {usage.percent}%</td></tr></tfoot>
       </table></div> : <p className="st-warn">브라우저 저장 공간을 읽지 못했어요. 저장소를 막아 둔 설정이면 기록이 남지 않아요.</p>}
-      <p className="st-muted">크기는 글자 하나를 2바이트로 센 대략값이고 실제 한도는 브라우저마다 달라요. 다른 앱의 기록은 보여 주기만 하고 지우지 않아요.</p>
+      <p className="st-muted">실제 한도는 브라우저마다 달라요. 다른 앱의 기록은 보여 주기만 하고 지우지 않아요.</p>
       <div className="st-actions"><button type="button" className="st-btn" onClick={() => setUsage(usageView())}>다시 계산</button></div>
     </section>
 

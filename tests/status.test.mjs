@@ -27,7 +27,7 @@ const { saveProgress } = await import('../src/lib/scope.ts')
 const token = id => 'x.' + Buffer.from(JSON.stringify({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.x'
 const sample = n => ({ answers: [{ cardId: n, known: true, at: '2026-12-20T10:00:00Z' }], settings: { dark: false, shuffle: true } })
 
-test('같은 주소 앱별 사용량과 합계와 5 MiB 대비 비율을 셉니다', () => {
+test('같은 주소 앱별 사용량과 합계와 5,242,880자 대비 비율을 셉니다', () => {
   const s = new MemoryStorage()
   s.setItem('certdeck:aice:v1', 'x'.repeat(100))
   s.setItem('certdeck:status-log', '[]')
@@ -36,9 +36,9 @@ test('같은 주소 앱별 사용량과 합계와 5 MiB 대비 비율을 셉니�
   const v = St.usageView(s)
   assert.equal(v.mine.app, 'certdeck')
   assert.equal(v.mine.keys, 2)
-  assert.equal(v.mine.bytes, ('certdeck:aice:v1'.length + 100 + 'certdeck:status-log'.length + 2) * 2)
+  assert.equal(v.mine.chars, ('certdeck:aice:v1'.length + 100 + 'certdeck:status-log'.length + 2))
   assert.equal(v.rows.find(r => r.app === '기타').keys, 1)
-  assert.equal(v.total, v.rows.reduce((a, r) => a + r.bytes, 0))
+  assert.equal(v.total, v.rows.reduce((a, r) => a + r.chars, 0))
   assert.equal(v.percent, Math.round(v.total / (5 * 1024 * 1024) * 1000) / 10)
   assert.deepEqual(v.rows.map(r => r.app), [...C.KNOWN_APPS, '기타'])
 })

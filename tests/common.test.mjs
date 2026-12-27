@@ -20,12 +20,12 @@ test('저장 공간 계산', () => {
   const s = mem({ 'art-lab:theme': 'light', 'great-scott-theme': 'dark', 'music-lab-progress': 'x', 'other': 'yy', 'certdeck:aice:v1': '{}' })
   const rows = C.storageUsage(s)
   const by = Object.fromEntries(rows.map(r => [r.app, r]))
-  assert.equal(by['art-lab'].bytes, ('art-lab:theme'.length + 5) * 2)
+  assert.equal(by['art-lab'].chars, ('art-lab:theme'.length + 5))
   assert.equal(by['great-scott-map'].keys, 1)
   assert.equal(by['music-lab'].keys, 1)
   assert.equal(by['기타'].keys, 1)
-  assert.equal(C.totalBytes(rows), rows.reduce((a, r) => a + r.bytes, 0))
-  assert.equal(C.formatBytes(1536), '1.5 KB')
+  assert.equal(C.totalChars(rows), rows.reduce((a, r) => a + r.chars, 0))
+  assert.equal(C.formatChars(1536), '1,536자')
 })
 test('최근 문제 기록', () => {
   const s = mem()
@@ -41,3 +41,8 @@ test('최근 문제 기록', () => {
   assert.equal(C.minutesLeft(Date.now() / 1000 + 600), 10)
   assert.equal(C.minutesLeft(1), null)
 })
+
+test('키와 값을 합쳐 5242880자이면 기준의 100%입니다', () => {
+  const rows = C.storageUsage({ length: 1, key: () => '가', getItem: () => 'a'.repeat(5242879) });
+  assert.equal(C.totalChars(rows) / C.STORAGE_REFERENCE_CHARS * 100, 100)
+});

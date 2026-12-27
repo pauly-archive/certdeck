@@ -1,7 +1,7 @@
 // 저장 상태 화면에 쓰는 값: 최근 문제 기록과 같은 주소의 앱별 브라우저 저장 공간 사용량.
 // 최근 문제는 이 기기에만 두고(동기화하지 않음) 계정이 아니라 앱 전체에 하나입니다.
 import { APP } from './scope.ts'
-import { STORAGE_LIMIT_BYTES, createStatusLog, storageUsage, totalBytes } from './common.ts'
+import { STORAGE_REFERENCE_CHARS, createStatusLog, storageUsage, totalChars } from './common.ts'
 import type { StatusKind, UsageRow } from './common.ts'
 
 export const STATUS_LOG_KEY = APP + ':status-log'
@@ -20,13 +20,13 @@ export function logProblem(kind: StatusKind, message: string) {
 
 export interface UsageView { rows: UsageRow[]; total: number; percent: number; mine: UsageRow }
 
-/** 앱별 사용량과 합계와 약 5 MiB 대비 비율. 저장 공간을 읽지 못하면 null 입니다. */
+/** 앱별 사용량과 합계와 5,242,880자 대비 비율. 저장 공간을 읽지 못하면 null 입니다. */
 export function usageView(storage: Pick<Storage, 'length' | 'key' | 'getItem'> | null = local()): UsageView | null {
   if (!storage) return null
   try {
     const rows = storageUsage(storage)
-    const total = totalBytes(rows)
-    return { rows, total, percent: Math.round((total / STORAGE_LIMIT_BYTES) * 1000) / 10, mine: rows.find(r => r.app === APP) }
+    const total = totalChars(rows)
+    return { rows, total, percent: Math.round((total / STORAGE_REFERENCE_CHARS) * 1000) / 10, mine: rows.find(r => r.app === APP) }
   } catch {
     return null
   }

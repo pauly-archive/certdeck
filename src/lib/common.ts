@@ -66,9 +66,9 @@ export function cleanKeys(data: Record<string, unknown>): Record<string, unknown
 
 /**
  * 같은 주소(https://pauly-archive.github.io)의 앱은 localStorage 를 함께 씁니다.
- * MDN 기준 주소마다 약 5 MiB 입니다. 정확한 한도는 브라우저마다 다릅니다.
+ * 비율 계산용 기준이며 실제 바이트 한도가 아닙니다. 정확한 한도는 브라우저마다 다릅니다.
  */
-export const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024
+export const STORAGE_REFERENCE_CHARS = 5 * 1024 * 1024
 
 export const KNOWN_APPS = ['music-lab', 'art-lab', 'cooking-lab', 'travel-lab', 'certdeck', 'great-scott-map'] as const
 const EXTRA_PREFIXES: Record<string, string> = { 'great-scott-theme': 'great-scott-map' }
@@ -78,31 +78,28 @@ export function appOfKey(key: string): string {
   return KNOWN_APPS.find((a) => key.startsWith(a + ':') || key.startsWith(a + '-')) ?? '기타'
 }
 
-export interface UsageRow { app: string; bytes: number; keys: number }
+export interface UsageRow { app: string; chars: number; keys: number }
 
-/** 앱별로 키 수와 대략의 크기를 셉니다. 글자 하나를 2바이트(UTF-16)로 셉니다. */
+/** 앱별로 키 수와 대략의 크기를 셉니다. 키와 값의 UTF-16 코드 단위 수를 더합니다. */
 export function storageUsage(storage: Pick<Storage, 'length' | 'key' | 'getItem'>): UsageRow[] {
-  const rows = new Map<string, { bytes: number; keys: number }>()
+  const rows = new Map<string, { chars: number; keys: number }>()
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i)
     if (key === null) continue
     const value = storage.getItem(key) ?? ''
     const app = appOfKey(key)
-    const row = rows.get(app) ?? { bytes: 0, keys: 0 }
-    row.bytes += (key.length + value.length) * 2
+    const row = rows.get(app) ?? { chars: 0, keys: 0 }
+    row.chars += key.length + value.length
     row.keys += 1
     rows.set(app, row)
   }
-  return [...KNOWN_APPS, '기타'].map((app) => ({ app, ...(rows.get(app) ?? { bytes: 0, keys: 0 }) }))
+  return [...KNOWN_APPS, '기타'].map((app) => ({ app, ...(rows.get(app) ?? { chars: 0, keys: 0 }) }))
 }
 
-export const totalBytes = (rows: UsageRow[]) => rows.reduce((s, r) => s + r.bytes, 0)
+export const totalChars = (rows: UsageRow[]) => rows.reduce((s, r) => s + r.chars, 0)
 
-/** 1234 -> "1.2 KB", 1048576 -> "1.0 MB" */
-export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  return `${(n / 1024 / 1024).toFixed(1)} MB`
+export function formatChars(n: number): string {
+  return `${n.toLocaleString('ko-KR')}자`
 }
 
 // ---------- 최근 문제 기록 ----------

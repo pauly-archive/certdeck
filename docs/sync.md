@@ -103,12 +103,12 @@ GitHub Pages 웹 버전이 학습 기록을 저장하고 공통 서버 pauly-api
 
 | 구역 | 보여 주는 것 |
 | --- | --- |
-| 브라우저 저장 공간 | 같은 주소(pauly-archive.github.io)의 앱별 항목 수와 대략의 크기 표. 이 앱 줄에 이 앱 표시를 붙이고 합계와 약 5 MiB 대비 비율을 보여 줍니다. 다른 앱의 기록은 보여 주기만 하고 지우지 않습니다 |
+| 브라우저 저장 공간 | 같은 주소(pauly-archive.github.io)의 앱별 항목 수와 대략의 크기 표. 이 앱 줄에 이 앱 표시를 붙이고 합계와 5,242,880자 대비 비율을 보여 줍니다. 다른 앱의 기록은 보여 주기만 하고 지우지 않습니다 |
 | 동기화 | 상태, 연결된 계정, 마지막 동기화 시각, 로그인 남은 시간(토큰 exp 기준), 로그인했을 때만 지금 동기화 버튼 |
 | 최근 문제 | 저장 공간 부족, 동기화 오류, 기록 충돌, 로그인 만료나 거절, 가져오기 실패를 최근 20개까지. 비우기 버튼 |
 | 기록 파일 | 내보내기, 가져오기, 충돌 사본 내려받기(있을 때만) |
 
-- 크기는 키와 값의 글자 수에 2바이트를 곱한 대략값입니다. 같은 주소의 앱들이 저장 공간을 함께 쓰고 보통 주소마다 약 5 MiB 라는 안내는 MDN 의 [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria#web_storage) 문서("Browsers can store up to 5 MiB of local storage, and 5 MiB of session storage per origin.")를 따릅니다. 실제 한도는 브라우저마다 다릅니다
+- 키와 값의 UTF-16 길이를 더해 5,242,880자 기준으로 비율을 추정합니다. 실제 한도는 브라우저마다 다릅니다. [MDN의 저장 문자열 설명](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)을 참고합니다.
 - 최근 문제는 `certdeck:status-log` 키 하나에 앱 전체로 남깁니다. 계정 공간이 아니고 동기화하지 않으며(`LOCAL_ONLY` 에 넣음) 기록 파일에도 넣지 않습니다. 같은 문제가 1분 안에 다시 오면 시각만 바꿉니다. 저장 공간이 가득 차 쓰지 못하면 그 페이지가 열려 있는 동안 메모리에만 둡니다
 - 문제는 기존 오류 처리 자리에서 남깁니다. 동기화 오류와 충돌과 401 응답은 `src/lib/sync.ts`, 학습 기록 저장 공간 부족은 `src/lib/browser.ts` 가 보내는 `certdeck:storage-error` 이벤트, 학습 기록을 불러오지 못한 때는 `src/App.tsx`, 말하기 결과 저장 실패는 `src/speaking/resultStore.ts`, 가져오기 실패는 기록 파일 구역입니다
 
