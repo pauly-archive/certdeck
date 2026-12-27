@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440">
+<title>대기실의 긴 의자와 여행 가방</title>
+<path fill="#d8e2e3" d="M0 0h720v440H0z"/>
+<path fill="#a9b8ba" d="M0 315h720v125H0z"/>
+<path stroke="#73898d" stroke-width="9" d="M0 313h720"/>
+<path stroke="#cbd6d8" stroke-width="3" d="M0 365h720M0 421h720M140 320L45 440m274-120-16 120m197-120 92 120"/>
+<circle cx="206" cy="93" r="54" stroke="#324656" stroke-width="10" fill="#fff"/>
+<path stroke="#324656" stroke-width="5" fill="none" d="M206 47v9m0 74v9m-46-46h9m74 0h9m-64-23 18 23 33 12"/>
+<path stroke="#354651" stroke-width="17" d="M78 202v160m277-160v160"/>
+<path fill="#986542" d="M26 183h373v31H26zm0 38h373v31H26zm-8 55h390v21H18z"/>
+<path fill="#c68b5e" d="M18 276l23-20h344l23 20z"/>
+<ellipse fill="#e8bb67" cx="139" cy="260" rx="72" ry="11"/>
+<path fill="#f3d58a" d="M91 256l13-39q34-12 70 0l12 39z"/>
+<path stroke="#683a31" stroke-width="10" d="M94 246q48 5 89 0"/>
+<g stroke="#283d4b" stroke-width="10" fill="none"><path d="M469 197v-91h56v91m77 62v-72h38v72"/></g>
+<g fill="#283d4b"><circle cx="450" cy="370" r="12"/><circle cx="543" cy="370" r="12"/><circle cx="597" cy="381" r="11"/><circle cx="655" cy="381" r="11"/></g>
+<rect x="427" y="175" width="140" height="188" rx="23" fill="#376898"/>
+<rect x="577" y="237" width="97" height="139" rx="18" fill="#ab5940"/>
+<path stroke="#6c98bf" stroke-width="9" stroke-linecap="round" d="M455 203v132m28-132v132m28-132v132m28-132v132"/>
+<path stroke="#d78f75" stroke-width="7" stroke-linecap="round" d="M599 258v96m26-96v96m26-96v96"/>
+</svg>

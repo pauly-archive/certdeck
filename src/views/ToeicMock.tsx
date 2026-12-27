@@ -259,7 +259,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
     </details>
     <div className="sp-options">
       <fieldset className="sp-choice"><legend>회차</legend>
-        {TOEIC_SETS.map(s => <label key={s.id}><input type="radio" name="toeic-set" checked={setId === s.id} onChange={() => setSetId(s.id)} />{s.title}</label>)}
+        {TOEIC_SETS.map(s => <label key={s.id}><input type="radio" name="toeic-set" checked={setId === s.id} onChange={() => setSetId(s.id)} /><span><b>{s.title}</b> {s.topics}</span></label>)}
       </fieldset>
       <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canUseRecognition(captureSettings.mode)} onChange={e => setListen(e.target.checked)} />답변을 영어 글로 인식하기</label>
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>

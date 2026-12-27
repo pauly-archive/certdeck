@@ -51,6 +51,7 @@ export interface ToeicSchedule {
 export interface ToeicSet {
   id: string
   title: string
+  topics: string
   interview: string
   call: string
   schedule: ToeicSchedule
@@ -104,6 +105,7 @@ export const TOEIC_SETS: ToeicSet[] = [
   {
     id: 'a',
     title: '모의고사 1회',
+    topics: '공공 도서관, 마케팅 워크숍',
     interview: 'Imagine that a community magazine is preparing an article about public libraries. You have agreed to answer some questions in a telephone interview.',
     call: "Hi, this is Olivia Grant. I signed up for the marketing workshop, but I can't find the schedule. Could you answer a few questions for me?",
     schedule: {
@@ -137,6 +139,7 @@ export const TOEIC_SETS: ToeicSet[] = [
   {
     id: 'b',
     title: '모의고사 2회',
+    topics: '주말여행, 출장 일정',
     interview: 'Imagine that a travel magazine is doing research in your country. You have agreed to take part in a telephone interview about weekend trips.',
     call: "Hi, it's Mark. I'm on my way to the airport, and I don't have my itinerary with me. Can you help me with a few details?",
     schedule: {
@@ -170,6 +173,7 @@ export const TOEIC_SETS: ToeicSet[] = [
   {
     id: 'c',
     title: '모의고사 3회',
+    topics: '운동 습관, 신입 사원 교육',
     interview: 'Imagine that a health magazine is preparing an article about exercise habits. You have agreed to take part in a telephone interview about exercise.',
     call: "Hi, this is Ryan Cho. I'm starting work next Monday, and I'd like to check a few details about the orientation.",
     schedule: {
@@ -203,6 +207,7 @@ export const TOEIC_SETS: ToeicSet[] = [
   {
     id: 'd',
     title: '모의고사 4회',
+    topics: '장보기, 지역 수리 행사',
     interview: 'A local newspaper is interviewing residents about the way they buy food. You have agreed to answer a few questions by phone.',
     call: 'Hello, I signed up for the repair fair at Brook Hall. Could you check the program for me?',
     schedule: {
@@ -230,6 +235,71 @@ export const TOEIC_SETS: ToeicSet[] = [
       { no: 9, kind: 'info', text: 'A friend told me to buy some tools before the fair. Do I need to do that?', sample: 'No, the organizers will supply the tools. Please bring the item you would like to repair.' },
       { no: 10, kind: 'info', text: 'I want to learn how to fix my clothes. Could you give me the times and locations of both clothing workshops?', sample: 'Both workshops are in Studio B. The first one, on replacing a zipper, starts at eleven thirty in the morning. The second workshop begins at two thirty in the afternoon and covers how to repair torn pockets.' },
       { no: 11, kind: 'opinion', text: 'Should public libraries lend tools and household equipment as well as books? Explain your opinion with reasons and examples.', sample: 'I think libraries should lend tools if they have enough space. Many people only need a tool for a single project. When I moved into my apartment, for example, I bought a drill to put up two shelves. I have not used it since then. Borrowing one would have saved money and storage space. A lending program could also help people try a new hobby. Someone could borrow a sewing machine for a weekend before deciding whether to buy one. I would start with a small collection and ask borrowers which items they found most useful.' },
+    ],
+  },
+  {
+    id: 'e',
+    title: '모의고사 5회',
+    topics: '당일 여행, 강변 축제',
+    interview: 'A travel magazine is asking readers about short trips. You have agreed to take part in a telephone interview.',
+    call: 'Hello, I have a ticket for the river festival. I left my program at home and would like to check a few details.',
+    schedule: {
+      title: 'Willow River Festival',
+      notes: ['June 14', 'All boat rides are included in the ticket price. Reserve a seat at the information desk.'],
+      head: ['Start time', 'Event', 'Meeting point'],
+      rows: [
+        ['9:00 A.M.', 'Welcome Breakfast', 'Garden'],
+        ['10:15 A.M.', 'Wildlife Boat Ride', 'North Pier'],
+        ['11:30 A.M.', 'Bridge Walking Tour', 'Clock Tower'],
+        ['1:00 P.M.', 'Outdoor Concert', 'Garden'],
+        ['3:45 P.M.', 'Historic Boat Ride', 'South Pier'],
+        ['5:00 P.M.', 'Closing Ceremony', 'Clock Tower'],
+      ],
+    },
+    questions: [
+      { no: 1, kind: 'read', text: 'Thank you for calling the West Hill swimming pool. The indoor pool will close early this Friday so that our staff can prepare for a regional competition. The outdoor pool will remain open until sunset. If you normally attend the evening exercise class, please meet your instructor outside the main entrance at six.', sample: '' },
+      { no: 2, kind: 'read', text: 'Passengers traveling to Oak Valley should board the first three cars of this train. The station platform at Oak Valley is shorter than the platforms at our other stops. If you need help moving your luggage, please speak to a member of the crew. We will leave in approximately seven minutes.', sample: '' },
+      { no: 3, kind: 'picture', text: '', picture: { src: 'speaking/pier.svg', alt: '나무 부두 왼쪽에 작은 배 두 척이 떠 있습니다. 물 건너 언덕이 보이고 부두 기둥에는 구명환이 걸려 있습니다.' }, sample: 'Two small boats are floating beside a wooden dock. The yellow boat is closer to me than the red one. On the right, a life ring is hanging on a post. Across the water there are several green hills. I cannot see anyone on the dock.' },
+      { no: 4, kind: 'picture', text: '', picture: { src: 'speaking/pottery.svg', alt: '창가의 나무 탁자에 키가 큰 꽃병과 손잡이가 달린 컵 두 개가 놓여 있습니다. 탁자 아래에는 상자가 있습니다.' }, sample: 'In the middle of the picture there is a tall vase on a wooden table. Two cups with handles are sitting to the right of the vase. On the left I can see a large window. There is also a cardboard box under the table.' },
+      { no: 5, kind: 'respond', text: 'When did you last take a day trip, and where did you go?', sample: 'Last month I went to a small town on the coast. I took a train there with my sister.' },
+      { no: 6, kind: 'respond', text: 'Would you rather leave early in the morning or after lunch for a day trip? Why?', sample: 'I prefer leaving early because museums are usually quieter when they open. I also have more time to explore.' },
+      { no: 7, kind: 'respond', text: 'What advice would you give someone who wants to explore your area in just one day?', sample: 'I would start at the station and rent a bicycle. There is a path along the river that goes past the biggest park and the old market. You can stop for lunch at the market, then ride back through the park before it gets dark.' },
+      { no: 8, kind: 'info', text: 'When does the walking tour begin, and where should I meet the guide?', sample: 'The bridge walking tour starts at eleven thirty in the morning. Please meet the guide at the clock tower.' },
+      { no: 9, kind: 'info', text: 'I heard I have to pay extra for a boat ride. Is that correct?', sample: 'No, your ticket covers all boat rides. You just need to reserve a seat at the information desk.' },
+      { no: 10, kind: 'info', text: 'Could you describe both boat rides, including when and where each one starts?', sample: 'The wildlife boat ride leaves from the North Pier at ten fifteen in the morning. The historic boat ride leaves from the South Pier at three forty-five in the afternoon. Please note that they leave from different piers.' },
+      { no: 11, kind: 'opinion', text: 'Should towns close some downtown streets to cars on weekends? Give specific reasons for your opinion.', sample: 'I support closing a few streets on weekends if people can still reach the area by bus. My neighborhood has a narrow shopping street where people often step into traffic to pass each other. On market days the town closes that street, and parents can walk safely with their children. Local shops also have room to put tables outside. However, some residents need to travel by car. I would keep the side streets open and provide a drop-off point near each end of the market.' },
+    ],
+  },
+  {
+    id: 'f',
+    title: '모의고사 6회',
+    topics: '기술 배우기, 요리 강좌',
+    interview: 'A community center is planning a series of evening courses. A staff member is calling you to ask about learning new skills.',
+    call: 'Hi, I am interested in the kitchen workshops at Pine Street Center. May I ask about the schedule?',
+    schedule: {
+      title: 'Pine Street Center Cooking Day',
+      notes: ['October 9', 'Bring an apron. Ingredients are provided. Each class lasts one hour.'],
+      head: ['Start time', 'Class', 'Teacher'],
+      rows: [
+        ['9:15 A.M.', 'Fresh Pasta', 'Leo Park'],
+        ['10:45 A.M.', 'Vegetable Soup', 'Anna Reed'],
+        ['12:15 P.M.', 'Salad Dressings', 'Sam Bell'],
+        ['2:00 P.M.', 'Apple Pie', 'Anna Reed'],
+        ['3:30 P.M.', 'Bread Rolls', 'Leo Park'],
+      ],
+    },
+    questions: [
+      { no: 1, kind: 'read', text: 'The new branch of Maple Street Books opens tomorrow beside the city garden. To celebrate, a local illustrator will teach visitors how to draw animals using simple shapes. Paper and pencils will be available at the front desk. Children under the age of ten must attend with an adult. The lesson starts at noon.', sample: '' },
+      { no: 2, kind: 'read', text: 'Before you leave the conference room, please check the tables for any personal belongings. Our next session will take place in the building across the courtyard. Volunteers in green jackets will be waiting by the doors to show you the way. Coffee and fruit will be served when you arrive.', sample: '' },
+      { no: 3, kind: 'picture', text: '', picture: { src: 'speaking/luggage.svg', alt: '긴 의자 옆에 손잡이를 뽑은 여행 가방 두 개가 세워져 있습니다. 의자 위에 모자가 있고 벽에 시계가 있습니다.' }, sample: 'This looks like a waiting area. A hat is on a long bench on the left. Two suitcases are standing side by side on the right, and both handles are extended. The larger suitcase is blue. There is a round clock on the wall above the bench.' },
+      { no: 4, kind: 'picture', text: '', picture: { src: 'speaking/seedlings.svg', alt: '유리 온실의 선반 위에 작은 화분 세 개가 나란히 놓여 있습니다. 오른쪽 바닥에는 물뿌리개가 보입니다.' }, sample: 'I think this picture was taken in a greenhouse. Three small plants are growing in pots on a shelf. The plant in the middle is the tallest. There is a watering can on the floor to the right. I can see the metal frame of the glass roof.' },
+      { no: 5, kind: 'respond', text: 'What skill would you like to learn, and how much time could you spend on it each week?', sample: 'I would like to learn how to bake bread. I could spend about three hours on it every Sunday.' },
+      { no: 6, kind: 'respond', text: 'Do you prefer to learn a new skill in a group or on your own? Why?', sample: 'I like learning in a group because other people ask questions I would never think of. I learn from their mistakes too.' },
+      { no: 7, kind: 'respond', text: 'What could a teacher do to help beginners feel comfortable in their first class?', sample: 'I think the teacher should give everyone a simple task they can finish quickly. For example, in my first sewing class we made a small bag from two pieces of cloth. Having something useful to take home made me feel confident enough to try a harder project.' },
+      { no: 8, kind: 'info', text: 'Who teaches the fresh pasta class, and when does it finish?', sample: 'Leo Park teaches fresh pasta. It starts at nine fifteen and lasts one hour, so it ends at ten fifteen in the morning.' },
+      { no: 9, kind: 'info', text: 'I was told to buy ingredients before I arrive. What should I bring?', sample: 'The center provides the ingredients, so you only need to bring an apron.' },
+      { no: 10, kind: 'info', text: 'I enjoyed a class with Anna Reed last year. Could you tell me about both of her classes this time?', sample: 'Anna Reed teaches vegetable soup at ten forty-five in the morning and apple pie at two in the afternoon. Each lesson lasts an hour, so you have time for lunch between the two classes.' },
+      { no: 11, kind: 'opinion', text: 'Is it better for a community center to offer several short workshops or one long course on a single topic? Support your choice with examples.', sample: 'I would choose several short workshops. Many people in my neighborhood work different hours each week, so they cannot promise to attend a class every Tuesday for two months. A short workshop lets them pick a day that fits their schedule. It also gives beginners a chance to try something before spending money on equipment. For instance, I once took a short photography class and discovered that I preferred drawing. A longer course can help people improve, but I think a community center should first make it easy to get started.' },
     ],
   },
 ]

@@ -23,7 +23,7 @@ test('TOEIC Speaking 유형별 시간과 배점이 ETS 안내서와 같습니다
 })
 
 test('회차마다 11문항과 진행 단계가 실제 순서를 따릅니다', () => {
-  assert.ok(T.TOEIC_SETS.length >= 4)
+  assert.deepEqual(T.TOEIC_SETS.slice(0, 6).map(s => s.id), ['a', 'b', 'c', 'd', 'e', 'f'])
   assert.equal(new Set(T.TOEIC_SETS.map(s => s.id)).size, T.TOEIC_SETS.length)
   const pictures = T.TOEIC_SETS.flatMap(s => s.questions.filter(q => q.kind === 'picture').map(q => q.picture.src))
   assert.equal(new Set(pictures).size, pictures.length, '회차끼리 그림을 다시 쓰지 않습니다')
@@ -290,4 +290,21 @@ test('말하기 탭 잠금 해제는 1시간 뒤 풀립니다', () => {
   assert.ok(!L.stillOpen(String(now + 60_000), now), '앞으로의 시각은 받지 않습니다')
   const lock = readFileSync(new URL('../src/speaking/lock.ts', import.meta.url), 'utf8')
   assert.ok(lock.includes('sessionStorage') && !lock.includes('document.cookie') && !lock.includes('localStorage'))
+})
+
+test('새 회차와 기존 회차의 결과는 저장 후에도 회차별 최고 점수를 구분합니다', () => {
+  const memory = new Map()
+  const storage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value) }
+  const scores = T.TOEIC_SETS.slice(0, 6).map(({ id, title, topics }, index) => {
+    assert.ok(topics.trim())
+    return { test: 'toeic', id: 'run-' + id, at: '2026-12-27T00:00:00Z', setId: id, title, total: 20 + index, max: T.maxRaw(), rated: 11 }
+  })
+  R.storeResults(storage, 'test:', scores.slice(0, 4))
+  const previous = R.loadResults(storage, 'test:')
+  const updated = scores.slice(4).reduce(R.addResult, previous)
+  R.storeResults(storage, 'test:', updated)
+  const records = R.loadResults(storage, 'test:')
+  assert.deepEqual(records.slice(2), previous)
+  assert.deepEqual(R.bestToeic(records), { a: 20, b: 21, c: 22, d: 23, e: 24, f: 25 })
+  assert.deepEqual(R.loadResults(storage, 'another:'), [])
 })
