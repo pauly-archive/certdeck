@@ -267,7 +267,7 @@ test('모의고사 결과는 최신순으로 50개까지 남기고 깨진 항목
   assert.deepEqual(R.loadResults(storage, 'certdeck:'), [], '다른 계정 기록은 읽지 않습니다')
 })
 
-test('모의고사 결과는 동기화 대상에 들어가지 않습니다', () => {
+test('모의고사 결과 키를 일반 학습 기록 동기화에 직접 넣지 않습니다', () => {
   const sync = readFileSync(new URL('../src/lib/sync.ts', import.meta.url), 'utf8')
   assert.ok(!sync.includes('speaking-results'))
 })

@@ -82,7 +82,7 @@ export default function App(){
     onClick={()=>settings({...state.settings,dark:!state.settings.dark}).catch(()=>notify('설정을 저장하지 못했어요. 다시 시도해 주세요.'))}>
    <Icon name={state?.settings.dark?'sun':'moon'} size={16}/><span>{state?.settings.dark?'라이트 모드':'다크 모드'}</span></button>
  </div></header>
- <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud onStatus={()=>setTab(5)}/>}{tab===4&&<Speaking initial={speakTest}/>}{tab===5&&<StorageStatus/>}{!state?tab<4&&<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
+ <main className="workspace">{import.meta.env.MODE==='pages'&&<Cloud onStatus={()=>setTab(5)}/>}{tab===4&&<Speaking key={owner()} initial={speakTest}/>}{tab===5&&<StorageStatus/>}{!state?tab<4&&<div className="loading-panel">{fail?<><p>학습 기록을 불러오지 못했어요.</p><button onClick={load}>다시 불러오기</button></>:'학습 카드를 불러오는 중이에요…'}</div>:<>
   {decks.length>1&&(tab===0||tab===2||tab===3)&&<DeckSwitch decks={decks} current={current.id} onChange={chooseDeck}/>}
   {tab===0&&<Home deck={current} cards={deckCards} answers={deckAnswers} shuffle={state.settings.shuffle} start={start} library={name=>{setCategory(name);setTab(2)}}/>}
   {deck.length>0&&<div hidden={tab!==1}>{current.id==='history'?<HistoryQuiz key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)}/>:<Study key={round} deck={deck} onAnswer={onAnswer} onRetry={begin} onHome={()=>setTab(0)} active={tab===1}/> } </div>}

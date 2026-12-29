@@ -14,6 +14,8 @@ import SpeakingTrend from './SpeakingTrend'
 import { TOEIC_SETS } from '../speaking/toeic'
 import { bestToeic } from '../speaking/results'
 import type { RoleplayResult, SpeakingResult } from '../speaking/results'
+import ListSync from '../lib/ListSync'
+import { owner } from '../lib/scope'
 import { deleteSpeakingResult, readSpeakingResults } from '../speaking/resultStore'
 import './speaking.css'
 
@@ -137,6 +139,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
     <SpeakingTrend results={results} />
     <section className="sp-history">
       <h2>최근 기록</h2>
+      <ListSync key={owner()} onUpdate={setResults}/>
       {results.length ? <>
         <table className="sp-table">
           <thead><tr><th>날짜</th><th>시험</th><th>결과</th><th><span className="sp-hidden">삭제</span></th></tr></thead>
@@ -152,7 +155,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
     </section>
     <ul className="sp-notes">
       <li>마이크를 허용하면 답변을 녹음해 끝난 뒤 다시 들을 수 있습니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>
-      <li>저장한 결과는 이 브라우저에만 남고 학습 기록이나 계정 동기화에는 넣지 않아요. 녹음은 저장하지 않아요.</li>
+      <li>계정 동기화를 켜면 이 계정의 저장 결과와 삭제가 연결된 기기에 반영됩니다. 녹음과 인식문은 보내지 않습니다.</li>
       <li>시험 형식의 출처는 <a href="https://www.ets.org/toeic/test-takers/about/speaking-writing.html" target="_blank" rel="noreferrer">ETS TOEIC Speaking</a>과 <a href="https://www.opic.or.kr/" target="_blank" rel="noreferrer">OPIc 공식 사이트</a>입니다.</li>
     </ul>
   </div>

@@ -55,7 +55,7 @@ test('동시 변경 충돌 및 서버 장애 때 기존 기록을 보존합니�
 })
 test('기록 삭제는 CertDeck 프로젝트만 요청합니다',async()=>{
  const s=fake();await connect(token('a'),s.f);saveProgress(sample(2));await syncNow(s.f);await withdraw({clearLocal:true},s.f)
- assert.equal(owner(),null);assert.equal(s.data.size,0);assert.match(s.calls.at(-1).u,/projects\/certdeck\/records\/data$/)
+ assert.ok(s.calls.some(x=>x.m==="DELETE" && x.u.endsWith("/records/speaking-v1")));assert.equal(owner(),null);assert.equal(s.data.size,0);assert.match(s.calls.at(-1).u,/projects\/certdeck\/records\/data$/)
 })
 test('새 탭에서도 계정 선택을 유지하고 토큰이 없으면 서버에 쓰지 않습니다',async()=>{
  const s=fake();await connect(token('a'),s.f);saveProgress(sample(2));await syncNow(s.f);const count=s.calls.length
@@ -73,4 +73,12 @@ test('로그아웃 뒤 기록은 게스트에만 저장하고 계정 기록과 �
  const s=fake();await connect(token('a'),s.f);saveProgress(sample(2));await syncNow(s.f);const count=s.calls.length,saved=JSON.stringify(s.data.get('a'))
  disconnect();assert.equal(owner(),null);saveProgress(sample(4));await syncNow(s.f)
  assert.deepEqual(records(null).progress,sample(4));assert.deepEqual(readProgress('a'),sample(2));assert.equal(s.calls.length,count);assert.equal(JSON.stringify(s.data.get('a')),saved)
+})
+test('선택하지 않은 말하기 결과는 일반 계정 저장에 포함되지 않습니다',async()=>{
+ const s=fake();await connect(token('a'),s.f)
+ const {recordPrefix}=await import('../src/lib/scope.ts')
+ localStorage.setItem(recordPrefix()+'speaking-results:v1',JSON.stringify([{test:'toeic',id:'sample-hidden',at:'2026-12-01',setId:'id',title:'title',total:1,max:3,rated:1}]))
+ saveProgress(sample(3));await syncNow(s.f)
+ assert.ok(!JSON.stringify(s.data.get('a')).includes('sample-hidden'))
+ assert.ok(!s.calls.some(x=>x.u.endsWith('/records/speaking-v1')))
 })

@@ -18,5 +18,6 @@ export function saveSpeakingResult(r: SpeakingResult) {
 export function deleteSpeakingResult(id: string): SpeakingResult[] {
   const next = removeResult(readSpeakingResults(), id)
   storeResults(localStorage, recordPrefix(), next)
+  window.dispatchEvent(new Event("speaking-results:v1:changed"))
   return next
 }

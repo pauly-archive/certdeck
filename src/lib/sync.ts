@@ -1,3 +1,4 @@
+import { RESULTS_NAME } from '../speaking/results.ts';
 import { createSession } from './session.ts';
 import { useSyncExternalStore } from 'react';
 import { APP, OWNER_KEY, onLocalChange, replaceLocal, owner, recordPrefix, records, selectOwner, validateRecords, progressKey, validProgress } from './scope.ts';
@@ -349,10 +350,15 @@ export async function withdraw(opts: { clearLocal?: boolean } = {}, fetcher: typ
   try {
     await running;
     if (generation !== epoch || currentOwner !== owner()) throw new Error('계정이 변경되었습니다.');
+    const results = await session.request(token, RECORD_URL.replace(/data$/, 'speaking-v1'), { method:'DELETE', headers:{ Authorization:'Bearer '+token } }, fetcher);
+    if (![204,404].includes(results.status) || generation!==epoch || owner()!==currentOwner) throw new Error('말하기 기록 삭제를 확인하지 못했습니다.');
+    const resultKey = recordPrefix()+RESULTS_NAME;
+    localStorage.removeItem(resultKey+':enabled');
+    localStorage.removeItem(resultKey+':baseline');
     const res = await session.request(token, RECORD_URL, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }, fetcher);
     if (res.status !== 204) throw new Error('탈퇴하지 못했습니다. 잠시 뒤 다시 해 주세요.');
     if (generation !== epoch || currentOwner !== owner()) return;
-    if (opts.clearLocal) { preserve(snapshot()); replaceLocal({}, LOCAL_ONLY); }
+    if (opts.clearLocal) { localStorage.removeItem(resultKey); preserve(snapshot()); replaceLocal({}, LOCAL_ONLY); }
     localStorage.removeItem(recordPrefix() + CLOUD_KEY);
     disconnect();
   } finally { if (generation === epoch) connecting = false; }

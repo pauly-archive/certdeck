@@ -1,5 +1,4 @@
-// Speaking mock test results. They stay in this browser only (inside the
-// account prefix when signed in) and are never sent to the server or synced.
+// 저장 결과만 계정별로 분리하며 선택 동기화에 사용합니다.
 
 export interface ToeicResult {
   test: 'toeic'
