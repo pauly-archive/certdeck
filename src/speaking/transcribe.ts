@@ -46,7 +46,7 @@ export function recognitionError(code: string, platform: Platform = detectPlatfo
     case 'unsupported': return '이 브라우저에서 음성 인식을 지원하지 않습니다.'
     case 'stalled': return '음성 인식이 계속 바로 끊깁니다. 마이크 테스트에서 다른 방식을 골라 보세요.'
     case 'deaf':
-      return '듣는 동안 인식된 말이 없습니다. 아이폰에서 알려진 오류일 수 있습니다. Safari 를 완전히 닫았다가 다시 열거나, 마이크 테스트에서 녹음 + 기기 내 영어 인식을 골라 주세요.'
+      return '듣는 동안 인식된 말이 없습니다. 아이폰에서 알려진 오류일 수 있습니다. 마이크 테스트에서 시작 소리를 켜거나, 마이크 테스트에서 녹음 + 기기 내 영어 인식을 골라 주세요.'
     default: return '음성 인식을 시작하거나 계속할 수 없습니다.'
   }
 }
@@ -79,6 +79,14 @@ export function joinResults(parts: ArrayLike<string>): string {
  * WebKit 버그 321436 댓글 8, 9 에서 확인된 우회 방법(세션마다 직전에 합성 음성, 그 끝 직후 start)을 따릅니다.
  * 보고된 방법은 들리는 음성이었고, 소리 없는 음성으로도 되는지는 실제 기기에서 확인하지 못했습니다.
  */
+export function audiblePrime() {
+  try { return sessionStorage.getItem('certdeck:audible-prime') === 'yes' } catch { return false }
+}
+export function setAudiblePrime(enabled: boolean) {
+  try { sessionStorage.setItem('certdeck:audible-prime', enabled ? 'yes' : 'no') } catch { /* 기본값 유지 */ }
+  return audiblePrime()
+}
+
 function primeSpeech(done: () => void) {
   const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { done(); return }
@@ -95,7 +103,7 @@ function primeSpeech(done: () => void) {
   try {
     const u = new SpeechSynthesisUtterance('Ready.')
     u.lang = 'en-US'
-    u.volume = 0
+    u.volume = audiblePrime() ? 0.25 : 0
     u.rate = 1.2
     u.onend = () => go('end')
     u.onerror = () => go('error')
@@ -239,7 +247,17 @@ export class Transcriber {
   }
 
   private arm(rec: Recognition) {
-    if (this.platform === 'ios') return // 아이폰에서는 세션을 끊지 않습니다.
+    if (this.platform === 'ios') {
+      if (this.watchdog) clearTimeout(this.watchdog)
+      if (!this.text) this.watchdog = setTimeout(() => {
+        if (this.active && !this.failed && this.rec === rec && !this.text) {
+          this.error = recognitionError('deaf', 'ios')
+          logSpeech('silent-hint')
+          this.onStatus?.()
+        }
+      }, 12000)
+      return
+    }
     if (this.watchdog) clearTimeout(this.watchdog)
     this.watchdog = setTimeout(() => {
       this.watchdog = null
@@ -280,7 +298,9 @@ export class Transcriber {
       if (this.rec !== rec) return
       const parts: string[] = []
       for (let i = 0; i < e.results.length; i++) parts.push(e.results[i]?.[0]?.transcript ?? '')
-      this.current = joinResults(parts)
+      const text = joinResults(parts)
+      if (!text && this.platform !== 'desktop') return
+      this.current = text
       if (!heard) logSpeech('first-result', Date.now() - startedAt)
       heard = true
       this.quickEnds = 0
@@ -304,6 +324,16 @@ export class Transcriber {
       }
       if (e.error === 'network') { this.error = recognitionError('network', this.platform); this.onStatus?.() }
       else if (e.error === 'no-speech' && !this.text) { this.error = recognitionError('no-speech', this.platform); this.onStatus?.() }
+      // 일부 안드로이드 브라우저는 오류 뒤 end를 보내지 않습니다.
+      if (this.platform === 'android' || this.platform === 'samsung') {
+        if (this.watchdog) clearTimeout(this.watchdog)
+        this.watchdog = setTimeout(() => {
+          if (!this.active || this.rec !== rec || this.failed) return
+          logSpeech('missing-end')
+          try { rec.abort() } catch { /* 이미 종료됨 */ }
+          if (this.rec === rec) rec.onend?.()
+        }, 1500)
+      }
       // no-speech, aborted 같은 일시적인 오류는 세션이 끝나면 다시 시작합니다.
     }
     rec.onend = () => {
@@ -328,6 +358,7 @@ export class Transcriber {
       }, delay)
     }
     this.rec = rec
+    if (this.platform !== 'desktop') this.arm(rec)
     try {
       if (this.useTrack && this.track?.readyState === 'live') rec.start(this.track)
       else rec.start()

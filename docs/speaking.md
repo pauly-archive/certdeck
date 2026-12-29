@@ -393,3 +393,7 @@ ACTFL 은 설문 항목을 공개하지 않습니다. 2026년 9월 응시 안내
 
 - 속도: 33.1초 음성을 CPU 한 스레드로 tiny.en q8 4.8초, base.en q8 7.7초, base.en 인코더 fp32 8.7초에 처리했습니다. 브라우저 WASM 은 이보다 느리고 기기에 따라 다릅니다.
 - 사용 라이브러리: [RNNoise WASM](https://github.com/shiguredo/rnnoise-wasm) (Apache 2.0), [Xiph RNNoise](https://github.com/xiph/rnnoise) (BSD). 라이선스 전문은 `public/licenses/`에 포함합니다.
+
+### 모바일 재시도
+
+아이폰은 12초간 결과가 없으면 듣기를 끊지 않고 안내합니다. 마이크 테스트에서 이 탭의 시작 소리를 직접 켤 수 있습니다. 기본은 무음이며 실제 기기별 효과는 확인이 필요합니다. 안드로이드는 오류 뒤 종료 통지가 1.5초간 없으면 인식을 다시 엽니다. 빈 결과가 이전 문장을 지우지 않게 합니다.

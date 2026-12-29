@@ -188,3 +188,37 @@ test('진단 기록에는 말한 내용이 들어가지 않고 개수가 제한�
   clearSpeechLog()
   assert.equal(speechEvents().length, 0)
 })
+
+test('모바일의 빈 중간 결과는 직전 문장을 지우지 않고 종료 이벤트 누락을 복구합니다', async t => {
+  withNavigator(t, {userAgent:'Android Chrome'})
+  const all = fakeSpeech(t)
+  const tr = new Transcriber()
+  tr.start()
+  all[0].say('keep this')
+  all[0].say('')
+  assert.equal(tr.text,'keep this')
+  all[0].onerror({error:'network'})
+  await waitFor(()=>all.length === 2,4000)
+  all[1].say('next')
+  assert.equal(tr.stop(),'keep this next')
+})
+
+test('아이폰의 시작 소리는 사용자가 켠 탭에서만 사용합니다', async t => {
+  withNavigator(t, {userAgent:IPHONE})
+  const old = Object.getOwnPropertyDescriptor(globalThis,'sessionStorage')
+  const data = new Map()
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}})
+  t.after(()=>{ if(old) Object.defineProperty(globalThis,'sessionStorage',old); else delete globalThis.sessionStorage })
+  const {setAudiblePrime}=await import('../src/speaking/transcribe.ts')
+  globalThis.SpeechSynthesisUtterance=class {}
+  t.after(()=>delete globalThis.SpeechSynthesisUtterance)
+  const volumes=[]
+  const all=fakeSpeech(t,{speechSynthesis:{speak(u){ volumes.push(u.volume);u.onend() }}})
+  assert.equal(setAudiblePrime(true),true)
+  const tr=new Transcriber()
+  tr.start()
+  assert.deepEqual(volumes,[0.25])
+  tr.stop()
+  all[0].end()
+  assert.equal(setAudiblePrime(false),false)
+})

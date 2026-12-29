@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { captureSettings, Recorder, unlockAudio } from '../speaking/media'
 import type { CaptureMode } from '../speaking/media'
-import { canTranscribe, Transcriber } from '../speaking/transcribe'
+import { canTranscribe, Transcriber, audiblePrime, setAudiblePrime } from '../speaking/transcribe'
 import { localSpeechSupported, transcribeRecording } from '../speaking/localSpeech'
 import { NOISE_LABELS, noiseReductionSupported, reduceRecordingNoise } from '../speaking/noiseReduction'
 import type { NoiseLevel } from '../speaking/noiseReduction'
@@ -21,6 +21,7 @@ export function modeOptions(platform: Platform): { value: CaptureMode; label: st
 }
 
 export default function MicTest({ onExit }: { onExit: () => void }) {
+  const [audible, setAudible] = useState(audiblePrime)
   const platform = detectPlatform()
   const MODES = modeOptions(platform)
   const [logText, setLogText] = useState('')
@@ -283,6 +284,10 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         </select>
       </label>
       <p className="sp-muted">소음 제거는 원본과 비교해 듣는 데만 씁니다. 영어 인식은 항상 원본 녹음으로 합니다. 카페 말소리를 섞어 시험해 보니 소음 제거를 거친 소리로 인식하면 오류가 3배 넘게 늘었습니다.</p>
+      {platform === 'ios' && <label className="sp-note">
+        <input type="checkbox" disabled={busy} checked={audible} onChange={e => setAudible(setAudiblePrime(e.target.checked))}/> 인식 시작 소리 켜기
+        <span> 두 번째 답변부터 인식되지 않을 때 사용합니다. 이 탭에서 애플 인식이 다시 시작될 때마다 짧게 Ready가 들립니다.</span>
+      </label>}
       {platform === 'ios' && <p className="sp-note">아이폰은 애플 음성 인식을 씁니다. 설정에서 Siri 또는 받아쓰기(일반 &gt; 키보드)를 켜 두세요. 아이폰에서 녹음과 실시간 인식을 함께 켜면 녹음이 무음이 되는 문제가 알려져 있어 기본값은 애플 음성 인식만입니다. 녹음도 남기려면 녹음 + 기기 내 영어 인식을 고르세요.</p>}
       <p className="sp-muted">장치 이름은 마이크를 허용한 뒤 표시될 수 있습니다. 일부 태블릿에서는 시스템이 입력 장치를 선택하며 영어 인식만 사용하면 시스템 기본 마이크를 씁니다.</p>
       <p className="sp-muted">녹음: {Recorder.supported() ? '지원' : '미지원'} / 브라우저 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'} / 기기 내 인식: {localSpeechSupported() ? '실행 가능 (모델 로드 필요)' : '미지원'}</p>
