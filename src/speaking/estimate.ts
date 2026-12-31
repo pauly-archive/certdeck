@@ -24,6 +24,7 @@ export interface Basis {
 
 export interface Answer {
   no: number
+  prompt?: string
   type: OpicType
   /** Recognized speech, or null when speech recognition was off */
   text: string | null
@@ -50,18 +51,36 @@ function count(text: string, re: RegExp): number {
   return (norm(text).match(re) ?? []).length
 }
 
-// Speech recognition gives no full stops, so a sentence is counted where a
-// subject starts a clause. Close to a person's count for spoken answers, not exact.
-const CLAUSE = /\b(?:i|i'm|i've|i'd|i'll|we|we're|we've|we'd|they|they're|they've|he|she|he's|she's|there's|it's|that's)\b|\b(?:there|it|that)\s+(?:is|are|was|were|has|had|will|would|felt|feels|looked|looks|made|makes|took|takes|seemed|seems)\b/g
+// Count distinct predicate-bearing units, including unpunctuated speech.
+const VERBS = new Set(('walk run play enjoy visit cook travel ride listen see watch eat drink buy take start end stay remember prefer ' +
+  'meet spend use bring make find keep help change call ask study drive swim plan learn pay talk open close cost look sound ' +
+  'seem try carry sit relax wait order arrive happen move stop share choose leave catch return miss save offer serve sell ' +
+  'provide read write tell believe understand know mean hope suggest recommend give wear dance sing sleep build turn put').split(' '))
+const ERROR = /\b(i (?:is|are|has|goes|does|were)|(?:we|they|you) (?:is|was|has|does|goes)|(?:he|she|it) (?:are|have|do|go|like|want|work)|(?:did|didn't|can|will|to) (?:went|saw|ate|took|bought|played)|(?:am|is|are|was|were) (?:go|went|like|play|eat|work|visit))\b/
+const AUX = /^(?:am|is|are|was|were|do|does|did|can|could|will|would|should|have|has|had)$/
 
-/** Estimated number of sentences in an answer. */
+function units(text: string) {
+  const parts = norm(text).replace(/\b(um+|uh+|er+)\b/g, ' ').trim()
+    .split(/[.!?]+|(?<!\b(?:can|could|would|should|will|may|is|are|do|did|does))\s+(?=(?:i|we|they|he|she|it|there|that)\b)/)
+    .map(part => part.replace(/(?:\s+(?:and|but|so|because|then|after that|finally))+\s*$/, ''))
+    .map(part => words(part).join(' ')).filter(part => part && !/^(at first|then|finally|after that|so|well|and|but|because)$/.test(part))
+  const complete = new Set<string>()
+  let errors = 0
+  for (const part of parts) {
+    const w = part.split(' ')
+    if (ERROR.test(part)) errors++
+    if (w.length < 2 || /\b(?:to|the|a|an|because|with|my|in|at|for|of|and|but|or|very|really|can|would)$/.test(part)) continue
+    const question = questionCount(part) && w.length >= 3
+    const verb = w.findIndex((v, i) => i > 0 && i < 8 && (PRESENT.has(v) || IRREGULAR.has(v) ||
+      AUX.test(v) || VERBS.has(v.replace(/s$/, '')) || /^[a-z]{3,}ed$/.test(v)))
+    if (question || /^(i'm|we're|it's|he's|she's|they're|there's|that's) /.test(part) ||
+        (verb > 0 && (!AUX.test(w[verb]) || verb < w.length - 1))) complete.add(part)
+  }
+  return { n: complete.size, errors, total: Math.max(1, parts.length) }
+}
+
 export function sentences(text: string): number {
-  const w = words(text).length
-  if (w < 4) return 0
-  const marks = (text.match(/[.?!](\s|$)/g) ?? []).length
-  const marked = marks >= 2 ? text.split(/[.?!](?:\s|$)/).filter(s => words(s).length >= 3).length : 0
-  const n = Math.max(marked, count(text, CLAUSE))
-  return Math.max(1, Math.min(n, Math.floor(w / 4)))
+  return units(text).n
 }
 
 const IRREGULAR = new Set(('was were went had did saw got came made took said felt thought bought ate met left found told gave knew became began ' +
@@ -126,10 +145,32 @@ function repeatedShare(w: string[]): number {
 const at = (i: number): Grade => GRADES[Math.max(0, Math.min(GRADES.length - 1, i))]
 const g = (name: Grade) => GRADES.indexOf(name)
 
-/** Sentences per answer that put the lower grade of the range at that grade. */
-const VOLUME: [number, Grade][] = [[10, 'IH'], [8, 'IM3'], [7, 'IM2'], [5, 'IM1'], [3, 'IL'], [2, 'NH'], [1, 'NM'], [0, 'NL']]
-/** Seconds of speech counted as one sentence when there is no transcript: 10 sentences in 70 to 90 seconds. */
-const SECONDS_PER_SENTENCE = 8
+const GENERIC = new Set(('what when where which describe tell about your yours usually often like most favorite favourite please ' +
+  'that this there have does with from were give some would could people think time remember experience happened explain ' +
+  'details detail much many first last past these days specific typical talk things more different made make feel near place around visit').split(' '))
+function keywords(text: string) {
+  return words(text).filter(w => (w.length >= 4 || ['gym', 'bus', 'car', 'dog', 'cat', 'job', 'art', 'pet'].includes(w)) && !GENERIC.has(w)).map(w => w.replace(/s$/, ''))
+}
+
+function quality(a: Answer) {
+  const text = a.text ?? ''
+  const { n, errors, total } = units(text)
+  const w = words(text)
+  const topic = keywords(a.prompt ?? '')
+  const vocabulary = new Set(keywords(text))
+  const unmatched = topic.length > 0 && !topic.some(k => vocabulary.has(k))
+  const task = a.type === 'ask' ? questionCount(text) >= ASK_MIN :
+    a.type === 'solve' ? alternativeCount(text) > 0 :
+    a.type === 'past' || a.type === 'experience' ? staysPast(text) :
+    a.type === 'compare' ? /\b(than|before|now|nowadays|used to|unlike|compared|whereas|these days)\b/.test(norm(text)) :
+    a.type === 'issue' ? /\b(think|because|should|problem|believe|reason|affect|impact)\b/.test(norm(text)) : true
+  const clarity = Math.min(1, vocabulary.size / 18) * (linkCount(text) ? 1 : 0.65)
+  const development = Math.min(1, n / 7)
+  const integrity = n / total * (1 - 0.8 * errors / total)
+  const score = (45 * integrity + 25 * clarity + 30 * development) *
+    Math.min(1, n / 3) * (1 - repeatedShare(w)) * (task ? 1 : 0.65) * (unmatched ? 0.48 : 1)
+  return { score, unmatched, errors, n }
+}
 
 function median(xs: number[]): number {
   if (!xs.length) return 0
@@ -139,7 +180,8 @@ function median(xs: number[]): number {
 }
 
 export function estimate(answers: Answer[]): Estimate | null {
-  const main = answers.filter(a => a.type !== 'intro')
+  const eligible = answers.filter(a => a.type !== 'intro' && a.no >= 2 && a.no <= 15)
+  const main = [...new Map(eligible.map(a => [a.no, a])).values()]
   if (!main.length) return null
   const heardNothing = main.some(a => a.text !== null) && main.every(a => !words(a.text ?? '').length)
   // Recognition that picked up nothing at all is treated as no recognition.
@@ -154,23 +196,23 @@ export function estimate(answers: Answer[]): Estimate | null {
   const done = new Set(main.map(a => a.no))
   const missing = Array.from({ length: 14 }, (_, i) => i + 2).filter(n => !done.has(n))
   const skipped = [...main.filter(a => !said(a)).map(a => a.no), ...missing].sort((a, b) => a - b)
-  // Skipping 13 to 15 is commonly reported without a lower grade, so those do not count as zero.
-  const counted = main.filter(a => said(a) || a.no < 13)
-  const per = (a: Answer) => (!said(a) ? 0 : transcript ? sentences(a.text ?? '') : Math.round(a.seconds / SECONDS_PER_SENTENCE))
-  const s = Math.round(median(counted.map(per)))
-  let low = g(VOLUME.find(([n]) => s >= n)![1])
   const secs = Math.round(median(main.filter(said).map(a => a.seconds)))
-
+  const results = transcript ? main.filter(said).map(quality) : []
+  // Fixed denominator includes absent questions and late skips.
+  const score = transcript ? results.reduce((sum, r) => sum + r.score, 0) / 14 :
+    main.filter(said).reduce((sum, a) => sum + Math.min(60, a.seconds * 0.75), 0) / 14
+  let low = [6, 16, 30, 45, 62, 76, 90].filter(t => score >= t).length
   if (transcript) {
-    basis.push({ text: `답한 문항의 문장 수 중앙값은 약 ${s}문장입니다. 후기 기준으로 IL은 약 3문장, IM2는 약 7문장, IH와 AL은 10문장 이상입니다. 인식한 글의 주어 수로 어림한 값입니다.`, source: 'review' })
+    const misses = results.filter(r => r.unmatched).length
+    const errors = results.filter(r => r.errors).length
+    basis.push({ text: `14문항 중 답변 ${results.length}개, 기본 문법 오류가 의심되는 답변 ${errors}개, 질문과 공통 핵심어를 찾지 못한 답변 ${misses}개입니다. 완성된 절과 과제 수행, 설명의 구체성, 반복을 함께 봅니다.`, source: 'practice' })
+    if (misses) tips.push('첫 문장에서 질문의 주제를 직접 언급하고 관련 경험을 덧붙입니다. 다른 표현으로 같은 뜻을 말하면 인식하지 못할 수 있습니다.')
+    if (errors || results.some(r => r.n < 3)) tips.push('주어에 맞는 동사와 시제를 확인하고 한 가지 생각을 끝까지 말한 뒤 이유를 설명합니다.')
   } else {
-    basis.push({ text: `${heardNothing ? '' : '음성 인식 없이 답변 시간만 봤습니다. '}답변 시간 중앙값 ${secs}초를 ${SECONDS_PER_SENTENCE}초에 한 문장으로 쳐서 약 ${s}문장으로 봅니다. 10문장을 1분 10초 ~ 1분 30초에 말했다는 후기에서 정한 값입니다.`, source: 'review' })
-    limit('IH')
-    basis.push({ text: '말한 내용을 볼 수 없어 시제와 롤플레이를 확인하지 못하므로 IH 위로 올리지 않습니다.', source: 'practice' })
-    tips.push('음성 인식을 켜고 다시 보면 문장 수와 시제와 롤플레이 질문 수까지 보고 범위를 좁힙니다.')
+    basis.push({ text: `답변 시간 중앙값은 ${secs}초입니다. 내용은 평가할 수 없어 시간과 응답률만 참고하며 IM2까지 표시합니다.`, source: 'practice' })
+    limit('IM2')
+    tips.push('음성 인식을 켜고 다시 응시하면 문장과 질문에 맞게 답했는지도 확인할 수 있습니다.')
   }
-  if (s < 7) tips.push('한 문항에 7문장 이상을 목표로 합니다. 메인 문장, 예시 두 개, 느낀 점 순서로 키워드만 정해 두고 말하면 길이가 늘어납니다.')
-  else if (s < 10) tips.push('IH를 노리면 한 문항에 10문장 안팎을 1분에서 1분 30초 사이에 말하는 연습을 합니다.')
   if (secs > 120) tips.push(`답변 시간 중앙값이 ${secs}초입니다. 연습 때보다 시험장에서 더 길어진다는 후기가 있어 1분 30초 안에 끊는 연습을 합니다.`)
 
   if (transcript) {
@@ -235,7 +277,7 @@ export function estimate(answers: Answer[]): Estimate | null {
     if (compare.some(a => count(a.text ?? '', /\b(used to|in the past|back then|these days|nowadays|compared|than|before|anymore|when i was)\b/g) < 2))
       tips.push('비교 문항은 In the past, Nowadays 처럼 시점을 먼저 밝히고 차이를 두세 개 말합니다.')
     if (repeatedShare(allWords) > 0.08) {
-      basis.push({ text: '같은 표현이 여러 번 반복됩니다. 외운 답 감점은 후기 의견이 엇갈려 등급에는 반영하지 않습니다.', source: 'review' })
+      basis.push({ text: '같은 표현이 반복됩니다. 한 답변 안의 반복은 전달력 평가에 반영합니다.', source: 'practice' })
       tips.push('감정 표현과 마무리 문장을 문항마다 바꿔 말합니다. 외운 티가 나면 불리하다는 후기가 많습니다.')
     }
   }
@@ -252,12 +294,9 @@ export function estimate(answers: Answer[]): Estimate | null {
   } else if (skipped.length >= 4) {
     limit('IH')
     basis.push({ text: `${skipped.length}문항을 넘겼습니다. 4 ~ 5문항을 넘기고 IH가 나온 후기는 있지만 AL은 2 ~ 3문항 이하라는 후기라 IH 위로 올리지 않습니다.`, source: 'review' })
-  } else if (skipped.length && skipped.every(n => n >= 13)) {
-    basis.push({ text: '13 ~ 15번만 넘겼습니다. 14번과 15번은 넘기고도 IH가 나왔다는 후기가 많아 등급을 내리지 않습니다.', source: 'review' })
   }
-  if (skipped.some(n => n < 11)) tips.push('콤보 문항은 짧게라도 답합니다. 넘긴 문항은 0문장으로 쳐서 발화량이 줄어듭니다.')
+  if (skipped.length) tips.push('2번부터 15번까지 넘긴 문항은 모두 0점으로 반영합니다. 짧게라도 핵심 내용을 답합니다.')
 
-  // Two neighbouring grades: the volume grade and the next one up, pushed down under the cap.
   const high = Math.max(1, Math.min(low + 1, cap))
   low = high - 1
   if (!tips.length) tips.push('지금 방식을 유지하면서 돌발 주제와 14번, 15번 사회 이슈 문항을 더 연습합니다.')

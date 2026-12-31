@@ -159,10 +159,10 @@ test('예상 등급은 인접한 두 등급과 근거, 보완할 점을 돌려�
     assert.ok(r.basis.length && r.tips.length)
     assert.equal(r.method, 'transcript')
   }
-  assert.ok(g.indexOf(long.low) > g.indexOf(short.low))
+  assert.ok(g.indexOf(long.low) <= g.indexOf(short.low), '같은 구절을 반복해도 등급이 올라가지 않습니다')
   assert.ok(g.indexOf(long.high) <= g.indexOf('IH'), 'AL 은 모든 조건을 넘을 때만 나옵니다')
   const skipped = E.estimate(make(110, { 11: '', 12: '' }))
-  assert.ok(g.indexOf(skipped.low) < g.indexOf(long.low), '11번과 12번을 건너뛰면 내려갑니다')
+  assert.ok(g.indexOf(skipped.high) <= g.indexOf('IM2'))
   assert.ok(skipped.tips.some(t => t.includes('11번과 12번')))
   const timed = E.estimate(types.map((type, i) => ({ no: i + 1, type, text: null, seconds: 70 })))
   assert.equal(timed.method, 'time')
@@ -183,7 +183,7 @@ test('예상 등급 근거는 공식 설명과 후기 기준을 따릅니다', (
   assert.equal(E.sentences('um yes'), 0)
   const types = ['intro', 'describe', 'habit', 'past', 'describe', 'habit', 'past', 'describe', 'past', 'compare', 'ask', 'solve', 'experience', 'compare', 'issue']
   const rich = 'at first i went to a quiet cozy cafe because it was really peaceful and so we stayed there for hours then we walked to a beautiful park and it was crowded but lively and i felt happy after that we ate delicious spicy food and it was cheap and the staff were friendly and we were grateful finally i took a train home and i was exhausted but the place was modern and comfortable and memorable'
-  const run = (extra = {}) => E.estimate(types.map((type, i) => ({ no: i + 1, type, text: extra[i + 1] ?? rich, seconds: 80 })))
+  const run = (extra = {}) => E.estimate(types.map((type, i) => ({ no: i + 1, type, text: extra[i + 1] ?? (type === 'compare' ? rich + ' now I prefer quieter places' : type === 'issue' ? rich + ' I think prices should stay low' : rich), seconds: 80 })))
   const ask = rich + ' do you have a room? how much is it? is there parking? what time is checkout?'
   const solve = rich + ' how about tomorrow? or i could pay more. would it be possible to change?'
   const best = run({ 11: ask, 12: solve })
@@ -191,7 +191,7 @@ test('예상 등급 근거는 공식 설명과 후기 기준을 따릅니다', (
   const g = E.GRADES
   assert.ok(g.indexOf(run({ 11: ask }).high) <= g.indexOf('IM3'), '12번에 대안이 없으면 IM3 위로 가지 않습니다')
   assert.ok(g.indexOf(run({ 12: solve }).high) <= g.indexOf('IM2'), '11번에 질문이 없으면 IM2 위로 가지 않습니다')
-  assert.deepEqual([run({ 11: ask, 12: solve, 14: '', 15: '' }).high], ['AL'], '14번과 15번만 넘기면 내리지 않습니다')
+  assert.ok(g.indexOf(run({ 11: ask, 12: solve, 14: '', 15: '' }).high) < g.indexOf(best.high), '마지막 두 문항도 반영합니다')
   const many = run({ 11: ask, 12: solve, 2: '', 3: '', 5: '', 6: '', 8: '', 14: '' })
   assert.ok(g.indexOf(many.high) <= g.indexOf('IL'), '6문항을 넘기면 IL 위로 가지 않습니다')
   const present = 'i usually go to a quiet cozy cafe because it is peaceful and so i stay there and i like it and then i walk to a beautiful park and it is crowded but lively and i feel happy'
@@ -307,4 +307,24 @@ test('새 회차와 기존 회차의 결과는 저장 후에도 회차별 최고
   assert.deepEqual(records.slice(2), previous)
   assert.deepEqual(R.bestToeic(records), { a: 20, b: 21, c: 22, d: 23, e: 24, f: 25 })
   assert.deepEqual(R.loadResults(storage, 'another:'), [])
+})
+
+test('주어 반복과 중단된 답변은 완성된 절로 세지 않습니다', () => {
+  assert.equal(E.sentences('I I I we we they I am I am I want to I need to'), 0)
+  assert.equal(E.sentences('I like coffee and I like tea because it is warm'), 3)
+  assert.equal(E.sentences('I visit the lake. I visit the lake.'), 1)
+  assert.equal(E.sentences('Can I book a room? Is there a pool?'), 2)
+})
+
+test('같은 길이에서도 문법, 질문의 주제, 누락 문항에 따라 범위가 달라집니다', () => {
+  const text = 'I live near a park. I walk along the river. I like the trees because they are green. We play tennis every morning. We meet friends near the gate. '
+  const run = (answer, prompt, end = 15) => E.estimate(Array.from({ length: 14 }, (_, i) =>
+    ({ no: i + 2, type: 'describe', prompt, text: i + 2 > end ? '' : answer, seconds: 80 })))
+  const prompt = 'Describe the park near your home.'
+  const rank = r => E.GRADES.indexOf(r.high)
+  const good = rank(run(text, prompt))
+  assert.ok(rank(run(text, 'Describe your favorite concert hall.')) < good)
+  assert.ok(rank(run(text.replaceAll('I ', 'I is ').replaceAll('We ', 'We is '), prompt)) < good)
+  assert.ok(rank(run(text, prompt, 12)) < good)
+  assert.ok(rank(run('I am I am I I I I I want to I need to', prompt)) < good)
 })

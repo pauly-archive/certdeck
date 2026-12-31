@@ -197,7 +197,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     if (stage !== 'review' || !runId.current || runId.current === autoSaved.current || !level) return
     const reached = Math.min(items.length, Math.max(...Object.keys(answers).map(Number), ...Object.keys(clips).map(Number), 0))
     if (!reached) return
-    const given = items.slice(0, reached).filter(q => answers[q.no]).map(q => answers[q.no])
+    const given = items.slice(0, reached).filter(q => answers[q.no]).map(q => ({ ...answers[q.no], prompt: q.text }))
     const result = estimate(given)
     try {
       saveSpeakingResult({ test:'opic', id:runId.current, at:new Date().toISOString(), level, second:second || null, answered:reached,
@@ -329,7 +329,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
 
   const reached = Math.min(items.length, Math.max(...Object.keys(answers).map(Number), ...Object.keys(clips).map(Number), 1))
   const shown = items.slice(0, reached)
-  const given = shown.filter(q => answers[q.no]).map(q => answers[q.no])
+  const given = shown.filter(q => answers[q.no]).map(q => ({ ...answers[q.no], prompt: q.text }))
   const result = estimate(given)
   // 주제별 메모는 시험이 끝난 돌아보기에서만 읽습니다.
   const notes = readNotes()
@@ -370,7 +370,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
         <ul className="sp-notes">{result.basis.map(b => <li key={b.text}>{b.text} <span className="sp-src">{SOURCE_NAMES[b.source]}</span></li>)}</ul>
         <h3>보완할 점</h3>
         <ol className="sp-notes">{result.tips.map(t => <li key={t}>{t}</li>)}</ol>
-        <p className="sp-note">ACTFL은 채점 방식을 공개하지 않습니다. 근거마다 ACTFL 등급 설명, 응시 후기, 이 앱이 정한 연습용 기준 중 어디서 왔는지 붙였습니다. 실제 등급과 다를 수 있고, 발음과 문법 정확도와 내용의 질은 계산하지 않으니 아래 녹음과 자가 점검으로 확인합니다.</p>
+        <p className="sp-note">ACTFL은 채점 방식을 공개하지 않습니다. 근거마다 ACTFL 등급 설명, 응시 후기, 이 앱이 정한 연습용 기준 중 어디서 왔는지 붙였습니다. 실제 등급과 다를 수 있고, 문법과 질문 적합성은 일부 표현과 핵심어로 추정합니다. 발음과 실제 의미는 녹음으로 확인합니다.</p>
       </> : <p className="sp-muted">답한 문항이 없어 예상 등급을 낼 수 없습니다.</p>}
     </section>
     <ol className="sp-review">{shown.map(q => {
@@ -380,7 +380,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       const section = q.no === 1 ? '도입' : q.no >= 11 && q.no <= 13 ? '롤플레이' : kind === 'unexpected' ? (q.no >= 14 ? '마지막 돌발' : '돌발') : '서베이'
       return <li key={q.no} className="sp-review-item">
         <header><b>Q{q.no}</b><span>{section}</span><span>{OPIC_TYPES[q.type].label}</span><span className="sp-muted">{q.topic}</span>
-          {a && <span className="sp-muted">{a.seconds}초{a.text !== null ? `, ${words(a.text).length}단어, 약 ${sentences(a.text)}문장` : ''}</span>}</header>
+          {a && <span className="sp-muted">{a.seconds}초{a.text !== null ? `, ${words(a.text).length}단어, 완성된 절 약 ${sentences(a.text)}개` : ''}</span>}</header>
         <p className="sp-question" lang="en">{q.text}</p>
         {a?.text && <p className="sp-transcript" lang="en">{a.text}</p>}
         {a && a.text === '' && <p className="sp-muted">인식한 말이 없습니다.</p>}
@@ -395,7 +395,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
         </div>
         {retryAnswers[q.no] && (() => {
           const r = retryAnswers[q.no]
-          const change = opicChange(given, r)
+          const change = opicChange(given, { ...r, prompt: q.text })
           const b = side(a?.text, a?.seconds ?? null), n = side(r.text, r.seconds)
           const m = typeMeasure(q.type, a?.text ?? null, r.text)
           const num = (x: number | null, unit: string, pre = '') => (x === null ? '인식 없음' : pre + x + unit)
@@ -406,7 +406,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
             <RetryCompare caption={`Q${q.no} 처음 답과 다시 푼 답 비교`} rows={[
               { label: '답변 시간', before: a ? a.seconds + '초' : '풀지 않음', after: r.seconds + '초' },
               { label: '단어 수', before: num(b.words, '단어'), after: num(n.words, '단어') },
-              { label: '문장 수', before: num(b.sentences, '문장', '약 '), after: num(n.sentences, '문장', '약 ') },
+              { label: '완성된 절', before: num(b.sentences, '개', '약 '), after: num(n.sentences, '개', '약 ') },
               ...(m ? [m] : []),
               { label: '예상 등급', before: rangeText(change.before), after: rangeText(change.after) },
             ]} />
