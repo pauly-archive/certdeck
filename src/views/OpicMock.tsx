@@ -14,6 +14,8 @@ import OpicQuestion from './OpicQuestion'
 import { readNotes, saveSurveyPicks } from '../speaking/practiceStore'
 import type { AskDone } from './OpicQuestion'
 import { saveSpeakingResult } from '../speaking/resultStore'
+import { owner } from '../lib/scope'
+import { saveReview } from '../speaking/reviewArchive'
 import { opicChange, rangeText, retryKey, side, typeMeasure } from '../speaking/retry'
 
 const AREAS = [
@@ -67,7 +69,10 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const retryFocus = useRef(0)
   const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [saved, setSaved] = useState<'' | 'ok' | 'error'>('')
+  const [archiveNote,setArchiveNote]=useState('')
   const runId = useRef('')
+  const recordOwner = useRef(owner())
+  const autoSaved = useRef('')
   const recorder = useRef(new Recorder())
   const transcriber = useRef(new Transcriber())
   const urls = useRef<Record<number, string>>({})
@@ -125,6 +130,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     forget()
     setChecks({})
     setSaved('')
+    setArchiveNote('')
     runId.current = 'opic-' + Date.now()
     rand.current = seeded(Date.now())
     activeBank.current = bank
@@ -187,6 +193,20 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
     if (el) { el.scrollIntoView({ block: 'start' }); el.focus() }
   }, [stage])
 
+  useEffect(() => {
+    if (stage !== 'review' || !runId.current || runId.current === autoSaved.current || !level) return
+    const reached = Math.min(items.length, Math.max(...Object.keys(answers).map(Number), ...Object.keys(clips).map(Number), 0))
+    if (!reached) return
+    const given = items.slice(0, reached).filter(q => answers[q.no]).map(q => answers[q.no])
+    const result = estimate(given)
+    try {
+      saveSpeakingResult({ test:'opic', id:runId.current, at:new Date().toISOString(), level, second:second || null, answered:reached,
+        checks:AREAS.filter(a => checks[a.id]).map(a => a.id), ...(result ? {estimate:{low:result.low,high:result.high,method:result.method}} : {}) }, recordOwner.current)
+      autoSaved.current = runId.current
+      setSaved('ok')
+    } catch { setSaved('error') }
+  }, [stage,items,answers,clips,level,second,checks])
+
   const source = bank.source === 'private'
     ? `기본 문항과 계정 전용 연습 문항을 함께 사용합니다${bank.syncedAt ? ` (${bank.syncedAt.slice(0, 10)} 갱신)` : ''}.`
     : bankNote
@@ -206,7 +226,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <li>자기소개 뒤에 같은 주제의 세 문항이 세 묶음으로 이어집니다. 돌발 질문은 설문에서 고르지 않은 생활 주제로 연습합니다.</li>
       <li>11~13번은 롤플레이, 14~15번은 새 주제입니다. 문제 번호와 돌발 비율은 이 앱의 연습 설정이며 실제 시험에서 고정된 순서를 뜻하지 않습니다.</li>
       <li>{source}</li>
-      <li>녹음과 인식한 글은 이 탭 메모리에만 있고 서버로 보내지 않습니다.</li>
+      <li>돌아보기에 들어가면 결과 요약을 이 기기에 저장합니다. 녹음과 인식한 글은 이 탭 메모리에만 있고 계정 서버로 보내지 않습니다.</li>
     </ul>
     <button type="button" className="sp-btn primary" onClick={() => setStage('survey')}>설문 시작</button>
   </div>
@@ -316,11 +336,27 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const saveResult = () => {
     try {
       saveSpeakingResult({ test: 'opic', id: runId.current || 'opic-' + Date.now(), at: new Date().toISOString(), level, second: second || null, answered: reached,
-        checks: AREAS.filter(a => checks[a.id]).map(a => a.id), ...(result ? { estimate: { low: result.low, high: result.high, method: result.method } } : {}) })
+        checks: AREAS.filter(a => checks[a.id]).map(a => a.id), ...(result ? { estimate: { low: result.low, high: result.high, method: result.method } } : {}) }, recordOwner.current)
       setSaved('ok')
+      return true
     } catch {
       setSaved('error')
+      return false
     }
+  }
+  const preserveReview=()=>{
+    try {
+      if(!runId.current || !reached) return
+      const header='OPIc 모의고사 돌아보기\n난이도 '+level+'단계'+(second?', 재조정 후 '+second+'단계':'')+'. '+reached+'문항까지 진행했습니다.\n'+
+        (result?'예상 등급\n'+result.low+' ~ '+result.high+' '+(result.method==='time'?'답변 시간 기준':'인식한 답변 기준')+'\n':'')
+      const text=header+shown.map(q=>{
+        const answer=answers[q.no]
+        return 'Q'+q.no+' '+(answer?answer.seconds+'초':'답변 없음')+'\n'+(answer?.text??'인식한 답변 없음')
+      }).join('\n\n')
+      saveReview(runId.current,text,recordOwner.current)
+      if(!saveResult())throw new Error('요약 기록을 저장하지 못했습니다.')
+      setArchiveNote('인식 답변을 이 기기에 보관했어요. 계정 서버에는 보내지 않아요.')
+    }catch{setArchiveNote('답변을 보관하지 못했어요. 화면을 닫기 전에 저장 공간을 확인해 주세요.')}
   }
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
@@ -388,7 +424,11 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <div className="sp-choice">{AREAS.map(a => <label key={a.id}><input type="checkbox" checked={!!checks[a.id]} onChange={() => { setChecks(c => ({ ...c, [a.id]: !c[a.id] })); setSaved('') }} /><b>{a.name}</b>{a.text}</label>)}</div>
       <div className="sp-actions sp-save">
         <button type="button" className="sp-btn" onClick={saveResult} disabled={saved === 'ok'}>{saved === 'ok' ? '저장함' : '결과 저장'}</button>
-        <span className="sp-muted" aria-live="polite">{saved === 'ok' ? '말하기 첫 화면의 최근 기록에서 볼 수 있어요.' : saved === 'error' ? '브라우저 저장 공간에 저장하지 못했어요.' : '난이도, 답한 문항 수, 예상 등급, 점검한 영역을 이 브라우저에 남겨요.'}</span>
+        <span className="sp-muted" aria-live="polite">{saved === 'ok' ? '이 기기에 저장했어요. 로그인한 계정에서 동기화를 켜면 요약 기록을 서버에도 저장해요.' : saved === 'error' ? '브라우저 저장 공간에 저장하지 못했어요.' : '난이도, 답한 문항 수, 예상 등급, 점검한 영역을 이 브라우저에 남겨요.'}</span>
+      </div>
+      <div className="sp-actions">
+        <button type="button" className="sp-btn" disabled={!reached} onClick={preserveReview}>인식 답변 보관</button>
+        <span className="sp-muted" role="status">{archiveNote || '직접 선택하면 인식 답변을 이 기기에 저장해요. 녹음 파일은 포함하지 않아요.'}</span>
       </div>
       <h2>등급 설명</h2>
       <table className="sp-table"><tbody>{GRADES.map(([g, t]) => <tr key={g}><th>{g}</th><td>{t}</td></tr>)}</tbody></table>

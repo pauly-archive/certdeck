@@ -15,8 +15,10 @@ import { TOEIC_SETS } from '../speaking/toeic'
 import { bestToeic } from '../speaking/results'
 import type { RoleplayResult, SpeakingResult } from '../speaking/results'
 import ListSync from '../lib/ListSync'
+import ReviewRecovery from './ReviewRecovery'
+import { readReview } from '../speaking/reviewArchive'
 import { owner } from '../lib/scope'
-import { deleteSpeakingResult, readSpeakingResults } from '../speaking/resultStore'
+import { deleteSpeakingResult, guestResultCount, importGuestSpeakingResults, readSpeakingResults } from '../speaking/resultStore'
 import './speaking.css'
 
 export type SpeakingTest = 'toeic' | 'opic' | 'drill' | 'roleplay' | 'types' | 'mic' | 'notes' | 'read'
@@ -63,6 +65,11 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   const [open, setOpen] = useState(isUnlocked)
   const [test, setTest] = useState<SpeakingTest | null>(initial ?? null)
   const [results, setResults] = useState<SpeakingResult[]>(readSafe)
+  const [copyNote, setCopyNote] = useState('')
+  const [archiveId, setArchiveId] = useState<string|null>(null)
+  const scope = owner()
+  const guestCount = guestResultCount()
+  const archiveText = archiveId ? readReview(archiveId,scope) : null
   const exit = () => { setTest(null); setResults(readSafe()); if (!isUnlocked()) setOpen(false) }
   const start = (t: SpeakingTest) => { if (isUnlocked()) setTest(t); else setOpen(false) }
   // Locks again after an hour, but never in the middle of a test.
@@ -139,19 +146,32 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
     <SpeakingTrend results={results} />
     <section className="sp-history">
       <h2>최근 기록</h2>
-      <ListSync key={owner()} onUpdate={setResults}/>
+      {scope && guestCount > 0 && <div className="sp-note">
+        <p>이 기기에서 로그인 전에 저장한 말하기 결과 {guestCount}건이 있습니다. 복사하면 원래 기록과 현재 계정 기록을 모두 유지합니다. 이 기기에 직접 보관한 답변도 함께 복사합니다.</p>
+        <button type="button" className="sp-btn" onClick={()=>{
+          try { setResults(importGuestSpeakingResults(scope)); setCopyNote('비로그인 말하기 결과를 현재 계정에 복사했어요.') }
+          catch (e) { setCopyNote(e instanceof Error ? e.message : '복사하지 못했어요. 기존 기록은 유지해요.') }
+        }}>비로그인 말하기 결과 복사</button>
+      </div>}
+      {copyNote && <p role="status" className="sp-muted">{copyNote}</p>}
+      <ListSync key={scope} onUpdate={setResults}/>
+      <ReviewRecovery key={scope} onDone={setResults}/>
+      {archiveText && <section aria-label="보관한 OPIc 돌아보기" className="sp-note">
+        <button type="button" className="sp-btn" onClick={()=>setArchiveId(null)}>닫기</button>
+        <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{archiveText}</p>
+      </section>}
       {results.length ? <>
         <table className="sp-table">
           <thead><tr><th>날짜</th><th>시험</th><th>결과</th><th><span className="sp-hidden">삭제</span></th></tr></thead>
           <tbody>{results.slice(0, 10).map(r => <tr key={r.id}>
-            <td>{when(r.at)}</td>
+            <td>{when(r.at)}{r.id.startsWith('recovered-')?' (복구)':''}</td>
             <td>{testName(r)}</td>
             <td>{summary(r)}</td>
-            <td><button type="button" className="sp-link" onClick={() => remove(r.id)}>삭제</button></td>
+            <td>{readReview(r.id,scope) && <button type="button" className="sp-link" onClick={()=>setArchiveId(r.id)}>답변 보기</button>} <button type="button" className="sp-link" onClick={() => {if(archiveId===r.id)setArchiveId(null);remove(r.id)}}>삭제</button></td>
           </tr>)}</tbody>
         </table>
         <p className="sp-note">11문항을 모두 채점한 TOEIC 기록의 회차별 최고 합계: {TOEIC_SETS.map(s => `${s.title.replace('모의고사 ', '')} ${best[s.id] ?? '-'}`).join(', ')}</p>
-      </> : <p className="sp-muted">아직 저장한 결과가 없어요. 돌아보기 화면에서 결과 저장을 누르면 여기에 남아요.</p>}
+      </> : <p className="sp-muted">아직 저장한 결과가 없어요. OPIc 돌아보기에 들어가거나 결과를 저장하면 여기에 남아요.</p>}
     </section>
     <ul className="sp-notes">
       <li>마이크를 허용하면 답변을 녹음해 끝난 뒤 다시 들을 수 있습니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>

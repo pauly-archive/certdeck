@@ -107,3 +107,21 @@ export function loadResults(storage: Pick<Storage, 'getItem'>, prefix: string): 
 export function storeResults(storage: Pick<Storage, 'setItem'>, prefix: string, list: SpeakingResult[]) {
   storage.setItem(prefix + RESULTS_NAME, JSON.stringify(list))
 }
+
+/** 비로그인 기록을 복사할 때는 계정 쪽의 기록을 덮거나 자르지 않습니다. */
+export function copyGuestResults(account: SpeakingResult[], guest: SpeakingResult[]): SpeakingResult[] {
+  const ids = new Set(account.map(r => r.id))
+  const next = [...account, ...guest.filter(r => !ids.has(r.id))]
+  if (new Set(next.map(r => r.id)).size !== next.length || next.length > RESULT_LIMIT) throw new Error('기록 한도 또는 중복을 확인해 주세요. 기존 기록은 유지합니다.')
+  return next.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+}
+
+/** 읽을 수 없는 원본은 복사하면서 덮어쓰지 않습니다. */
+export function readCompleteResults(raw: string | null): SpeakingResult[] {
+  if (raw === null) return []
+  const rows: unknown = JSON.parse(raw)
+  if (!Array.isArray(rows) || rows.length > RESULT_LIMIT || !rows.every(validResult) || new Set(rows.map(r => r.id)).size !== rows.length) {
+    throw new Error('저장한 기록 형식을 확인해 주세요. 기존 기록은 유지합니다.')
+  }
+  return rows
+}

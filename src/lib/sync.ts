@@ -1,3 +1,4 @@
+import { clearAccountReviews } from '../speaking/reviewArchive.ts';
 import { RESULTS_NAME } from '../speaking/results.ts';
 import { createSession } from './session.ts';
 import { useSyncExternalStore } from 'react';
@@ -358,7 +359,7 @@ export async function withdraw(opts: { clearLocal?: boolean } = {}, fetcher: typ
     const res = await session.request(token, RECORD_URL, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }, fetcher);
     if (res.status !== 204) throw new Error('탈퇴하지 못했습니다. 잠시 뒤 다시 해 주세요.');
     if (generation !== epoch || currentOwner !== owner()) return;
-    if (opts.clearLocal) { localStorage.removeItem(resultKey); preserve(snapshot()); replaceLocal({}, LOCAL_ONLY); }
+    if (opts.clearLocal) { if (currentOwner) clearAccountReviews(currentOwner); localStorage.removeItem(resultKey); preserve(snapshot()); replaceLocal({}, LOCAL_ONLY); }
     localStorage.removeItem(recordPrefix() + CLOUD_KEY);
     disconnect();
   } finally { if (generation === epoch) connecting = false; }
