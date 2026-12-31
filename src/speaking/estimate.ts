@@ -182,40 +182,30 @@ function median(xs: number[]): number {
 export function estimate(answers: Answer[]): Estimate | null {
   const eligible = answers.filter(a => a.type !== 'intro' && a.no >= 2 && a.no <= 15)
   const main = [...new Map(eligible.map(a => [a.no, a])).values()]
-  if (!main.length) return null
-  const heardNothing = main.some(a => a.text !== null) && main.every(a => !words(a.text ?? '').length)
-  // Recognition that picked up nothing at all is treated as no recognition.
-  const transcript = main.some(a => a.text !== null) && !heardNothing
   const basis: Basis[] = []
   const tips: string[] = []
   let cap = g('AL')
   const limit = (grade: Grade) => { cap = Math.min(cap, g(grade)) }
-  if (heardNothing) basis.push({ text: '음성 인식이 말을 하나도 받지 못해 답변 시간만 봤습니다. 마이크 권한과 입력 장치를 확인합니다.', source: 'practice' })
-
-  const said = (a: Answer) => saidEnough(a, transcript)
+  const said = (a: Answer) => saidEnough(a, true)
   const done = new Set(main.map(a => a.no))
   const missing = Array.from({ length: 14 }, (_, i) => i + 2).filter(n => !done.has(n))
   const skipped = [...main.filter(a => !said(a)).map(a => a.no), ...missing].sort((a, b) => a - b)
   const secs = Math.round(median(main.filter(said).map(a => a.seconds)))
-  const results = transcript ? main.filter(said).map(quality) : []
+  const results = main.filter(said).map(quality)
+  if (results.length < 4 || main.filter(a => a.seconds >= 8 && !words(a.text ?? "").length).length >= 7) return null
   // Fixed denominator includes absent questions and late skips.
-  const score = transcript ? results.reduce((sum, r) => sum + r.score, 0) / 14 :
-    main.filter(said).reduce((sum, a) => sum + Math.min(60, a.seconds * 0.75), 0) / 14
+  const score = results.reduce((sum, r) => sum + r.score, 0) / 14
   let low = [6, 16, 30, 45, 62, 76, 90].filter(t => score >= t).length
-  if (transcript) {
+  {
     const misses = results.filter(r => r.unmatched).length
     const errors = results.filter(r => r.errors).length
     basis.push({ text: `14문항 중 답변 ${results.length}개, 기본 문법 오류가 의심되는 답변 ${errors}개, 질문과 공통 핵심어를 찾지 못한 답변 ${misses}개입니다. 완성된 절과 과제 수행, 설명의 구체성, 반복을 함께 봅니다.`, source: 'practice' })
     if (misses) tips.push('첫 문장에서 질문의 주제를 직접 언급하고 관련 경험을 덧붙입니다. 다른 표현으로 같은 뜻을 말하면 인식하지 못할 수 있습니다.')
     if (errors || results.some(r => r.n < 3)) tips.push('주어에 맞는 동사와 시제를 확인하고 한 가지 생각을 끝까지 말한 뒤 이유를 설명합니다.')
-  } else {
-    basis.push({ text: `답변 시간 중앙값은 ${secs}초입니다. 내용은 평가할 수 없어 시간과 응답률만 참고하며 IM2까지 표시합니다.`, source: 'practice' })
-    limit('IM2')
-    tips.push('음성 인식을 켜고 다시 응시하면 문장과 질문에 맞게 답했는지도 확인할 수 있습니다.')
   }
   if (secs > 120) tips.push(`답변 시간 중앙값이 ${secs}초입니다. 연습 때보다 시험장에서 더 길어진다는 후기가 있어 1분 30초 안에 끊는 연습을 합니다.`)
 
-  if (transcript) {
+  {
     const answered = main.filter(said)
     const total = answered.reduce((x, a) => x + words(a.text ?? '').length, 0)
     const time = answered.reduce((x, a) => x + a.seconds, 0)
@@ -300,7 +290,7 @@ export function estimate(answers: Answer[]): Estimate | null {
   const high = Math.max(1, Math.min(low + 1, cap))
   low = high - 1
   if (!tips.length) tips.push('지금 방식을 유지하면서 돌발 주제와 14번, 15번 사회 이슈 문항을 더 연습합니다.')
-  return { low: at(low), high: at(high), method: transcript ? 'transcript' : 'time', basis, tips }
+  return { low: at(low), high: at(high), method: 'transcript', basis, tips }
 }
 
 /** TOEIC Speaking practice range from the self-rated raw total. ETS keeps the conversion table private. */

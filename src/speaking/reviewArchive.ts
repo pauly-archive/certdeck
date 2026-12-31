@@ -27,7 +27,7 @@ export function copyGuestReview(id:string, scope:string) {
 /** 사용자가 복사한 예전 돌아보기 문구에서 요약만 읽습니다. 원문은 별도의 기기 저장소에 둡니다. */
 export function parseRecoveredReview(raw:string, id:string, at:string): OpicResult {
   if (!raw.trim() || raw.length > MAX_REVIEW) throw new Error('돌아보기 내용을 확인해 주세요.')
-  const text=raw.replace(/\*\*/g,'')
+  const text=raw.replace('\\~','~').replace(/\*\*/g,'')
   if (!text.includes('OPIc 모의고사 돌아보기')) throw new Error('OPIc 돌아보기 제목부터 복사해 주세요.')
   const header=text.match(/난이도\s*([1-6])단계(?:,\s*재조정\s*후\s*([1-6])단계)?[\s\S]{0,120}?(\d{1,2})문항까지\s*진행했습니다/)
   if (!header) throw new Error('난이도와 진행 문항 수를 확인할 수 없어요.')

@@ -289,7 +289,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
 
   if (stage === 'setup') return <div className="sp-view">
     <h1 className="sp-title">녹음 점검</h1>
-    <p className="sp-lead">마이크를 확인합니다. 허용하지 않아도 진행할 수 있지만 예상 등급은 답변 시간만으로 대략 계산합니다.</p>
+    <p className="sp-lead">마이크를 확인합니다. 인식 없이도 연습할 수 있습니다. 답변 시간만으로는 등급을 추정하지 않습니다.</p>
     <div className="sp-options">
       <button type="button" className="sp-btn" onClick={checkMic} disabled={busy}>{busy ? '확인 중' : '마이크 확인'}</button>
       <span className={mic ? '' : 'sp-muted'}>{mic === null ? '아직 확인하지 않았습니다' : mic ? '마이크 연결됨 (녹음 테스트에서 실제 소리 확인)' : captureSettings.mode === 'recognize' ? '영어 인식만 사용하도록 설정됨' : recorder.current.error || '마이크를 쓸 수 없어 녹음 없이 진행합니다'}</span>
@@ -371,7 +371,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
         <h3>보완할 점</h3>
         <ol className="sp-notes">{result.tips.map(t => <li key={t}>{t}</li>)}</ol>
         <p className="sp-note">ACTFL은 채점 방식을 공개하지 않습니다. 근거마다 ACTFL 등급 설명, 응시 후기, 이 앱이 정한 연습용 기준 중 어디서 왔는지 붙였습니다. 실제 등급과 다를 수 있고, 문법과 질문 적합성은 일부 표현과 핵심어로 추정합니다. 발음과 실제 의미는 녹음으로 확인합니다.</p>
-      </> : <p className="sp-muted">답한 문항이 없어 예상 등급을 낼 수 없습니다.</p>}
+      </> : <p className="sp-muted">인식된 답변이 부족해 등급을 추정하지 않습니다. 마이크와 음성 인식 설정을 확인합니다.</p>}
     </section>
     <ol className="sp-review">{shown.map(q => {
       const a = answers[q.no]

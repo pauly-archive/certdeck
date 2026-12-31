@@ -21,6 +21,7 @@ test('복사한 돌아보기 원문에서 개인 답변을 제외한 요약만 �
  const text='OPIc 모의고사 돌아보기\n난이도 6단계, 재조정 후 6단계. 기본 연습 문항으로 15문항까지 진행했습니다.\n## 예상 등급\n**IM2 ~ IM3** 인식한 답변 기준\nQ1 some private words'
  const r=parseRecoveredReview(text,'recovered-sample','2026-12-31T00:00:00Z')
  assert.deepEqual(r,{test:'opic',id:'recovered-sample',at:'2026-12-31T00:00:00Z',level:6,second:6,answered:15,checks:[],estimate:{low:'IM2',high:'IM3',method:'transcript'}})
+ assert.deepEqual(parseRecoveredReview(text.replace('~','\\~'),r.id,r.at),r)
  assert.ok(!JSON.stringify(r).includes('private words'))
  assert.throws(()=>parseRecoveredReview(text.replace('15문항','99문항'),'bad',r.at))
  assert.throws(()=>parseRecoveredReview('other text','bad',r.at))
