@@ -46,7 +46,7 @@ const summary = (r: SpeakingResult, scope: string | null) => {
   if (r.test === 'toeic') return `${r.total} / ${r.max}점, 채점 ${r.rated}/11문항`
   if (r.test === 'opic-roleplay') return roleplaySummary(r)
   const now = nowGrade(r.id, scope)
-  const grade = now ? `지금 기준 ${now}${r.estimate ? ` (저장 때 ${range(r.estimate)})` : ''}` : r.estimate ? `예상 ${range(r.estimate)}` : ''
+  const grade = now ? `예상 ${now}` : r.estimate ? `예상 ${range(r.estimate)}` : ''
   return [grade, `${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}`, `${r.answered}문항`,
     r.checks.length ? `자가 점검 ${r.checks.length}/4` : ''].filter(Boolean).join(', ')
 }

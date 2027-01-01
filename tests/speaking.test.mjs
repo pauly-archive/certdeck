@@ -191,7 +191,12 @@ test('예상 등급 근거는 공식 설명과 후기 기준을 따릅니다', (
   const g = E.GRADES
   assert.ok(g.indexOf(run({ 11: ask }).high) <= g.indexOf('IM3'), '12번에 대안이 없으면 IM3 위로 가지 않습니다')
   assert.ok(g.indexOf(run({ 12: solve }).high) <= g.indexOf('IM2'), '11번에 질문이 없으면 IM2 위로 가지 않습니다')
-  assert.ok(g.indexOf(run({ 11: ask, 12: solve, 14: '', 15: '' }).high) < g.indexOf(best.high), '마지막 두 문항도 반영합니다')
+  // 실제 시험은 평균을 내지 않으므로 두 문항을 넘긴 것만으로 0점 평균처럼 깎지 않습니다.
+  assert.ok(g.indexOf(run({ 11: ask, 12: solve, 14: '', 15: '' }).high) <= g.indexOf(best.high), '넘긴 문항이 등급을 올리지는 않습니다')
+  const broken = 'my room is uh the. and. i keep some. things to. sorry.'
+  assert.ok(g.indexOf(run({ 11: ask, 12: solve, 14: broken, 15: broken }).low) <= g.indexOf(run({ 11: ask, 12: solve, 14: '', 15: '' }).low), '무너진 답은 넘긴 것보다 낫지 않습니다')
+  const four = run({ 11: ask, 12: solve, 5: '', 6: '', 8: '', 14: '' })
+  assert.ok(g.indexOf(four.high) <= g.indexOf('IH'), '4문항 이상 넘기면 후기 기준으로 IH 위로 가지 않습니다')
   const many = run({ 11: ask, 12: solve, 2: '', 3: '', 5: '', 6: '', 8: '', 14: '' })
   assert.ok(g.indexOf(many.high) <= g.indexOf('IL'), '6문항을 넘기면 IL 위로 가지 않습니다')
   const present = 'i usually go to a quiet cozy cafe because it is peaceful and so i stay there and i like it and then i walk to a beautiful park and it is crowded but lively and i feel happy'
@@ -316,7 +321,7 @@ test('주어 반복과 중단된 답변은 완성된 절로 세지 않습니다'
   assert.equal(E.sentences('Can I book a room? Is there a pool?'), 2)
 })
 
-test('같은 길이에서도 문법, 질문의 주제, 누락 문항에 따라 범위가 달라집니다', () => {
+test('같은 길이에서도 문법, 질문의 주제, 많은 누락에 따라 범위가 달라집니다', () => {
   const text = 'I live near a park. I walk along the river. I like the trees because they are green. We play tennis every morning. We meet friends near the gate. '
   const run = (answer, prompt, end = 15) => E.estimate(Array.from({ length: 14 }, (_, i) =>
     ({ no: i + 2, type: 'describe', prompt, text: i + 2 > end ? '' : answer, seconds: 80 })))
@@ -325,7 +330,7 @@ test('같은 길이에서도 문법, 질문의 주제, 누락 문항에 따라 �
   const good = rank(run(text, prompt))
   assert.ok(rank(run(text, 'Describe your favorite concert hall.')) < good)
   assert.ok(rank(run(text.replaceAll('I ', 'I is ').replaceAll('We ', 'We is '), prompt)) < good)
-  assert.ok(rank(run(text, prompt, 12)) < good)
+  assert.ok(rank(run(text, prompt, 10)) < good, '다섯 문항을 넘기면 후기 기준 상한이 걸립니다')
   assert.ok(rank(run('I am I am I I I I I want to I need to', prompt)) < good)
 })
 

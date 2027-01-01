@@ -23,8 +23,10 @@ async function request(path:string,method='GET',data?:unknown){
  if(!response.ok) throw new Error('기록을 불러오거나 저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
  return response
 }
+const TAB_PATHS=['','study','cards','stats','speaking','storage']
+function tabFromHash(){const name=location.hash.replace(/^#\/?/,'');const i=TAB_PATHS.indexOf(name);return i>0&&(i!==5||import.meta.env.MODE==='pages')?i:0}
 export default function App(){
- const [state,setState]=useState<State|null>(null),[tab,setTab]=useState(0),[message,notify]=useState('')
+ const [state,setState]=useState<State|null>(null),[tab,setTab]=useState(()=>{const t=tabFromHash();return t===1?0:t}),[message,notify]=useState('')
  const [fail,setFail]=useState(false),[deck,setDeck]=useState<Card[]>([]),[round,setRound]=useState(0)
  const [category,setCategory]=useState('전체'),[speakTest,setSpeakTest]=useState<SpeakingTest|null>(null)
  const [deckId,setDeckId]=useState<DeckId>(savedDeck)
@@ -56,7 +58,11 @@ export default function App(){
  }, [])
  useEffect(()=>{document.documentElement.dataset.theme=state?.settings.dark?'dark':'light'},[state?.settings.dark])
  useEffect(()=>{if(!message)return; const t=window.setTimeout(()=>notify(''),4500);return ()=>clearTimeout(t)},[message])
+ const deckRef=useRef(false);deckRef.current=deck.length>0
  useEffect(()=>{window.scrollTo({top:0})},[tab,round])
+ // 화면마다 주소 끝에 #/이름 을 붙여 새로 고침과 뒤로 가기에도 같은 화면을 엽니다.
+ useEffect(()=>{const want=tab?'#/'+TAB_PATHS[tab]:'';if(location.hash!==want)history.pushState(null,'',want||location.pathname+location.search)},[tab])
+ useEffect(()=>{const back=()=>{const t=tabFromHash();setTab(t===1&&!deckRef.current?0:t)};window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back)},[])
  function begin(list:Card[], ordered=false){
    if(!list.length){notify('복습할 카드가 아직 없어요. 전체 학습을 먼저 시작해 보세요.');return}
    const arr=list.slice();if(!ordered && state?.settings.shuffle)for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}

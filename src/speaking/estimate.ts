@@ -206,9 +206,15 @@ export function estimate(answers: Answer[]): Estimate | null {
   const secs = Math.round(median(main.filter(said).map(a => a.seconds)))
   const results = main.filter(said).map(quality)
   if (results.length < 4 || main.filter(a => a.seconds >= 8 && !words(a.text ?? "").length).length >= 7) return null
-  // Fixed denominator includes absent questions and late skips.
-  const score = results.reduce((sum, r) => sum + r.score, 0) / 14
-  let low = [6, 16, 30, 45, 62, 76, 90].filter(t => score >= t).length
+  // 실제 OPIc 은 문항 점수를 더하거나 평균 내지 않고, 답한 표본 전체에서 꾸준히 유지한 수준(floor)과
+  // 무너지는 수준(ceiling)을 찾아 종합 판정합니다(ACTFL OPI Familiarization Guide 2024).
+  // 그래서 넘긴 문항을 0점으로 평균에 넣지 않고, 답한 문항의 수준 분포로 범위를 정합니다.
+  const levelOf = (x: number) => [6, 16, 30, 45, 62, 76, 90].filter(t => x >= t).length
+  const levels = results.map(r => levelOf(r.score)).sort((a, b) => a - b)
+  const pick = (q: number) => levels[Math.min(levels.length - 1, Math.floor(q * (levels.length - 1) + 0.5))]
+  const floor = pick(0.3), ceiling = pick(0.7)
+  let low = floor
+  basis.push({ text: `답한 ${results.length}문항을 하나씩 수준으로 바꿔 보면 ${levels.map(at).join(', ')}입니다. 실제 시험처럼 평균을 내지 않고, 대부분의 답에서 유지한 수준을 아래쪽(${at(floor)}), 답이 무너지기 시작하는 수준을 위쪽(${at(ceiling)})으로 봅니다.`, source: 'actfl' })
   {
     const misses = results.filter(r => r.unmatched).length
     const errors = results.filter(r => r.errors).length
@@ -308,10 +314,10 @@ export function estimate(answers: Answer[]): Estimate | null {
     limit('IH')
     basis.push({ text: `${skipped.length}문항을 넘겼습니다. 4 ~ 5문항을 넘기고 IH가 나온 후기는 있지만 AL은 2 ~ 3문항 이하라는 후기라 IH 위로 올리지 않습니다.`, source: 'review' })
   }
-  if (skipped.length) tips.push('2번부터 15번까지 넘긴 문항은 모두 0점으로 반영합니다. 짧게라도 핵심 내용을 답합니다.')
+  if (skipped.length) tips.push('넘긴 문항은 평균을 깎지는 않지만 판단할 표본이 줄어듭니다. 많이 넘기면 낮은 등급이 나왔다는 후기가 있으니, 모르는 주제라도 비슷한 경험으로 바꿔 짧게 답합니다.')
 
-  const high = Math.max(1, Math.min(low + 1, cap))
-  low = high - 1
+  const high = Math.max(1, Math.min(Math.max(low + 1, Math.min(ceiling, low + 2)), cap))
+  low = Math.min(low, high - 1)
   if (!tips.length) tips.push('지금 방식을 유지하면서 돌발 주제와 14번, 15번 사회 이슈 문항을 더 연습합니다.')
   return { low: at(low), high: at(high), method: 'transcript', basis, tips }
 }
@@ -361,7 +367,7 @@ export function answerFeedback(a: Answer): AnswerFeedback {
     return { no: a.no, verdict: 'none', score: 0, stats, good: [],
       fix: [a.no === 1 ? '자기소개는 채점에 들어가지 않지만 이름, 하는 일, 관심사를 서너 문장으로 말하며 긴장을 풉니다.' :
         a.type === 'ask' || a.type === 'solve' ? '롤플레이는 대체 문항이 없어 건너뛰면 등급이 깎인다는 후기가 많습니다. 한두 문장이라도 답합니다.' :
-        '넘긴 문항은 0점으로 계산합니다. 모르는 주제라도 비슷한 경험으로 바꿔 세 문장 이상 말합니다.'] }
+        '넘긴 문항은 판단할 표본에서 빠집니다. 모르는 주제라도 비슷한 경험으로 바꿔 세 문장 이상 말하면 수준을 보여 줄 기회가 됩니다.'] }
   }
   const q = quality(a)
   stats.clauses = q.n

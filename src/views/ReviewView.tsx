@@ -24,9 +24,8 @@ export default function ReviewView({ text, onClose }: { text: string; onClose: (
 
     <div className="rv-summary">
       <div className="rv-grade">
-        <span className="rv-k">지금 기준 예상 등급</span>
+        <span className="rv-k">예상 등급</span>
         <b>{now ? (now.low === now.high ? now.low : now.low + ' ~ ' + now.high) : '판단 보류'}</b>
-        {parsed.saved && <span className="rv-k">저장할 때 {parsed.saved}</span>}
       </div>
       <dl className="rv-stats">
         <div><dt>응답</dt><dd>{answered.length}문항</dd></div>
