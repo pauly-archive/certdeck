@@ -341,3 +341,16 @@ test('주제어 나열과 반복된 동사 오류로 답변 분량을 늘려도 
   }
   assert.equal(E.sentences('It is like a garden.'), 1)
 })
+
+test('현재 시점이나 의견 표현만으로 비교와 이슈 설명을 인정하지 않습니다', () => {
+  const run = (type, ending) => E.estimate(Array.from({ length: 14 }, (_, i) => ({
+    no: i + 2, type, seconds: 75, prompt: 'Tell me about trains.',
+    text: 'I like trains. I ride trains every morning. We travel together. ' + ending
+  })))
+  for (const [type, weak, strong] of [
+    ['compare', 'I use trains now.', 'I think trains are faster than buses.'],
+    ['issue', 'I think trains are important.', 'I like trains because they save time.']
+  ]) {
+    assert.ok(E.GRADES.indexOf(run(type, weak).high) < E.GRADES.indexOf(run(type, strong).high))
+  }
+})

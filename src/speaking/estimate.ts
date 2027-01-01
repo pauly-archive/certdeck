@@ -167,17 +167,22 @@ function quality(a: Answer) {
   const vocabulary = new Set(keywords(usable))
   const unmatched = topic.length > 0 && !topic.some(k => vocabulary.has(k))
   const isolated = unmatched && topic.some(k => keywords(text).includes(k))
+  const comparison = /\b(than|unlike|compared (?:to|with)|whereas|in contrast|on the other hand)\b/.test(usable) ||
+    (n >= 2 && (/\b(while|but|however)\b/.test(norm(text)) ||
+      (/\b(now|nowadays|these days|today)\b/.test(norm(text)) &&
+        (/\b(used to|before|back then|in the past)\b/.test(norm(text)) || tenses(usable).past > 0))))
+  const explanation = n >= 2 && /\b(because|since|so that|as a result|for example|for instance|leads? to|causes?|affects?|means|reason|therefore|due to|that's why)\b/.test(norm(text))
   const task = a.type === 'ask' ? questionCount(text) >= ASK_MIN :
     a.type === 'solve' ? alternativeCount(text) > 0 :
     a.type === 'past' || a.type === 'experience' ? staysPast(text) :
-    a.type === 'compare' ? /\b(than|before|now|nowadays|used to|unlike|compared|whereas|these days)\b/.test(norm(text)) :
-    a.type === 'issue' ? /\b(think|because|should|problem|believe|reason|affect|impact)\b/.test(norm(text)) : true
+    a.type === 'compare' ? comparison :
+    a.type === 'issue' ? explanation : true
   const clarity = Math.min(1, vocabulary.size / 18) * (linkCount(text) ? 1 : 0.65)
   const development = Math.min(1, n / 7)
   const integrity = n / total * (1 - 0.8 * errors / total)
   const score = (45 * integrity + (25 * clarity + 30 * development) * Math.sqrt(integrity)) *
     Math.min(1, n / 3) * (1 - repeatedShare(w)) * (task ? 1 : 0.65) * (unmatched ? 0.48 : 1)
-  return { no: a.no, score, unmatched, isolated, errors, n }
+  return { no: a.no, score, type: a.type, task, unmatched, isolated, errors, n }
 }
 
 function median(xs: number[]): number {
@@ -209,6 +214,8 @@ export function estimate(answers: Answer[]): Estimate | null {
     const errors = results.filter(r => r.errors).length
     basis.push({ text: `14문항 중 답변 ${results.length}개, 기본 문법 오류가 의심되는 답변 ${errors}개, 질문과 공통 핵심어를 찾지 못한 답변 ${misses}개입니다. 완성된 절과 과제 수행, 설명의 구체성, 반복을 함께 봅니다.`, source: 'practice' })
     for (const [label, rows] of [
+      ['두 대상이나 시점의 차이를 확인하기 어려운 문항', results.filter(r => r.type === 'compare' && !r.task)],
+      ['이유나 영향, 예시를 확인하기 어려운 문항', results.filter(r => r.type === 'issue' && !r.task)],
       ['기본 동사 형태나 주어와 동사의 일치를 확인할 문항', results.filter(r => r.errors)],
       ['주제어가 불완전한 구절이나 질문 반복에서만 감지된 문항', results.filter(r => r.isolated)],
       ['완성된 절이 세 개 미만인 문항', results.filter(r => r.n < 3)],
@@ -278,9 +285,10 @@ export function estimate(answers: Answer[]): Estimate | null {
       basis.push({ text: `서로 다른 묘사 형용사가 ${adjectives}개 들렸습니다. OPIc AL 설명은 다양한 형용사를 쓰는 단계라 15개 미만이면 IH 위로 올리지 않습니다.`, source: 'practice' })
       tips.push('장소와 사람과 감정을 묘사할 형용사를 주제별로 몇 개씩 정해 둡니다. AL은 풍부한 형용사가 중요하다는 후기가 있습니다.')
     }
-    const compare = main.filter(a => a.type === 'compare' && said(a))
-    if (compare.some(a => count(a.text ?? '', /\b(used to|in the past|back then|these days|nowadays|compared|than|before|anymore|when i was)\b/g) < 2))
-      tips.push('비교 문항은 In the past, Nowadays 처럼 시점을 먼저 밝히고 차이를 두세 개 말합니다.')
+    if (results.some(r => r.type === 'compare' && !r.task))
+      tips.push('두 대상을 같은 기준으로 비교합니다. 예를 들어 비용이나 이동 시간이 어떻게 다른지 말합니다.')
+    if (results.some(r => r.type === 'issue' && !r.task))
+      tips.push('의견을 말한 뒤 왜 그런지 설명하고 구체적인 사례나 영향을 덧붙입니다.')
     if (repeatedShare(allWords) > 0.08) {
       basis.push({ text: '같은 표현이 반복됩니다. 한 답변 안의 반복은 전달력 평가에 반영합니다.', source: 'practice' })
       tips.push('감정 표현과 마무리 문장을 문항마다 바꿔 말합니다. 외운 티가 나면 불리하다는 후기가 많습니다.')
