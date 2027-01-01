@@ -65,6 +65,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
   const [open, setOpen] = useState(isUnlocked)
   const [test, setTest] = useState<SpeakingTest | null>(initial ?? null)
   const [results, setResults] = useState<SpeakingResult[]>(readSafe)
+  const [confirmId, setConfirmId] = useState<string|null>(null)
   const [copyNote, setCopyNote] = useState('')
   const [archiveId, setArchiveId] = useState<string|null>(null)
   const scope = owner()
@@ -154,24 +155,30 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         }}>비로그인 말하기 결과 복사</button>
       </div>}
       {copyNote && <p role="status" className="sp-muted">{copyNote}</p>}
-      <ListSync key={scope} onUpdate={setResults}/>
-      <ReviewRecovery key={scope} onDone={setResults}/>
       {archiveText && <section aria-label="보관한 OPIc 돌아보기" className="sp-note">
         <button type="button" className="sp-btn" onClick={()=>setArchiveId(null)}>닫기</button>
         <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{archiveText}</p>
       </section>}
       {results.length ? <>
         <table className="sp-table">
-          <thead><tr><th>날짜</th><th>시험</th><th>결과</th><th><span className="sp-hidden">삭제</span></th></tr></thead>
+          <thead><tr><th>날짜</th><th>시험</th><th>결과</th><th>답변</th><th><span className="sp-hidden">삭제</span></th></tr></thead>
           <tbody>{results.slice(0, 10).map(r => <tr key={r.id}>
             <td>{when(r.at)}{r.id.startsWith('recovered-')?' (복구)':''}</td>
             <td>{testName(r)}</td>
             <td>{summary(r)}</td>
-            <td>{readReview(r.id,scope) && <button type="button" className="sp-link" onClick={()=>setArchiveId(r.id)}>답변 보기</button>} <button type="button" className="sp-link" onClick={() => {if(archiveId===r.id)setArchiveId(null);remove(r.id)}}>삭제</button></td>
+            <td>{readReview(r.id,scope) ? <button type="button" className="sp-btn" onClick={()=>setArchiveId(r.id)}>답변 보기</button> : <span className="sp-muted">없음</span>}</td>
+            <td className="sp-del">{confirmId===r.id
+              ? <><button type="button" className="sp-btn danger" onClick={() => {if(archiveId===r.id)setArchiveId(null);setConfirmId(null);remove(r.id)}}>삭제 확인</button> <button type="button" className="sp-btn" onClick={()=>setConfirmId(null)}>취소</button></>
+              : <button type="button" className="sp-btn" aria-label={when(r.at)+' '+testName(r)+' 기록 삭제'} onClick={()=>setConfirmId(r.id)}>삭제</button>}</td>
           </tr>)}</tbody>
         </table>
         <p className="sp-note">11문항을 모두 채점한 TOEIC 기록의 회차별 최고 합계: {TOEIC_SETS.map(s => `${s.title.replace('모의고사 ', '')} ${best[s.id] ?? '-'}`).join(', ')}</p>
       </> : <p className="sp-muted">아직 저장한 결과가 없어요. OPIc 돌아보기에 들어가거나 결과를 저장하면 여기에 남아요.</p>}
+    </section>
+    <section className="sp-history" aria-labelledby="sp-manage">
+      <h2 id="sp-manage">기록 관리</h2>
+      <ListSync key={'sync:'+scope} onUpdate={setResults}/>
+      <ReviewRecovery key={'recovery:'+scope} onDone={setResults}/>
     </section>
     <ul className="sp-notes">
       <li>마이크를 허용하면 답변을 녹음해 끝난 뒤 다시 들을 수 있습니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>

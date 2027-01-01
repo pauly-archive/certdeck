@@ -220,3 +220,8 @@ h2.sp-part { font-size: 14px; margin: 18px 0 8px; color: var(--color-text-2); }
 .tg-table { margin-top: 2px; }
 .tg-table .sp-table { margin-top: 6px; }
 @media (forced-colors: active) { .tg-mark, .tg-line { stroke: CanvasText; } .tg-mark { fill: CanvasText; } }
+.sp-table td.sp-del { white-space: nowrap; width: 1%; }
+.sp-table .sp-btn { padding: 3px 9px; font-size: 12px; min-height: 28px; }
+.sp-btn.danger { color: #b3261e; border-color: #b3261e; }
+[data-theme=dark] .sp-btn.danger { color: #f2b8b5; border-color: #f2b8b5; }
+.sp-table td:nth-child(4) { white-space: nowrap; }
