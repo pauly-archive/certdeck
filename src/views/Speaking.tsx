@@ -17,6 +17,8 @@ import type { RoleplayResult, SpeakingResult } from '../speaking/results'
 import ListSync from '../lib/ListSync'
 import ReviewRecovery from './ReviewRecovery'
 import ReviewView from './ReviewView'
+import { parseReviewText } from '../speaking/reviewParse'
+import { estimate } from '../speaking/estimate'
 import { readReview } from '../speaking/reviewArchive'
 import { owner } from '../lib/scope'
 import { deleteSpeakingResult, guestResultCount, importGuestSpeakingResults, readSpeakingResults } from '../speaking/resultStore'
@@ -32,9 +34,22 @@ const roleplaySummary = (r: RoleplayResult) => [`${r.topic ?? '기출 롤플레�
   r.asks !== null ? `11번 질문 ${r.asks}개` : '', r.options !== null ? `12번 대안 ${r.options}개` : '',
   r.past !== null ? `13번 ${r.past ? '과거 시제 유지' : '시제 섞임'}` : '', r.method === 'time' ? '음성 인식 없음' : ''].filter(Boolean).join(', ')
 const testName = (r: SpeakingResult) => r.test === 'toeic' ? `TOEIC ${r.title}` : r.test === 'opic' ? 'OPIc' : 'OPIc 롤플레이'
-const summary = (r: SpeakingResult) => r.test === 'toeic'
-  ? `${r.total} / ${r.max}점, 채점 ${r.rated}/11문항`
-  : r.test === 'opic-roleplay' ? roleplaySummary(r) : `${r.estimate ? `예상 ${r.estimate.low === r.estimate.high ? r.estimate.low : r.estimate.low + ' ~ ' + r.estimate.high}, ` : ''}${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}, ${r.answered}문항, 점검 영역 ${r.checks.length}/4`
+const range = (e: { low: string; high: string }) => e.low === e.high ? e.low : e.low + ' ~ ' + e.high
+/** 보관한 돌아보기가 있으면 지금 채점 기준으로 다시 낸 등급을 먼저 보여 줍니다. */
+function nowGrade(id: string, scope: string | null) {
+  const text = readReview(id, scope)
+  const parsed = text ? parseReviewText(text) : null
+  const e = parsed ? estimate(parsed.items) : null
+  return parsed ? (e ? range(e) : '판단 보류') : null
+}
+const summary = (r: SpeakingResult, scope: string | null) => {
+  if (r.test === 'toeic') return `${r.total} / ${r.max}점, 채점 ${r.rated}/11문항`
+  if (r.test === 'opic-roleplay') return roleplaySummary(r)
+  const now = nowGrade(r.id, scope)
+  const grade = now ? `지금 기준 ${now}${r.estimate ? ` (저장 때 ${range(r.estimate)})` : ''}` : r.estimate ? `예상 ${range(r.estimate)}` : ''
+  return [grade, `${r.level}단계${r.second ? `, 재조정 뒤 ${r.second}단계` : ''}`, `${r.answered}문항`,
+    r.checks.length ? `자가 점검 ${r.checks.length}/4` : ''].filter(Boolean).join(', ')
+}
 
 function Lock({ onOpen }: { onOpen: () => void }) {
   const [code, setCode] = useState('')
@@ -163,14 +178,14 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
           <tbody>{results.slice(0, 10).map(r => <tr key={r.id}>
             <td>{when(r.at)}{r.id.startsWith('recovered-')?' (복구)':''}</td>
             <td>{testName(r)}</td>
-            <td>{summary(r)}</td>
+            <td>{summary(r, scope)}</td>
             <td>{readReview(r.id,scope) ? <button type="button" className="sp-btn" onClick={()=>setArchiveId(r.id)}>답변 보기</button> : <span className="sp-muted">없음</span>}</td>
             <td className="sp-del">{confirmId===r.id
               ? <><button type="button" className="sp-btn danger" onClick={() => {if(archiveId===r.id)setArchiveId(null);setConfirmId(null);remove(r.id)}}>삭제 확인</button> <button type="button" className="sp-btn" onClick={()=>setConfirmId(null)}>취소</button></>
               : <button type="button" className="sp-btn" aria-label={when(r.at)+' '+testName(r)+' 기록 삭제'} onClick={()=>setConfirmId(r.id)}>삭제</button>}</td>
           </tr>)}</tbody>
         </table>
-        <p className="sp-note">11문항을 모두 채점한 TOEIC 기록의 회차별 최고 합계: {TOEIC_SETS.map(s => `${s.title.replace('모의고사 ', '')} ${best[s.id] ?? '-'}`).join(', ')}</p>
+        {Object.keys(best).length > 0 && <p className="sp-note">TOEIC 회차별 최고 합계 (11문항을 모두 채점한 기록만): {TOEIC_SETS.filter(s => best[s.id] !== undefined).map(s => `${s.title.replace('모의고사 ', '')} ${best[s.id]}점`).join(', ')}</p>}
       </> : <p className="sp-muted">아직 저장한 결과가 없어요. OPIc 돌아보기에 들어가거나 결과를 저장하면 여기에 남아요.</p>}
     </section>
     <section className="sp-history" aria-labelledby="sp-manage">
