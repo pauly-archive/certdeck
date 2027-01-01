@@ -56,19 +56,22 @@ const VERBS = new Set(('walk run play enjoy visit cook travel ride listen see wa
   'meet spend use bring make find keep help change call ask study drive swim plan learn pay talk open close cost look sound ' +
   'seem try carry sit relax wait order arrive happen move stop share choose leave catch return miss save offer serve sell ' +
   'provide read write tell believe understand know mean hope suggest recommend give wear dance sing sleep build turn put').split(' '))
-const ERROR = /\b(i (?:is|are|has|goes|does|were)|(?:we|they|you) (?:is|was|has|does|goes)|(?:he|she|it) (?:are|have|do|go|like|want|work)|(?:did|didn't|can|will|to) (?:went|saw|ate|took|bought|played)|(?:am|is|are|was|were) (?:go|went|like|play|eat|work|visit))\b/
+const ERROR = /\b(i (?:is|are|has|goes|does)|(?:we|they|you) (?:is|was|has|does|goes)|(?:he|she|it) (?:are|have|do|go|like|want|work)|(?:did|didn't|can|will|to) (?:went|saw|ate|took|bought|played)|(?:am|is|are|was|were) (?:go|went|play|eat|visit))\b/
 const AUX = /^(?:am|is|are|was|were|do|does|did|can|could|will|would|should|have|has|had)$/
 
 function units(text: string) {
   const parts = norm(text).replace(/\b(um+|uh+|er+)\b/g, ' ').trim()
-    .split(/[.!?]+|(?<!\b(?:can|could|would|should|will|may|is|are|do|did|does))\s+(?=(?:i|we|they|he|she|it|there|that)\b)/)
+    .split(/[.!?]+|(?<!\b(?:can|could|would|should|will|may|is|are|do|did|does))\s+(?=(?:i|we|they|he|she|it|there(?=\s+(?:is|are|was|were))|that(?=\s+(?:is|was)))\b)/)
     .map(part => part.replace(/(?:\s+(?:and|but|so|because|then|after that|finally))+\s*$/, ''))
     .map(part => words(part).join(' ')).filter(part => part && !/^(at first|then|finally|after that|so|well|and|but|because)$/.test(part))
   const complete = new Set<string>()
   let errors = 0
   for (const part of parts) {
     const w = part.split(' ')
-    if (ERROR.test(part)) errors++
+    if (ERROR.test(part) || /\b(?:did|didn't|does|doesn't|can|could|will|should) (?:goes|likes|wants|works|has|was|were|made|got|had|visited)\b/.test(part)) {
+      errors++
+      continue
+    }
     if (w.length < 2 || /\b(?:to|the|a|an|because|with|my|in|at|for|of|and|but|or|very|really|can|would)$/.test(part)) continue
     const question = questionCount(part) && w.length >= 3
     const verb = w.findIndex((v, i) => i > 0 && i < 8 && (PRESENT.has(v) || IRREGULAR.has(v) ||
@@ -76,7 +79,7 @@ function units(text: string) {
     if (question || /^(i'm|we're|it's|he's|she's|they're|there's|that's) /.test(part) ||
         (verb > 0 && (!AUX.test(w[verb]) || verb < w.length - 1))) complete.add(part)
   }
-  return { n: complete.size, errors, total: Math.max(1, parts.length) }
+  return { clauses: [...complete], n: complete.size, errors, total: Math.max(1, parts.length) }
 }
 
 export function sentences(text: string): number {
@@ -154,11 +157,16 @@ function keywords(text: string) {
 
 function quality(a: Answer) {
   const text = a.text ?? ''
-  const { n, errors, total } = units(text)
+  const { clauses, errors, total } = units(text)
+  const prompt = words(a.prompt ?? '').join(' ')
+  const evidence = clauses.filter(c => c !== prompt)
+  const n = evidence.length
+  const usable = evidence.join(' ')
   const w = words(text)
   const topic = keywords(a.prompt ?? '')
-  const vocabulary = new Set(keywords(text))
+  const vocabulary = new Set(keywords(usable))
   const unmatched = topic.length > 0 && !topic.some(k => vocabulary.has(k))
+  const isolated = unmatched && topic.some(k => keywords(text).includes(k))
   const task = a.type === 'ask' ? questionCount(text) >= ASK_MIN :
     a.type === 'solve' ? alternativeCount(text) > 0 :
     a.type === 'past' || a.type === 'experience' ? staysPast(text) :
@@ -167,9 +175,9 @@ function quality(a: Answer) {
   const clarity = Math.min(1, vocabulary.size / 18) * (linkCount(text) ? 1 : 0.65)
   const development = Math.min(1, n / 7)
   const integrity = n / total * (1 - 0.8 * errors / total)
-  const score = (45 * integrity + 25 * clarity + 30 * development) *
+  const score = (45 * integrity + (25 * clarity + 30 * development) * Math.sqrt(integrity)) *
     Math.min(1, n / 3) * (1 - repeatedShare(w)) * (task ? 1 : 0.65) * (unmatched ? 0.48 : 1)
-  return { score, unmatched, errors, n }
+  return { no: a.no, score, unmatched, isolated, errors, n }
 }
 
 function median(xs: number[]): number {
@@ -200,6 +208,13 @@ export function estimate(answers: Answer[]): Estimate | null {
     const misses = results.filter(r => r.unmatched).length
     const errors = results.filter(r => r.errors).length
     basis.push({ text: `14문항 중 답변 ${results.length}개, 기본 문법 오류가 의심되는 답변 ${errors}개, 질문과 공통 핵심어를 찾지 못한 답변 ${misses}개입니다. 완성된 절과 과제 수행, 설명의 구체성, 반복을 함께 봅니다.`, source: 'practice' })
+    for (const [label, rows] of [
+      ['기본 동사 형태나 주어와 동사의 일치를 확인할 문항', results.filter(r => r.errors)],
+      ['주제어가 불완전한 구절이나 질문 반복에서만 감지된 문항', results.filter(r => r.isolated)],
+      ['완성된 절이 세 개 미만인 문항', results.filter(r => r.n < 3)],
+    ] as const) {
+      if (rows.length) basis.push({ text: label + '은 ' + rows.map(r => 'Q' + r.no).join(', ') + '입니다.', source: 'practice' })
+    }
     if (misses) tips.push('첫 문장에서 질문의 주제를 직접 언급하고 관련 경험을 덧붙입니다. 다른 표현으로 같은 뜻을 말하면 인식하지 못할 수 있습니다.')
     if (errors || results.some(r => r.n < 3)) tips.push('주어에 맞는 동사와 시제를 확인하고 한 가지 생각을 끝까지 말한 뒤 이유를 설명합니다.')
   }

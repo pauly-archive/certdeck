@@ -328,3 +328,16 @@ test('같은 길이에서도 문법, 질문의 주제, 누락 문항에 따라 �
   assert.ok(rank(run(text, prompt, 12)) < good)
   assert.ok(rank(run('I am I am I I I I I want to I need to', prompt)) < good)
 })
+
+test('주제어 나열과 반복된 동사 오류로 답변 분량을 늘려도 점수가 높아지지 않습니다', () => {
+  const run = text => E.estimate(Array.from({ length: 14 }, (_, i) =>
+    ({ no: i + 2, type: 'describe', prompt: 'Describe your kitchen.', seconds: 80, text })))
+  const good = 'My kitchen is bright. I cook dinner there. We enjoy fresh meals together. I like the large windows.'
+  const list = 'Kitchen. Windows. Kitchen. I play tennis. We watch movies. I swim every day. We like sports.'
+  const bad = 'I can goes to my kitchen. I did visited my kitchen. We is happy. I does cook there.'
+  for (const text of [list, bad]) {
+    assert.ok(E.GRADES.indexOf(run(text).high) < E.GRADES.indexOf(run(good).high))
+    assert.ok(run(text).basis.some(b => b.text.includes('Q2')))
+  }
+  assert.equal(E.sentences('It is like a garden.'), 1)
+})
