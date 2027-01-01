@@ -16,6 +16,7 @@ import { bestToeic } from '../speaking/results'
 import type { RoleplayResult, SpeakingResult } from '../speaking/results'
 import ListSync from '../lib/ListSync'
 import ReviewRecovery from './ReviewRecovery'
+import ReviewView from './ReviewView'
 import { readReview } from '../speaking/reviewArchive'
 import { owner } from '../lib/scope'
 import { deleteSpeakingResult, guestResultCount, importGuestSpeakingResults, readSpeakingResults } from '../speaking/resultStore'
@@ -155,10 +156,7 @@ export default function Speaking({ initial }: { initial?: SpeakingTest | null })
         }}>비로그인 말하기 결과 복사</button>
       </div>}
       {copyNote && <p role="status" className="sp-muted">{copyNote}</p>}
-      {archiveText && <section aria-label="보관한 OPIc 돌아보기" className="sp-note">
-        <button type="button" className="sp-btn" onClick={()=>setArchiveId(null)}>닫기</button>
-        <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{archiveText}</p>
-      </section>}
+      {archiveText && <ReviewView text={archiveText} onClose={()=>setArchiveId(null)}/>}
       {results.length ? <>
         <table className="sp-table">
           <thead><tr><th>날짜</th><th>시험</th><th>결과</th><th>답변</th><th><span className="sp-hidden">삭제</span></th></tr></thead>

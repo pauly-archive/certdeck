@@ -46,3 +46,5 @@
 [data-theme=dark] .hero-figure img{filter:brightness(.9)}
 @media(max-width:640px){.home-view .overview{padding:18px;gap:14px}.hero-figure{width:118px}.hero-figure img{height:140px}.hero-code{display:none}}
 .home-view .start-btn.all small{opacity:1}
+::selection{background:#bcd3f2;color:#14304f}
+[data-theme=dark] ::selection{background:#35557d;color:#f3f7fc}

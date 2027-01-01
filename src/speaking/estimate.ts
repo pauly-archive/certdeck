@@ -322,3 +322,80 @@ export function toeicRange(total: number, max: number): { low: number; high: num
   const low = Math.max(0, Math.min(190, scaled - 10))
   return { low, high: low + 10 }
 }
+
+/* ---------- 문항별 피드백 (돌아보기와 기록 보기에서 씀) ---------- */
+
+export type Verdict = 'good' | 'fair' | 'weak' | 'none'
+export interface AnswerFeedback {
+  no: number
+  verdict: Verdict
+  /** 0 ~ 100. 예상 등급 계산과 같은 점수 */
+  score: number
+  stats: { words: number; clauses: number; fillers: number; fillerShare: number; restarts: number; wps: number; broken: number }
+  good: string[]
+  fix: string[]
+}
+
+const FILLER = /\b(um+|uh+|umm+|er+|ah+|oh|hmm+|sorry|you know|i mean|like)\b/g
+const TASK_TEXT: Partial<Record<OpicType, { ok: string; miss: string }>> = {
+  describe: { ok: '묘사할 대상을 직접 언급했습니다.', miss: '무엇을 묘사하는지 첫 문장에서 직접 말합니다. 예: My neighborhood is quiet and green.' },
+  habit: { ok: '현재 습관으로 말했습니다.', miss: '언제, 누구와, 무엇을 하는지 현재 시제로 말합니다.' },
+  past: { ok: '과거 시제를 유지했습니다.', miss: '과거 경험은 went, was, -ed 처럼 과거 시제로 끝까지 말합니다.' },
+  experience: { ok: '과거 시제로 경험을 말했습니다.', miss: '13번 관련 경험은 과거 시제로 언제, 무슨 일이, 어떻게 해결했는지 순서대로 말합니다.' },
+  compare: { ok: '두 대상이나 시점을 비교했습니다.', miss: '두 대상을 같은 기준으로 나란히 말합니다. 예: In the past ..., but now ... / A is cheaper than B.' },
+  issue: { ok: '이유나 영향을 설명했습니다.', miss: '걱정하는 점을 한 문장으로 말한 뒤 because 로 이유를, for example 로 사례를 붙입니다.' },
+  ask: { ok: '질문을 여러 개 했습니다.', miss: '서로 다른 의문문을 서너 개 합니다. 예: When does it start? How much is a ticket? Is there a student discount?' },
+  solve: { ok: '대안을 제시했습니다.', miss: '문제를 설명한 뒤 대안을 두세 개 냅니다. 예: Could I change it to tomorrow? Or could I get a refund?' },
+}
+
+/** 한 문항의 인식 글을 기준대로 살펴 잘한 점과 고칠 점을 냅니다. 인식 글이 없으면 미응답으로 봅니다. */
+export function answerFeedback(a: Answer): AnswerFeedback {
+  const text = a.text ?? ''
+  const w = words(text)
+  const fillers = count(text, FILLER)
+  const restarts = (norm(text).match(/\b(\w+)(?:[\s,.]+\1\b)+/g) ?? []).length
+  // 인식기가 찍은 마침표 앞이 관사, 전치사, 접속사로 끝나면 문장이 중간에 끊긴 것으로 봅니다.
+  const broken = norm(text).split(/[.?!]+/).map(x => x.trim()).filter(x => /\b(?:the|a|an|to|in|of|for|with|and|or|but|so|that|my|on|at|is|are|was)$/.test(x)).length
+  const stats = { words: w.length, clauses: 0, fillers, fillerShare: w.length ? fillers / w.length : 0, restarts, wps: a.seconds ? w.length / a.seconds : 0, broken }
+  if (!saidEnough(a, true)) {
+    return { no: a.no, verdict: 'none', score: 0, stats, good: [],
+      fix: [a.no === 1 ? '자기소개는 채점에 들어가지 않지만 이름, 하는 일, 관심사를 서너 문장으로 말하며 긴장을 풉니다.' :
+        a.type === 'ask' || a.type === 'solve' ? '롤플레이는 대체 문항이 없어 건너뛰면 등급이 깎인다는 후기가 많습니다. 한두 문장이라도 답합니다.' :
+        '넘긴 문항은 0점으로 계산합니다. 모르는 주제라도 비슷한 경험으로 바꿔 세 문장 이상 말합니다.'] }
+  }
+  const q = quality(a)
+  stats.clauses = q.n
+  const good: string[] = []
+  const fix: string[] = []
+  const t = TASK_TEXT[a.type]
+  if (a.type === 'intro') { /* 자기소개는 주제어를 보지 않습니다 */ }
+  else if (q.unmatched) fix.push('질문의 핵심어가 답에 들리지 않았습니다. 질문에 나온 주제 단어를 첫 문장에 넣고 그 주제로만 이어 갑니다.')
+  else good.push('질문의 주제와 같은 단어로 답했습니다.')
+  if (a.type === 'ask') {
+    const n = questionCount(text)
+    if (n >= ASK_GOOD) good.push(`질문 표현이 ${n}번 들렸습니다.`)
+    else fix.push(`질문 표현이 ${n}번 들렸습니다. ${t!.miss}`)
+  } else if (a.type === 'solve') {
+    const n = alternativeCount(text)
+    if (n >= SOLVE_GOOD) good.push(`대안 표현이 ${n}번 들렸습니다.`)
+    else fix.push(`대안 표현이 ${n}번 들렸습니다. ${t!.miss}`)
+  } else if (t && !(q.unmatched && (a.type === 'describe' || a.type === 'habit'))) (q.task ? good : fix).push(q.task ? t.ok : t.miss)
+  if (q.n >= 6 && broken <= 2) good.push(`주어와 동사를 갖춘 문장이 ${q.n}개입니다.`)
+  else if (q.n < 3) fix.push(`주어와 동사가 갖춰진 문장이 ${q.n}개뿐입니다. 한 생각을 I think ... because ... 처럼 끝까지 말합니다.`)
+  else if (q.n < 6) fix.push(`완성된 문장이 ${q.n}개입니다. 예시나 느낌을 한두 문장 더 붙이면 문단이 됩니다.`)
+  if (broken >= 3) fix.push(`문장이 the, and, to 같은 말에서 끊긴 곳이 ${broken}군데입니다. 짧아도 주어, 동사, 목적어를 갖춘 문장으로 끝맺습니다.`)
+  if (q.errors) fix.push(`주어와 동사가 맞지 않는 곳이 ${q.errors}군데 의심됩니다. 예: it has been → it is, I went to ... and saw ...`)
+  if (stats.fillerShare >= 0.08) fix.push(`uh, umm, sorry 같은 말이 ${fillers}번(${Math.round(stats.fillerShare * 100)}%) 들렸습니다. 막히면 Let me think, Well 처럼 짧게 잇고 바로 주제로 돌아옵니다.`)
+  if (restarts >= 2) fix.push(`같은 단어를 되풀이하며 다시 시작한 곳이 ${restarts}군데입니다. 문장을 짧게 끊어도 괜찮으니 한 번에 말합니다.`)
+  const links = linkCount(text)
+  if (links >= 3) good.push(`연결어를 ${links}번 써서 문장을 이었습니다.`)
+  else fix.push('because, so, for example, after that 같은 연결어로 문장을 이어 문단으로 만듭니다.')
+  if (a.type === 'describe') {
+    const adj = new Set(w.filter(x => ADJECTIVES.has(x))).size
+    if (adj >= 4) good.push(`묘사 형용사를 ${adj}가지 썼습니다.`)
+    else fix.push(`묘사 형용사가 ${adj}가지입니다. 크기, 분위기, 느낌을 나타내는 말을 서너 가지 더합니다.`)
+  }
+  if (a.seconds >= 30 && stats.wps < 0.9) fix.push(`1초에 약 ${stats.wps.toFixed(1)}단어로 멈춤이 깁니다. 같은 답을 소리 내어 두세 번 다시 말해 보며 속도를 붙입니다.`)
+  const verdict: Verdict = q.score >= 60 && !q.unmatched && q.task && broken < 3 ? 'good' : q.score >= 30 && !q.unmatched ? 'fair' : 'weak'
+  return { no: a.no, verdict, score: Math.round(q.score), stats, good, fix }
+}
