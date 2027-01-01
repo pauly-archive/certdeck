@@ -1,5 +1,5 @@
 import { Icon } from './Icon'
-import { DeskArt } from './DeskArt'
+import hunmin from '../assets/hunmin-jeongeum.jpg'
 import type { Answer, Card } from '../model'
 import type { DeckInfo } from '../decks'
 import type { CSSProperties } from 'react'
@@ -10,15 +10,30 @@ export default function Home({deck,cards,answers,shuffle,start,library}:Props){
  const count=cards.filter(c=>known.get(c.id)).length
  const missed=cards.filter(c=>known.get(c.id)===false).length
  const pct=(a:number,b:number)=>b?Math.round(a/b*100):0
- return <div className="home-view">
-  <div className="intro"><p className="kicker"><i/> STUDY DASHBOARD</p><h1>나의 학습 대시보드</h1>
+ const done=pct(count,cards.length)
+ return <div className={'home-view home-'+deck.id}>
+  <div className="intro"><p className="kicker">{deck.id==='history'?'한국사능력검정시험 심화':'AICE 파이썬'}</p><h1>{deck.id==='history'?'오늘의 한국사 복습':'오늘의 파이썬 복습'}</h1>
   <p className="intro-desc">{deck.intro}</p></div>
   <section className="overview" aria-label="전체 학습 현황">
-   <div className="overview-content"><span className="hero-label"><span className="led"/>LEARNING PROGRESS</span>
-    <h2>전체 암기 진행률</h2><div className="hero-stat"><b>{pct(count,cards.length)}</b><span>%</span><small>완료</small></div>
-    <div className="hero-bar" role="progressbar" aria-label="전체 암기 진행률" aria-valuenow={pct(count,cards.length)} aria-valuemin={0} aria-valuemax={100}><i style={{width:pct(count,cards.length)+'%'}}/></div>
-    <div className="hero-info"><span><Icon name="stack" size={15}/> <b>{count}</b> / {cards.length}장 암기 완료</span></div>
-   </div><DeskArt/>
+   <div className="overview-content">
+    <h2>전체 암기 진행률</h2><div className="hero-stat"><b>{done}</b><span>%</span></div>
+    <div className="hero-bar" role="progressbar" aria-label="전체 암기 진행률" aria-valuenow={done} aria-valuemin={0} aria-valuemax={100}><i style={{width:done+'%'}}/></div>
+    <p className="hero-info"><b>{count}</b> / {cards.length}장 외움, 다시 볼 카드 <b>{missed}</b>장</p>
+   </div>
+   {deck.id==='history'
+    ? <figure className="hero-figure">
+       <img src={hunmin} width={425} height={492} alt="훈민정음 언해본 첫 장. 세로로 쓴 한자와 한글 본문" loading="eager"/>
+       <figcaption>훈민정음 언해본 첫 장 <a href="https://commons.wikimedia.org/wiki/File:Hunmin_jeong-eum.jpg" target="_blank" rel="noreferrer">위키미디어 공용, 퍼블릭 도메인</a></figcaption>
+      </figure>
+    : <figure className="hero-code" aria-label="AICE 파이썬 예제 코드">
+       <pre><code>{`import pandas as pd
+df = pd.read_csv('data.csv')
+df = df.dropna()
+X = df.drop('target', axis=1)
+y = df['target']
+model.fit(X, y)`}</code></pre>
+       <figcaption>카드에서 다루는 전처리와 학습 흐름</figcaption>
+      </figure>}
   </section>
   <section className="start-actions" aria-label="학습 시작">
   <button className="start-btn all" onClick={()=>start(false)}><span className="action-icon"><Icon name="shuffle" size={24}/></span>

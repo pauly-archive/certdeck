@@ -101,6 +101,8 @@ Docker 버전은 인증이 없는 개인용 단일 프로필 앱입니다. 기�
 
 글꼴 파일(Pretendard, Geist Mono)은 SIL Open Font License를 따릅니다. 자세한 내용은 `src/vibe-design/fonts/OFL.txt` 를 참고하세요.
 
+한국사 홈 그림 `src/assets/hunmin-jeongeum.jpg` 는 위키미디어 공용의 [Hunmin jeong-eum.jpg](https://commons.wikimedia.org/wiki/File:Hunmin_jeong-eum.jpg) (훈민정음 언해본 첫 장, 퍼블릭 도메인)입니다.
+
 전체 검사는 npm run check로 실행합니다. 실제 사용자 데이터를 쓰지 않는 계정 격리 및 저장 테스트와 Pages 빌드를 수행합니다.
 
 같은 브라우저에서 공통 로그인은 최대 30일간 이어집니다. 로그아웃하면 연결된 앱에서 함께 로그아웃합니다.
