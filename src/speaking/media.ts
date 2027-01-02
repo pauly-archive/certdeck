@@ -116,12 +116,12 @@ export const captureSettings: { deviceId: string; mode: CaptureMode; noiseReduct
 export function microphoneError(error: unknown): string {
   const name = (error as { name?: string })?.name
   switch (name) {
-    case 'NotAllowedError': case 'PermissionDeniedError': return '마이크 권한이 거부되었습니다. 브라우저와 기기 설정에서 마이크를 허용해 주세요.'
-    case 'NotFoundError': case 'DevicesNotFoundError': return '사용할 수 있는 마이크가 없습니다. 이어폰 연결 또는 기기 마이크를 확인해 주세요.'
-    case 'NotReadableError': case 'TrackStartError': case 'AbortError': return '마이크를 열지 못했습니다. 다른 앱의 녹음이나 통화를 종료하고 다시 시도해 주세요.'
-    case 'OverconstrainedError': return '선택한 마이크가 연결되어 있지 않습니다. 기본 마이크를 다시 선택해 주세요.'
-    case 'SecurityError': return '이 페이지에서 마이크 사용이 차단되었습니다. HTTPS 주소와 브라우저 권한을 확인해 주세요.'
-    default: return '마이크 또는 녹음 장치에서 오류가 발생했습니다. 연결과 브라우저 설정을 확인해 주세요.'
+    case 'NotAllowedError': case 'PermissionDeniedError': return '마이크 권한이 거부됐어요. 브라우저와 기기 설정에서 마이크를 허용해 주세요.'
+    case 'NotFoundError': case 'DevicesNotFoundError': return '사용할 수 있는 마이크가 없어요. 이어폰 연결 또는 기기 마이크를 확인해 주세요.'
+    case 'NotReadableError': case 'TrackStartError': case 'AbortError': return '마이크를 열지 못했어요. 다른 앱의 녹음이나 통화를 종료하고 다시 시도해 주세요.'
+    case 'OverconstrainedError': return '선택한 마이크가 연결되어 있지 않아요. 기본 마이크를 다시 선택해 주세요.'
+    case 'SecurityError': return '이 페이지에서 마이크 사용이 차단됐어요. HTTPS 주소와 브라우저 권한을 확인해 주세요.'
+    default: return '마이크 또는 녹음 장치에서 오류가 생겼어요. 연결과 브라우저 설정을 확인해 주세요.'
   }
 }
 
@@ -156,7 +156,7 @@ export class Recorder {
     this.close()
     this.error = ''
     if (!Recorder.supported()) {
-      this.fail('이 브라우저에서 녹음을 사용할 수 없습니다. HTTPS 주소를 Safari 또는 Chrome에서 직접 열어 주세요.')
+      this.fail('이 브라우저에서 녹음을 사용할 수 없어요. HTTPS 주소를 Safari 또는 Chrome에서 직접 열어 주세요.')
       return false
     }
     // Safari's audio session, where exposed, allows playback and capture together.
@@ -180,11 +180,11 @@ export class Recorder {
       this.deviceId = deviceId
       if (!this.track) {
         this.close()
-        this.fail('마이크 입력 트랙을 찾을 수 없습니다.')
+        this.fail('마이크 입력 트랙을 찾을 수 없어요.')
         return false
       }
       this.track.addEventListener('ended', () => {
-        if (this.stream === stream) this.fail('마이크 연결이 끊겼습니다. 이어폰 연결을 확인하고 다시 시도해 주세요.')
+        if (this.stream === stream) this.fail('마이크 연결이 끊겼어요. 이어폰 연결을 확인하고 다시 시도해 주세요.')
       })
       return true
     } catch (error) {
@@ -201,7 +201,7 @@ export class Recorder {
     this.discard()
     this.error = ''
     if (!this.track || !this.stream) {
-      this.fail('사용할 수 있는 마이크 입력이 없습니다.')
+      this.fail('사용할 수 있는 마이크 입력이 없어요.')
       return false
     }
     try {
@@ -209,7 +209,7 @@ export class Recorder {
       // The browser chooses its native container (e.g. MP4 on Safari, WebM on Chrome).
       const rec = new MediaRecorder(this.stream)
       rec.ondataavailable = event => { if (event.data?.size) chunks.push(event.data) }
-      rec.onerror = () => this.fail('녹음 중 오류가 발생했습니다. 마이크 테스트에서 녹음만 다시 확인해 주세요.')
+      rec.onerror = () => this.fail('녹음 중 오류가 생겼어요. 마이크 테스트에서 녹음만 다시 확인해 주세요.')
       this.rec = rec
       this.chunks = chunks
       rec.start()
@@ -241,7 +241,7 @@ export class Recorder {
         rec.ondataavailable = null
         rec.onerror = null
         const result = blob()
-        if (!result) this.fail('녹음 데이터가 없습니다. 마이크 입력을 다시 확인해 주세요.')
+        if (!result) this.fail('녹음 데이터가 없어요. 마이크 입력을 다시 확인해 주세요.')
         resolve(result)
       }
       const timer = setTimeout(finish, 2500)

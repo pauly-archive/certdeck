@@ -38,7 +38,7 @@ export default function App(){
    const next: State = await (await request('state')).json()
    if (version === stateRequest.current && scope === owner()) setState(next)
  }
- async function load(){setFail(false);try{await refreshState()}catch{setFail(true);logProblem('storage','학습 기록을 불러오지 못했습니다.')}}
+ async function load(){setFail(false);try{await refreshState()}catch{setFail(true);logProblem('storage','학습 기록을 불러오지 못했어요.')}}
  useEffect(() => {
    function resetScope() {
      if (activeScope.current !== owner()) { activeScope.current=owner();stateRequest.current++;setState(null);setDeck([]);setRound(k=>k+1);setTab(0) }

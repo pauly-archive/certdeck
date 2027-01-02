@@ -104,18 +104,18 @@ async function api(token: string, init: RequestInit & { ifMatch?: number; create
   try {
     res = await session.request(token, RECORD_URL, { method: init.method, body: init.body, headers }, fetcher);
   } catch {
-    throw new Error('서버에 연결하지 못했습니다. 이 브라우저의 기록은 그대로 남아 있습니다.');
+    throw new Error('서버에 연결하지 못했어요. 이 브라우저의 기록은 그대로 남아 있어요.');
   }
-  if (res.status === 401) throw new AuthExpired('로그인이 만료되었습니다. 다시 연결해 주세요.');
+  if (res.status === 401) throw new AuthExpired('로그인이 만료됐어요. 다시 연결해 주세요.');
   return res;
 }
 
 export async function readRemote(token: string, fetcher: typeof fetch = fetch): Promise<{ version: number; data: Data } | null> {
   const res = await api(token, { method: 'GET' }, fetcher);
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('서버에서 기록을 읽지 못했습니다.');
+  if (!res.ok) throw new Error('서버에서 기록을 읽지 못했어요.');
   const j = (await res.json()) as { data: { version: number; value: { data?: Data } } };
-  if (!Number.isSafeInteger(j.data.version) || j.data.version < 1) throw new Error('서버 버전이 올바르지 않습니다.');
+  if (!Number.isSafeInteger(j.data.version) || j.data.version < 1) throw new Error('서버 버전이 올바르지 않아요.');
   return { version: j.data.version, data: validateRecords(j.data.value?.data) };
 }
 
@@ -124,7 +124,7 @@ export async function writeRemote(token: string, data: Data, baseVersion: number
   const body = JSON.stringify({ app: APP, savedAt: new Date().toISOString(), data });
   const res = await api(token, { method: 'PUT', body, ifMatch: baseVersion ?? undefined, createOnly: baseVersion === null }, fetcher);
   if (res.status === 409) return null;
-  if (!res.ok) throw new Error(res.status === 413 ? '기록이 너무 커서 올리지 못했습니다.' : '서버에 기록을 올리지 못했습니다.');
+  if (!res.ok) throw new Error(res.status === 413 ? '기록이 너무 커서 올리지 못했어요.' : '서버에 기록을 올리지 못했어요.');
   return ((await res.json()) as { data: { version: number } }).data.version;
 }
 
@@ -222,7 +222,7 @@ let running: Promise<void> | null = null;
 let pending = false;
 let generation = 0;
 let connecting = false;
-const CONFLICT = '두 기기의 기록이 다릅니다. 어느 쪽을 사용할지 로그인 화면에서 선택해 주세요. 기존 기록은 자동으로 덮어쓰지 않습니다.';
+const CONFLICT = '두 기기의 기록이 달라요. 어느 쪽을 사용할지 로그인 화면에서 선택해 주세요. 기존 기록은 자동으로 덮어쓰지 않아요.';
 
 async function syncOnce(fetcher: typeof fetch, choice?: 'local' | 'server') {
   const token = validToken();
@@ -267,9 +267,9 @@ async function syncOnce(fetcher: typeof fetch, choice?: 'local' | 'server') {
       set({ status: 'reconnect', error: e.message });
       logProblem('auth', e.message);
     } else {
-      const message = e instanceof Error ? e.message : '동기화하지 못했습니다.';
+      const message = e instanceof Error ? e.message : '동기화하지 못했어요.';
       set({ status: 'error', error: message });
-      logProblem(isQuotaError(e) ? 'storage' : 'sync', isQuotaError(e) ? '브라우저 저장 공간이 부족해 동기화한 기록을 저장하지 못했습니다.' : message);
+      logProblem(isQuotaError(e) ? 'storage' : 'sync', isQuotaError(e) ? '브라우저 저장 공간이 부족해 동기화한 기록을 저장하지 못했어요.' : message);
     }
   }
 }
@@ -291,7 +291,7 @@ export async function importGuest() {
   if (!validToken() || state.status !== 'synced') throw new Error('먼저 서버와 동기화해 주세요.');
   const local = snapshot(), guest = guestRecords();
   const a = local.progress, b = guest.progress;
-  if (!validProgress(b)) throw new Error('복사할 비로그인 기록이 없습니다.');
+  if (!validProgress(b)) throw new Error('복사할 비로그인 기록이 없어요.');
   preserve(local);
   // Import is explicit and the current account history stays after the older browser history.
   const current = validProgress(a) ? a : { answers: [], settings: b.settings };
@@ -309,11 +309,11 @@ export async function connect(credential: string, fetcher: typeof fetch = fetch)
     const response = session.supported()
       ? await session.exchange(credential, () => generation === epoch)
       : await fetcher(`${API_BASE}/api/v1/me`, { headers: { Authorization: `Bearer ${credential}` } });
-    if (response.status === 401) throw new AuthExpired('로그인을 확인하지 못했습니다. 다시 연결해 주세요.');
-    if (!response.ok) throw new Error('서버에서 계정을 확인하지 못했습니다. 기록은 이 브라우저에 남아 있습니다.');
+    if (response.status === 401) throw new AuthExpired('로그인을 확인하지 못했어요. 다시 연결해 주세요.');
+    if (!response.ok) throw new Error('서버에서 계정을 확인하지 못했어요. 기록은 이 브라우저에 남아 있어요.');
     const body = (await response.json()) as { data?: { userId?: string } };
     const id = body.data?.userId;
-    if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) throw new Error('계정 정보를 확인하지 못했습니다.');
+    if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) throw new Error('계정 정보를 확인하지 못했어요.');
     if (generation !== epoch) return;
     selectOwner(id);
     stateOwner = id;
@@ -324,7 +324,7 @@ export async function connect(credential: string, fetcher: typeof fetch = fetch)
     await syncNow(fetcher);
   } catch (e) {
     if (generation !== epoch) return;
-    const message = e instanceof Error ? e.message : '계정을 확인하지 못했습니다.';
+    const message = e instanceof Error ? e.message : '계정을 확인하지 못했어요.';
     set({ status: state.enabled ? 'reconnect' : 'off', error: message });
     logProblem(e instanceof AuthExpired ? 'auth' : 'sync', message);
   } finally { if (generation === epoch) connecting = false; }
@@ -344,20 +344,20 @@ export function disconnect() {
 /** 탈퇴는 실행하던 동기화가 끝난 다음 명시적으로 요청합니다. */
 export async function withdraw(opts: { clearLocal?: boolean } = {}, fetcher: typeof fetch = fetch) {
   const token = validToken();
-  if (!token) throw new Error('로그인이 만료되었습니다. 위에서 다시 연결한 뒤 탈퇴해 주세요.');
+  if (!token) throw new Error('로그인이 만료됐어요. 위에서 다시 연결한 뒤 탈퇴해 주세요.');
   const currentOwner = owner();
   const epoch = ++generation;
   connecting = true;
   try {
     await running;
-    if (generation !== epoch || currentOwner !== owner()) throw new Error('계정이 변경되었습니다.');
+    if (generation !== epoch || currentOwner !== owner()) throw new Error('계정이 바뀌었어요.');
     const results = await session.request(token, RECORD_URL.replace(/data$/, 'speaking-v1'), { method:'DELETE', headers:{ Authorization:'Bearer '+token } }, fetcher);
-    if (![204,404].includes(results.status) || generation!==epoch || owner()!==currentOwner) throw new Error('말하기 기록 삭제를 확인하지 못했습니다.');
+    if (![204,404].includes(results.status) || generation!==epoch || owner()!==currentOwner) throw new Error('말하기 기록 삭제를 확인하지 못했어요.');
     const resultKey = recordPrefix()+RESULTS_NAME;
     localStorage.removeItem(resultKey+':enabled');
     localStorage.removeItem(resultKey+':baseline');
     const res = await session.request(token, RECORD_URL, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }, fetcher);
-    if (res.status !== 204) throw new Error('탈퇴하지 못했습니다. 잠시 뒤 다시 해 주세요.');
+    if (res.status !== 204) throw new Error('탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요.');
     if (generation !== epoch || currentOwner !== owner()) return;
     if (opts.clearLocal) { if (currentOwner) clearAccountReviews(currentOwner); localStorage.removeItem(resultKey); preserve(snapshot()); replaceLocal({}, LOCAL_ONLY); }
     localStorage.removeItem(recordPrefix() + CLOUD_KEY);
@@ -404,7 +404,7 @@ export function startAutoSync(delayMs = 1000): () => void {
       if (state.status !== 'conflict') await syncNow();
     } catch {
       if (!stopped && generation === epoch && state.enabled && state.status !== 'conflict')
-        set({ status:'error', error:'로그인 연결을 다시 시도합니다. 이 기기의 기록은 유지됩니다.' });
+        set({ status:'error', error:'로그인 연결을 다시 시도해요. 이 기기의 기록은 유지돼요.' });
     }
   };
   const resume = () => { void restore(); };
@@ -445,7 +445,7 @@ export function startAutoSync(delayMs = 1000): () => void {
     trigger();
   };
   const onStorageError = () => {
-    const message = '브라우저 저장 공간이 부족합니다. 기록을 내보내고 공간을 확인해 주세요.';
+    const message = '브라우저 저장 공간이 부족해요. 기록을 내보내고 공간을 확인해 주세요.';
     logProblem('storage', message);
     if (state.enabled) set({ status: 'error', error: message });
   };
@@ -494,7 +494,7 @@ export function loadGsi(): Promise<GsiId> {
     s.onload = () => (window.google?.accounts?.id ? resolve(window.google.accounts.id) : reject(new Error('gsi')));
     s.onerror = () => {
       loading = null;
-      reject(new Error('구글 로그인 도구를 불러오지 못했습니다. 네트워크나 광고 차단 설정을 확인하세요.'));
+      reject(new Error('구글 로그인 도구를 불러오지 못했어요. 네트워크나 광고 차단 설정을 확인하세요.'));
     };
     document.head.appendChild(s);
   });

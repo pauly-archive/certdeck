@@ -24,7 +24,7 @@ export async function loadOpicBank(fetcher: typeof fetch = fetch): Promise<BankS
     const body = (await res.json()) as { data?: unknown }
     if (!validBank(body.data)) return { bank: BUILTIN_BANK, note: '받은 기출 문항 형식이 맞지 않아 기본 연습 문항을 써요.' }
     const d = body.data as Omit<OpicBank, 'source'> & { sync?: { syncedAt?: string } | null }
-    if (currentToken() !== token) return { bank: BUILTIN_BANK, note: '계정이 변경되었습니다.' }
+    if (currentToken() !== token) return { bank: BUILTIN_BANK, note: '계정이 바뀌었어요.' }
     cachedFor = token
     cached = supplementBank({ source: 'private', topics: d.topics, roleplays: d.roleplays, refs: d.refs, syncedAt: d.sync?.syncedAt ?? null })
     return { bank: cached, note: '' }

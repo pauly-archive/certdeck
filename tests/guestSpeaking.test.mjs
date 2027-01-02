@@ -26,3 +26,9 @@ test('복사한 돌아보기 원문에서 개인 답변을 제외한 요약만 �
  assert.throws(()=>parseRecoveredReview(text.replace('15문항','99문항'),'bad',r.at))
  assert.throws(()=>parseRecoveredReview('other text','bad',r.at))
 })
+test('해요체로 바뀐 돌아보기 원문과 예전 합니다체 원문을 똑같이 복구합니다',()=>{
+ const old='OPIc 모의고사 돌아보기\n난이도 5단계, 재조정 후 4단계. 기본 연습 문항으로 12문항까지 진행했습니다.\n예상 등급\nIL ~ IM1 답변 시간 기준\nQ1 30초'
+ const now=old.replace('진행했습니다','진행했어요')
+ assert.deepEqual(parseRecoveredReview(now,'recovered-now','2027-01-02T00:00:00Z'),{...parseRecoveredReview(old,'recovered-now','2027-01-02T00:00:00Z')})
+ assert.equal(parseRecoveredReview(now,'recovered-now','2027-01-02T00:00:00Z').answered,12)
+})

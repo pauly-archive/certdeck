@@ -5,8 +5,8 @@ type State = { current?: Stored; revoked: Stored[] }
 const now = () => Math.floor(Date.now() / 1000)
 const hex = (a: Uint8Array) => Array.from(a, b => b.toString(16).padStart(2, '0')).join('')
 const fresh = () => 'pr_' + hex(crypto.getRandomValues(new Uint8Array(32)))
-const unavailable = () => new Error('로그인 서버나 브라우저 저장소에 연결할 수 없습니다.')
-const changed = () => new Error('로그인 계정이 바뀌었습니다.')
+const unavailable = () => new Error('로그인 서버나 브라우저 저장소에 연결할 수 없어요.')
+const changed = () => new Error('로그인 계정이 바뀌었어요.')
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 export function createSession(base: string) {

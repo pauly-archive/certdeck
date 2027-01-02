@@ -125,10 +125,10 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
           setFilteredClip(filteredUrl.current)
           setFilteredMode(noiseLevel)
           setPlayFiltered(true)
-          setNoiseNotice('AI 소음 제거 완료. 원본과 비교해 들어 보세요. 인식은 원본 녹음으로 합니다.')
+          setNoiseNotice('AI 소음 제거 완료. 원본과 비교해 들어 보세요. 인식은 원본 녹음으로 해요.')
         } catch (error) {
           if (mine !== generation.current || controller.signal.aborted) return
-          setNoiseNotice((error as Error).message + ' 원본 녹음을 분석합니다.')
+          setNoiseNotice((error as Error).message + ' 원본 녹음을 분석해요.')
         }
       }
       const text = await transcribeRecording(blob, status => {
@@ -243,7 +243,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         }
       } catch { /* playback remains available */ }
     }
-    if (mode === 'local') setRecognition('녹음이 끝나면 기기 내에서 영어를 분석합니다.')
+    if (mode === 'local') setRecognition('녹음이 끝나면 기기 내에서 영어를 분석해요.')
     if (mode === 'both' || mode === 'recognize') {
       setRecognition('영어 인식 시작 중')
       // 기본 마이크면 브라우저가 직접 마이크를 열게 둡니다. 고른 마이크만 녹음 트랙으로 인식합니다.

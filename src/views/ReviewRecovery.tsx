@@ -10,7 +10,7 @@ export default function ReviewRecovery({onDone}:{onDone:(rows:SpeakingResult[])=
   const scope=owner()
   function recover(){
     try {
-      if(owner()!==scope)throw new Error('계정이 변경되었습니다.')
+      if(owner()!==scope)throw new Error('계정이 바뀌었어요.')
       if(readSpeakingResults().length>=RESULT_LIMIT)throw new Error('저장 한도에 도달했어요. 기존 기록은 유지해요.')
       const id='recovered-'+crypto.randomUUID()
       const at=new Date().toISOString()

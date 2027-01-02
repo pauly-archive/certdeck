@@ -9,11 +9,11 @@ export const readSpeakingResults = (): SpeakingResult[] => loadResults(localStor
 
 export function saveSpeakingResult(r: SpeakingResult, scope = owner()) {
   try {
-    if (scope !== owner()) throw new Error('계정이 변경되었습니다.')
+    if (scope !== owner()) throw new Error('계정이 바뀌었어요.')
     storeResults(localStorage, recordPrefix(scope), addResult(readSpeakingResults(), r))
     window.dispatchEvent(new Event(RESULTS_NAME + ':changed'))
   } catch (e) {
-    logProblem('storage', '말하기 결과를 브라우저 저장 공간에 저장하지 못했습니다.')
+    logProblem('storage', '말하기 결과를 브라우저 저장 공간에 저장하지 못했어요.')
     throw e
   }
 }
@@ -34,12 +34,12 @@ export function guestResultCount(): number {
   } catch { return 0 }
 }
 export function importGuestSpeakingResults(expectedOwner: string): SpeakingResult[] {
-  if (!expectedOwner || owner() !== expectedOwner) throw new Error('계정이 변경되었습니다.')
+  if (!expectedOwner || owner() !== expectedOwner) throw new Error('계정이 바뀌었어요.')
   const prefix = recordPrefix(expectedOwner)
   const original = readCompleteResults(localStorage.getItem(prefix + RESULTS_NAME))
   const guest = readCompleteResults(localStorage.getItem(recordPrefix(null) + RESULTS_NAME))
   const next = copyGuestResults(original, guest)
-  if (owner() !== expectedOwner) throw new Error('계정이 변경되었습니다.')
+  if (owner() !== expectedOwner) throw new Error('계정이 바뀌었어요.')
   for (const r of guest) if (!original.some(x => x.id === r.id) && next.some(x => x.id === r.id)) copyGuestReview(r.id,expectedOwner)
   storeResults(localStorage, prefix, next)
   window.dispatchEvent(new Event(RESULTS_NAME + ':changed'))

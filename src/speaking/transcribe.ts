@@ -37,17 +37,17 @@ export function recognitionError(code: string, platform: Platform = detectPlatfo
     case 'not-allowed': case 'service-not-allowed':
       // WebKit 개발자 답변: 시스템 설정에서 Siri 나 받아쓰기를 켜야 음성 인식을 쓸 수 있습니다(WebKit 버그 225298).
       return platform === 'ios'
-        ? '애플 음성 인식을 쓸 수 없습니다. 설정에서 Siri 또는 받아쓰기(일반 > 키보드)를 켜고, 이 사이트의 마이크와 음성 인식 권한을 허용한 뒤 다시 시도해 주세요.'
-        : '음성 인식 권한 또는 서비스가 차단되었습니다. 브라우저의 마이크 권한을 확인해 주세요.'
-    case 'audio-capture': return '음성 인식이 마이크를 열지 못했습니다. 다른 앱의 녹음이나 통화를 끝내고 다시 시도해 주세요.'
-    case 'network': return '음성 인식 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요. 연결되면 이어서 인식합니다.'
-    case 'no-speech': return '아직 말소리가 들리지 않습니다.'
-    case 'language-not-supported': return '이 브라우저에서 영어 음성 인식을 지원하지 않습니다.'
-    case 'unsupported': return '이 브라우저에서 음성 인식을 지원하지 않습니다.'
-    case 'stalled': return '음성 인식이 계속 바로 끊깁니다. 마이크 테스트에서 다른 방식을 골라 보세요.'
+        ? '애플 음성 인식을 쓸 수 없어요. 설정에서 Siri 또는 받아쓰기(일반 > 키보드)를 켜고, 이 사이트의 마이크와 음성 인식 권한을 허용한 뒤 다시 시도해 주세요.'
+        : '음성 인식 권한 또는 서비스가 차단됐어요. 브라우저의 마이크 권한을 확인해 주세요.'
+    case 'audio-capture': return '음성 인식이 마이크를 열지 못했어요. 다른 앱의 녹음이나 통화를 끝내고 다시 시도해 주세요.'
+    case 'network': return '음성 인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요. 연결되면 이어서 인식해요.'
+    case 'no-speech': return '아직 말소리가 들리지 않아요.'
+    case 'language-not-supported': return '이 브라우저에서 영어 음성 인식을 지원하지 않아요.'
+    case 'unsupported': return '이 브라우저에서 음성 인식을 지원하지 않아요.'
+    case 'stalled': return '음성 인식이 계속 바로 끊겨요. 마이크 테스트에서 다른 방식을 골라 보세요.'
     case 'deaf':
-      return '듣는 동안 인식된 말이 없습니다. 아이폰에서 알려진 오류일 수 있습니다. 마이크 테스트에서 시작 소리를 켜거나, 마이크 테스트에서 녹음 + 기기 내 영어 인식을 골라 주세요.'
-    default: return '음성 인식을 시작하거나 계속할 수 없습니다.'
+      return '듣는 동안 인식된 말이 없어요. 아이폰에서 알려진 오류일 수 있어요. 마이크 테스트에서 시작 소리를 켜거나, 마이크 테스트에서 녹음 + 기기 내 영어 인식을 골라 주세요.'
+    default: return '음성 인식을 시작하거나 계속할 수 없어요.'
   }
 }
 

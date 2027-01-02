@@ -10,10 +10,10 @@ export function mergeList<T>(base:T[], local:T[], remote:T[], key:(row:T)=>strin
   const rows:T[]=[];
   for (const k of new Set([...l.keys(),...r.keys()])) {
     const before=b.get(k), a=l.get(k), c=r.get(k);
-    if (!same(a,c) && !same(a,before) && !same(c,before)) throw new Error('같은 항목이 양쪽에서 변경됐습니다. 두 목록을 유지합니다.');
+    if (!same(a,c) && !same(a,before) && !same(c,before)) throw new Error('같은 항목이 양쪽에서 바뀌었어요. 두 목록을 유지해요.');
     const chosen = same(a,before) ? c : a;
     if (chosen !== undefined) rows.push(chosen);
   }
-  if (rows.length>limit) throw new Error('합친 목록이 저장 한도를 넘습니다. 두 목록을 유지합니다.');
+  if (rows.length>limit) throw new Error('합친 목록이 저장 한도를 넘어요. 두 목록을 유지해요.');
   return rows.sort((x,y)=>Date.parse(date(y))-Date.parse(date(x)));
 }

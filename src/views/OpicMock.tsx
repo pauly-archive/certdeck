@@ -20,20 +20,20 @@ import { saveReview } from '../speaking/reviewArchive'
 import { opicChange, rangeText, retryKey, side, typeMeasure } from '../speaking/retry'
 
 const AREAS = [
-  { id: 'function', name: 'Function', text: '묘사, 서술, 비교, 질문, 문제 해결처럼 질문이 요구한 일을 해냈습니다' },
-  { id: 'accuracy', name: 'Accuracy', text: '문법, 어휘, 발음이 듣는 사람이 이해하기에 충분히 정확했습니다' },
-  { id: 'content', name: 'Content/Context', text: '익숙한 주제부터 낯선 상황까지 맥락에 맞는 내용을 말했습니다' },
-  { id: 'text', name: 'Text Type', text: '단어나 짧은 문장이 아니라 문장을 이어 문단 단위로 말했습니다' },
+  { id: 'function', name: 'Function', text: '묘사, 서술, 비교, 질문, 문제 해결처럼 질문이 요구한 일을 해냈어요' },
+  { id: 'accuracy', name: 'Accuracy', text: '문법, 어휘, 발음이 듣는 사람이 이해하기에 충분히 정확했어요' },
+  { id: 'content', name: 'Content/Context', text: '익숙한 주제부터 낯선 상황까지 맥락에 맞는 내용을 말했어요' },
+  { id: 'text', name: 'Text Type', text: '단어나 짧은 문장이 아니라 문장을 이어 문단 단위로 말했어요' },
 ]
 
 const GRADES = [
-  ['AL', '시제를 일관되게 쓰고 문단을 조리 있게 구성하며 낯선 상황의 문제도 설명하고 해결합니다'],
-  ['IH', '예상하지 못한 상황에서도 대부분 사건을 설명하고 문제를 풀며 발화량과 어휘가 풍부합니다'],
-  ['IM', '익숙한 주제에서 문장을 이어 자연스럽게 말하고 여러 표현을 시도합니다. OPIc은 IM3, IM2, IM1로 나눕니다'],
-  ['IL', '일상 주제를 문장으로 말하고 좋아하는 주제에서는 자신 있게 대화에 참여합니다'],
-  ['NH', '일상 주제 대부분을 문장으로 말하고 개인 정보를 묻고 답합니다'],
-  ['NM', '외운 단어와 문장으로 말합니다'],
-  ['NL', '영어 단어를 나열하는 수준으로 말합니다'],
+  ['AL', '시제를 일관되게 쓰고 문단을 조리 있게 구성하며 낯선 상황의 문제도 설명하고 해결해요'],
+  ['IH', '예상하지 못한 상황에서도 대부분 사건을 설명하고 문제를 풀며 발화량과 어휘가 풍부해요'],
+  ['IM', '익숙한 주제에서 문장을 이어 자연스럽게 말하고 여러 표현을 시도해요. OPIc은 IM3, IM2, IM1로 나눠요'],
+  ['IL', '일상 주제를 문장으로 말하고 좋아하는 주제에서는 자신 있게 대화에 참여해요'],
+  ['NH', '일상 주제 대부분을 문장으로 말하고 개인 정보를 묻고 답해요'],
+  ['NM', '외운 단어와 문장으로 말해요'],
+  ['NL', '영어 단어를 나열하는 수준으로 말해요'],
 ]
 
 const LIMIT = 40 * 60 * 1000
@@ -356,21 +356,21 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   const preserveReview=()=>{
     try {
       if(!runId.current || !reached) return
-      const header='OPIc 모의고사 돌아보기\n난이도 '+level+'단계'+(second?', 재조정 후 '+second+'단계':'')+'. '+reached+'문항까지 진행했습니다.\n'+
+      const header='OPIc 모의고사 돌아보기\n난이도 '+level+'단계'+(second?', 재조정 후 '+second+'단계':'')+'. '+reached+'문항까지 진행했어요.\n'+
         (result?'예상 등급\n'+result.low+' ~ '+result.high+' '+(result.method==='time'?'답변 시간 기준':'인식한 답변 기준')+'\n':'')
       const text=header+shown.map(q=>{
         const answer=answers[q.no]
         return 'Q'+q.no+' '+(answer?answer.seconds+'초':'답변 없음')+'\n'+(answer?.text??'인식한 답변 없음')
       }).join('\n\n')
       saveReview(runId.current,text,recordOwner.current)
-      if(!saveResult())throw new Error('요약 기록을 저장하지 못했습니다.')
+      if(!saveResult())throw new Error('요약 기록을 저장하지 못했어요.')
       setArchiveNote('인식 답변을 이 기기에 보관했어요. 계정 서버에는 보내지 않아요.')
     }catch{setArchiveNote('답변을 보관하지 못했어요. 화면을 닫기 전에 저장 공간을 확인해 주세요.')}
   }
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">OPIc 모의고사 돌아보기</h1>
-    <p className="sp-lead">난이도 {level}단계{second ? `, 재조정 후 ${second}단계` : ''}. {activeBank.current.source === 'private' ? '기본 및 계정 전용 문항' : '기본 연습 문항'}으로 {reached}문항까지 진행했습니다.</p>
+    <p className="sp-lead">난이도 {level}단계{second ? `, 재조정 후 ${second}단계` : ''}. {activeBank.current.source === 'private' ? '기본 및 계정 전용 문항' : '기본 연습 문항'}으로 {reached}문항까지 진행했어요.</p>
     <section className="sp-summary sp-estimate">
       <h2>예상 등급</h2>
       {result ? <>
@@ -379,8 +379,8 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
         <ul className="sp-notes">{result.basis.map(b => <li key={b.text}>{b.text} <span className="sp-src">{SOURCE_NAMES[b.source]}</span></li>)}</ul>
         <h3>보완할 점</h3>
         <ol className="sp-notes">{result.tips.map(t => <li key={t}>{t}</li>)}</ol>
-        <p className="sp-note">ACTFL은 채점 방식을 공개하지 않습니다. 근거마다 ACTFL 등급 설명, 응시 후기, 이 앱이 정한 연습용 기준 중 어디서 왔는지 붙였습니다. 실제 등급과 다를 수 있고, 문법과 질문 적합성은 일부 표현과 핵심어로 추정합니다. 발음과 실제 의미는 녹음으로 확인합니다.</p>
-      </> : <p className="sp-muted">인식된 답변이 부족해 등급을 추정하지 않습니다. 마이크와 음성 인식 설정을 확인합니다.</p>}
+        <p className="sp-note">ACTFL은 채점 방식을 공개하지 않아요. 근거마다 ACTFL 등급 설명, 응시 후기, 이 앱이 정한 연습용 기준 중 어디서 왔는지 붙였어요. 실제 등급과 다를 수 있고, 문법과 질문 적합성은 일부 표현과 핵심어로 추정해요. 발음과 실제 의미는 녹음으로 확인해 주세요.</p>
+      </> : <p className="sp-muted">인식된 답변이 부족해 등급을 추정하지 않아요. 마이크와 음성 인식 설정을 확인해 주세요.</p>}
     </section>
     <ol className="sp-review">{shown.map(q => {
       const a = answers[q.no]
@@ -392,7 +392,7 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
           {a && <span className="sp-muted">{a.seconds}초{a.text !== null ? `, ${words(a.text).length}단어, 완성된 절 약 ${sentences(a.text)}개` : ''}</span>}</header>
         <p className="sp-question" lang="en">{q.text}</p>
         {a?.text && <p className="sp-transcript" lang="en">{a.text}</p>}
-        {a && a.text === '' && <p className="sp-muted">인식한 말이 없습니다.</p>}
+        {a && a.text === '' && <p className="sp-muted">인식한 말이 없어요.</p>}
         <ClipPlayer src={clips[q.no]} />
         <p className="sp-tip">{OPIC_TYPES[q.type].tip}</p>
         {notes[q.topicId] && <div className="sp-memo"><b>내 주제 메모</b>{notes[q.topicId]}</div>}

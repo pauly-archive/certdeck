@@ -112,7 +112,7 @@ export function storeResults(storage: Pick<Storage, 'setItem'>, prefix: string, 
 export function copyGuestResults(account: SpeakingResult[], guest: SpeakingResult[]): SpeakingResult[] {
   const ids = new Set(account.map(r => r.id))
   const next = [...account, ...guest.filter(r => !ids.has(r.id))]
-  if (new Set(next.map(r => r.id)).size !== next.length || next.length > RESULT_LIMIT) throw new Error('기록 한도 또는 중복을 확인해 주세요. 기존 기록은 유지합니다.')
+  if (new Set(next.map(r => r.id)).size !== next.length || next.length > RESULT_LIMIT) throw new Error('기록 한도 또는 중복을 확인해 주세요. 기존 기록은 유지해요.')
   return next.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 }
 
@@ -121,7 +121,7 @@ export function readCompleteResults(raw: string | null): SpeakingResult[] {
   if (raw === null) return []
   const rows: unknown = JSON.parse(raw)
   if (!Array.isArray(rows) || rows.length > RESULT_LIMIT || !rows.every(validResult) || new Set(rows.map(r => r.id)).size !== rows.length) {
-    throw new Error('저장한 기록 형식을 확인해 주세요. 기존 기록은 유지합니다.')
+    throw new Error('저장한 기록 형식을 확인해 주세요. 기존 기록은 유지해요.')
   }
   return rows
 }

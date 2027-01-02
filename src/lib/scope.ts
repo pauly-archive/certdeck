@@ -22,12 +22,12 @@ export function readProgress(id = owner()): Progress | null {
   const raw = localStorage.getItem(progressKey(id))
   if (raw === null) return null
   const data = JSON.parse(raw) as unknown
-  if (!validProgress(data)) throw new Error('학습 기록 형식이 맞지 않습니다. 기존 기록을 유지합니다.')
+  if (!validProgress(data)) throw new Error('학습 기록 형식이 맞지 않아요. 기존 기록을 유지해요.')
   return data
 }
 export function saveProgress(data: Progress, id = owner()) {
-  if (id !== owner()) throw new Error('계정이 변경되었습니다.')
-  if (!validProgress(data)) throw new Error('학습 기록 형식이 맞지 않습니다.')
+  if (id !== owner()) throw new Error('계정이 바뀌었어요.')
+  if (!validProgress(data)) throw new Error('학습 기록 형식이 맞지 않아요.')
   localStorage.setItem(progressKey(id), JSON.stringify(data))
   window.dispatchEvent(new CustomEvent(CHANGE, { detail: 'progress' }))
 }
@@ -36,9 +36,9 @@ export function records(id = owner()): Record<string, unknown> {
   return data ? { progress: data } : {}
 }
 export function validateRecords(v: unknown): Record<string, unknown> {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('서버 기록 형식이 맞지 않습니다.')
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('서버 기록 형식이 맞지 않아요.')
   const x = v as Record<string, unknown>
-  if (Object.keys(x).some(key => key !== 'progress') || ('progress' in x && !validProgress(x.progress))) throw new Error('서버 기록 형식이 맞지 않습니다.')
+  if (Object.keys(x).some(key => key !== 'progress') || ('progress' in x && !validProgress(x.progress))) throw new Error('서버 기록 형식이 맞지 않아요.')
   return x
 }
 export function replaceLocal(data: Record<string, unknown>, _keep?: Set<string>) {

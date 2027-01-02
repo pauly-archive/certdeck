@@ -27,15 +27,15 @@ export interface OpicRoleplay { id: string; name: string; ask: string; solve: st
 export interface OpicItem { no: number; type: OpicType; topic: string; topicId: string; text: string }
 
 export const OPIC_TYPES: Record<OpicType, { label: string; tip: string }> = {
-  intro: { label: '자기소개', tip: '이름, 하는 일, 관심사를 서너 문장으로 짧게 말하고 다음 문항에 힘을 아낍니다.' },
-  describe: { label: '묘사', tip: '메인 포인트 한 문장, 보충 예시 두 가지, 메인 포인트 다시 말하기, 마무리 순서로 말합니다.' },
-  habit: { label: '습관', tip: '현재 시제로 언제, 누구와, 무엇을 하는지 순서대로 말합니다. usually, often 같은 빈도 표현을 넣습니다.' },
-  past: { label: '과거 경험', tip: '과거 시제를 끝까지 유지합니다. 언제, 어디서, 무슨 일이 있었고 어떻게 끝났는지와 느낀 점을 말합니다.' },
-  compare: { label: '비교', tip: '과거와 현재를 나눠 말하고 시제를 섞지 않습니다. 차이 두세 가지를 말하고 내 생각으로 마무리합니다.' },
-  issue: { label: '사회 이슈', tip: '이슈를 한 문장으로 정리하고 원인, 영향, 내 의견 순서로 말합니다. 잘 모르는 이슈는 아는 사례로 좁혀 말합니다.' },
-  ask: { label: '롤플레이 질문하기', tip: '상황에 맞는 인사로 시작해 질문 서너 개를 하고 감사 인사로 끝냅니다. 의문문 형태를 다양하게 씁니다.' },
-  solve: { label: '롤플레이 문제 해결', tip: '문제를 먼저 설명하고 대안 두세 가지를 제시합니다. 실제 통화하듯 자연스럽게 말합니다.' },
-  experience: { label: '롤플레이 관련 경험', tip: '앞의 상황과 비슷했던 실제 경험을 과거 시제로 말합니다. 문제, 해결, 느낀 점 순서입니다.' },
+  intro: { label: '자기소개', tip: '이름, 하는 일, 관심사를 서너 문장으로 짧게 말하고 다음 문항에 힘을 아껴요.' },
+  describe: { label: '묘사', tip: '메인 포인트 한 문장, 보충 예시 두 가지, 메인 포인트 다시 말하기, 마무리 순서로 말해요.' },
+  habit: { label: '습관', tip: '현재 시제로 언제, 누구와, 무엇을 하는지 순서대로 말해요. usually, often 같은 빈도 표현을 넣어요.' },
+  past: { label: '과거 경험', tip: '과거 시제를 끝까지 유지해요. 언제, 어디서, 무슨 일이 있었고 어떻게 끝났는지와 느낀 점을 말해요.' },
+  compare: { label: '비교', tip: '과거와 현재를 나눠 말하고 시제를 섞지 않아요. 차이 두세 가지를 말하고 내 생각으로 마무리해요.' },
+  issue: { label: '사회 이슈', tip: '이슈를 한 문장으로 정리하고 원인, 영향, 내 의견 순서로 말해요. 잘 모르는 이슈는 아는 사례로 좁혀 말해요.' },
+  ask: { label: '롤플레이 질문하기', tip: '상황에 맞는 인사로 시작해 질문 서너 개를 하고 감사 인사로 끝내요. 의문문 형태를 다양하게 써요.' },
+  solve: { label: '롤플레이 문제 해결', tip: '문제를 먼저 설명하고 대안 두세 가지를 제시해요. 실제 통화하듯 자연스럽게 말해요.' },
+  experience: { label: '롤플레이 관련 경험', tip: '앞의 상황과 비슷했던 실제 경험을 과거 시제로 말해요. 문제, 해결, 느낀 점 순서예요.' },
 }
 
 export const INTRO = "Let's start the interview now. Tell me a little bit about yourself."
@@ -173,12 +173,12 @@ export const ROLEPLAYS: OpicRoleplay[] = [
 ]
 
 export const LEVELS: { level: number; text: string }[] = [
-  { level: 1, text: '아는 단어 몇 개로 겨우 말합니다' },
-  { level: 2, text: '익숙한 주제를 짧은 문장으로 말합니다' },
-  { level: 3, text: '일상 주제를 문장 몇 개로 이어 말합니다' },
-  { level: 4, text: '익숙한 주제를 길게 이어 말하고 질문도 할 수 있습니다' },
-  { level: 5, text: '경험과 의견을 자신 있게 설명합니다' },
-  { level: 6, text: '낯선 주제와 문제 상황도 막힘없이 설명합니다' },
+  { level: 1, text: '아는 단어 몇 개로 겨우 말해요' },
+  { level: 2, text: '익숙한 주제를 짧은 문장으로 말해요' },
+  { level: 3, text: '일상 주제를 문장 몇 개로 이어 말해요' },
+  { level: 4, text: '익숙한 주제를 길게 이어 말하고 질문도 할 수 있어요' },
+  { level: 5, text: '경험과 의견을 자신 있게 설명해요' },
+  { level: 6, text: '낯선 주제와 문제 상황도 막힘없이 설명해요' },
 ]
 
 export function seeded(seed: number): () => number {

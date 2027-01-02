@@ -13,7 +13,7 @@ function decode(value:unknown):Row[] {
     const allowed = x.test==='toeic' ? ['setId','title','total','max','rated'] :
       x.test==='opic-roleplay' ? ['topic','answered','method','asks','options','past'] : ['level','second','answered','checks','estimate'];
     if (Object.keys(x).some(k=>!['id','at','test',...allowed].includes(k)) ||
-        (x.test==='opic' && x.estimate && Object.keys(x.estimate).some(k=>!['low','high','method'].includes(k)))) throw new Error('새로운 결과 항목이 있어 동기화를 멈췄습니다.');
+        (x.test==='opic' && x.estimate && Object.keys(x.estimate).some(k=>!['low','high','method'].includes(k)))) throw new Error('새로운 결과 항목이 있어 동기화를 멈췄어요.');
     const {id,at}=x;
     if (!/^[a-z0-9_-]{1,100}$/i.test(id)) throw new Error('결과 번호를 확인해 주세요.');
     if (x.test==='toeic') return {test:x.test,id,at,setId:x.setId,title:x.title,total:x.total,max:x.max,rated:x.rated};
@@ -37,24 +37,24 @@ async function sync(id:string) {
   const url = API_BASE+'/api/v1/projects/'+APP+'/records/'+remoteKey;
   const headers:Record<string,string> = {Authorization:'Bearer '+token};
   const response=await session.request(token,url,{headers},fetch);
-  if (!response.ok && response.status!==404) throw new Error('서버에서 목록을 읽지 못했습니다.');
+  if (!response.ok && response.status!==404) throw new Error('서버에서 목록을 읽지 못했어요.');
   const data=response.ok ? (await response.json()).data : null;
-  if (response.ok && (!Number.isSafeInteger(data?.version) || data.version<1 || data.value?.schema!==1)) throw new Error('지원하지 않는 기록 형식입니다.');
-  if (!data && baseRaw) throw new Error('서버 기록이 사라져 자동 저장을 중단했습니다.');
+  if (response.ok && (!Number.isSafeInteger(data?.version) || data.version<1 || data.value?.schema!==1)) throw new Error('지원하지 않는 기록 형식이에요.');
+  if (!data && baseRaw) throw new Error('서버 기록이 사라져 자동 저장을 중단했어요.');
   const local=decode(JSON.parse(before ?? '[]'));
   const remote=decode(data ? data.value.items : []);
   const base=decode(JSON.parse(baseRaw ?? '[]'));
   const items=mergeList(base,local,remote,keyOf,dateOf,limit);
   const raw=JSON.stringify(items);
-  if (!active()) throw new Error('기록이 바뀌었습니다. 다시 시도해 주세요.');
+  if (!active()) throw new Error('기록이 바뀌었어요. 다시 시도해 주세요.');
   if (raw!==JSON.stringify(remote)) {
     if (data) headers['If-Match']='"'+data.version+'"';
     else headers['If-None-Match']='*';
     headers['Content-Type']='application/json';
     const put=await session.request(token,url,{method:'PUT',headers,body:JSON.stringify({schema:1,items})},fetch);
-    if (!put.ok) throw new Error(put.status===409 ? '다른 기기에서 변경했습니다. 다시 시도해 주세요.' : '목록을 저장하지 못했습니다.');
+    if (!put.ok) throw new Error(put.status===409 ? '다른 기기에서 바꿨어요. 다시 시도해 주세요.' : '목록을 저장하지 못했어요.');
   }
-  if (!active()) throw new Error('기록이 바뀌었습니다. 다시 시도해 주세요.');
+  if (!active()) throw new Error('기록이 바뀌었어요. 다시 시도해 주세요.');
   if (before!==raw && (before || items.length)) localStorage.setItem(k,raw);
   if (data || items.length) localStorage.setItem(k+':baseline',raw);
   return items;
@@ -79,11 +79,11 @@ export default function ListSync({onUpdate}:{onUpdate:(rows:Row[])=>void}) {
     window.addEventListener(event,run);
     window.addEventListener('storage',storage);
     const timer=setTimeout(()=>{
-      setStatus('연결하고 있습니다.');
+      setStatus('연결하고 있어요.');
       void sync(id).then(items=>{
-        if (!stale && owner()===id) { onUpdate(items); setStatus('계정에 저장했습니다.'); }
+        if (!stale && owner()===id) { onUpdate(items); setStatus('계정에 저장했어요.'); }
       }).catch((err:unknown)=>{
-        if (!stale && owner()===id) setStatus(err instanceof Error && /^[가-힣]/.test(err.message) ? err.message : '연결하지 못했습니다. 이 기기 기록은 유지됩니다.');
+        if (!stale && owner()===id) setStatus(err instanceof Error && /^[가-힣]/.test(err.message) ? err.message : '연결하지 못했어요. 이 기기 기록은 유지돼요.');
       });
     },350);
     return ()=>{

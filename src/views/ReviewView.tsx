@@ -8,7 +8,7 @@ export default function ReviewView({ text, onClose }: { text: string; onClose: (
   const parsed = parseReviewText(text)
   if (!parsed) return <section aria-label="보관한 OPIc 돌아보기" className="rv">
     <div className="rv-head"><h3>보관한 OPIc 돌아보기</h3><button type="button" className="sp-btn" onClick={onClose}>닫기</button></div>
-    <p className="sp-muted">문항 형식을 읽지 못해 원문을 그대로 보여 줍니다.</p>
+    <p className="sp-muted">문항 형식을 읽지 못해 원문을 그대로 보여 줘요.</p>
     <p className="rv-raw">{text}</p>
   </section>
   const { items } = parsed
@@ -35,14 +35,14 @@ export default function ReviewView({ text, onClose }: { text: string; onClose: (
         <div><dt>부족</dt><dd>{counts.weak}</dd></div>
       </dl>
     </div>
-    {!now && <p className="rv-note">인식한 답변이 4문항보다 적거나 인식 글이 거의 없어 등급을 추정하지 않습니다.</p>}
+    {!now && <p className="rv-note">인식한 답변이 4문항보다 적거나 인식 글이 거의 없어 등급을 추정하지 않아요.</p>}
 
     {now && <div className="rv-why">
       <h4>이 등급이 나온 이유</h4>
       <ul>{now.basis.map((b, i) => <li key={i}>{b.text} <span className="rv-src">{SOURCE_NAMES[b.source]}</span></li>)}</ul>
       <h4>등급을 올리려면</h4>
       <ol>{now.tips.map((t, i) => <li key={i}>{t}</li>)}</ol>
-      <p className="rv-note">예상 등급은 인식한 글을 규칙으로 센 연습용 추정입니다. 실제 시험 결과와 다를 수 있고, 인식이 틀린 단어도 그대로 셉니다.</p>
+      <p className="rv-note">예상 등급은 인식한 글을 규칙으로 센 연습용 추정이에요. 실제 시험 결과와 다를 수 있고, 인식이 틀린 단어도 그대로 세어요.</p>
     </div>}
 
     <h4 className="rv-part">문항별 검토</h4>

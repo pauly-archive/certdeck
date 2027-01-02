@@ -10,16 +10,16 @@ export function readReview(id:string, scope = owner()): string | null {
   try { return localStorage.getItem(archiveKey(id,scope)) } catch { return null }
 }
 export function saveReview(id:string, text:string, scope = owner()) {
-  if (scope !== owner()) throw new Error('계정이 변경되었습니다.')
+  if (scope !== owner()) throw new Error('계정이 바뀌었어요.')
   if (!text.trim() || text.length > MAX_REVIEW) throw new Error('보관할 답변 내용의 길이를 확인해 주세요.')
   localStorage.setItem(archiveKey(id,scope),text)
 }
 export function removeReview(id:string, scope = owner()) {
-  if (scope !== owner()) throw new Error('계정이 변경되었습니다.')
+  if (scope !== owner()) throw new Error('계정이 바뀌었어요.')
   localStorage.removeItem(archiveKey(id,scope))
 }
 export function copyGuestReview(id:string, scope:string) {
-  if (scope !== owner()) throw new Error('계정이 변경되었습니다.')
+  if (scope !== owner()) throw new Error('계정이 바뀌었어요.')
   const raw=readReview(id,null)
   if (raw && readReview(id,scope) === null) saveReview(id,raw,scope)
 }
@@ -29,7 +29,7 @@ export function parseRecoveredReview(raw:string, id:string, at:string): OpicResu
   if (!raw.trim() || raw.length > MAX_REVIEW) throw new Error('돌아보기 내용을 확인해 주세요.')
   const text=raw.replace('\\~','~').replace(/\*\*/g,'')
   if (!text.includes('OPIc 모의고사 돌아보기')) throw new Error('OPIc 돌아보기 제목부터 복사해 주세요.')
-  const header=text.match(/난이도\s*([1-6])단계(?:,\s*재조정\s*후\s*([1-6])단계)?[\s\S]{0,120}?(\d{1,2})문항까지\s*진행했습니다/)
+  const header=text.match(/난이도\s*([1-6])단계(?:,\s*재조정\s*후\s*([1-6])단계)?[\s\S]{0,120}?(\d{1,2})문항까지\s*진행했(?:습니다|어요)/)
   if (!header) throw new Error('난이도와 진행 문항 수를 확인할 수 없어요.')
   const grade=text.match(/예상 등급\s*(?:\r?\n|#|\s)*(NL|NM|NH|IL|IM1|IM2|IM3|IH|AL)\s*(?:[~～∼]\s*(NL|NM|NH|IL|IM1|IM2|IM3|IH|AL))?\s*(인식한 답변 기준|답변 시간 기준)/)
   const low=grade?.[1] as Grade|undefined, high=(grade?.[2] ?? grade?.[1]) as Grade|undefined
@@ -41,7 +41,7 @@ export function parseRecoveredReview(raw:string, id:string, at:string): OpicResu
 }
 
 export function clearAccountReviews(scope:string) {
-  if (!scope || owner() !== scope) throw new Error('계정이 변경되었습니다.')
+  if (!scope || owner() !== scope) throw new Error('계정이 바뀌었어요.')
   const prefix=recordPrefix(scope)+REVIEW_PREFIX
   for(const key of Object.keys(localStorage)) if(key.startsWith(prefix))localStorage.removeItem(key)
 }

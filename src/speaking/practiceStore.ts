@@ -19,7 +19,7 @@ function write(name: string, value: unknown, what: string): boolean {
     localStorage.setItem(recordPrefix() + name, JSON.stringify(value))
     return true
   } catch {
-    logProblem('storage', what + ' 브라우저 저장 공간에 저장하지 못했습니다.')
+    logProblem('storage', what + ' 브라우저 저장 공간에 저장하지 못했어요.')
     return false
   }
 }

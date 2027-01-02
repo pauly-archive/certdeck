@@ -214,11 +214,11 @@ export function estimate(answers: Answer[]): Estimate | null {
   const pick = (q: number) => levels[Math.min(levels.length - 1, Math.floor(q * (levels.length - 1) + 0.5))]
   const floor = pick(0.3), ceiling = pick(0.7)
   let low = floor
-  basis.push({ text: `답한 ${results.length}문항을 하나씩 수준으로 바꿔 보면 ${levels.map(at).join(', ')}입니다. 실제 시험처럼 평균을 내지 않고, 대부분의 답에서 유지한 수준을 아래쪽(${at(floor)}), 답이 무너지기 시작하는 수준을 위쪽(${at(ceiling)})으로 봅니다.`, source: 'actfl' })
+  basis.push({ text: `답한 ${results.length}문항을 하나씩 수준으로 바꿔 보면 ${levels.map(at).join(', ')} 순서로 나와요. 실제 시험처럼 평균을 내지 않고, 대부분의 답에서 유지한 수준을 아래쪽(${at(floor)}), 답이 무너지기 시작하는 수준을 위쪽(${at(ceiling)})으로 봐요.`, source: 'actfl' })
   {
     const misses = results.filter(r => r.unmatched).length
     const errors = results.filter(r => r.errors).length
-    basis.push({ text: `14문항 중 답변 ${results.length}개, 기본 문법 오류가 의심되는 답변 ${errors}개, 질문과 공통 핵심어를 찾지 못한 답변 ${misses}개입니다. 완성된 절과 과제 수행, 설명의 구체성, 반복을 함께 봅니다.`, source: 'practice' })
+    basis.push({ text: `14문항 중 답변 ${results.length}개, 기본 문법 오류가 의심되는 답변 ${errors}개, 질문과 공통 핵심어를 찾지 못한 답변 ${misses}개예요. 완성된 절과 과제 수행, 설명의 구체성, 반복을 함께 봐요.`, source: 'practice' })
     for (const [label, rows] of [
       ['두 대상이나 시점의 차이를 확인하기 어려운 문항', results.filter(r => r.type === 'compare' && !r.task)],
       ['이유나 영향, 예시를 확인하기 어려운 문항', results.filter(r => r.type === 'issue' && !r.task)],
@@ -226,12 +226,12 @@ export function estimate(answers: Answer[]): Estimate | null {
       ['주제어가 불완전한 구절이나 질문 반복에서만 감지된 문항', results.filter(r => r.isolated)],
       ['완성된 절이 세 개 미만인 문항', results.filter(r => r.n < 3)],
     ] as const) {
-      if (rows.length) basis.push({ text: label + '은 ' + rows.map(r => 'Q' + r.no).join(', ') + '입니다.', source: 'practice' })
+      if (rows.length) basis.push({ text: label + ': ' + rows.map(r => 'Q' + r.no).join(', '), source: 'practice' })
     }
-    if (misses) tips.push('첫 문장에서 질문의 주제를 직접 언급하고 관련 경험을 덧붙입니다. 다른 표현으로 같은 뜻을 말하면 인식하지 못할 수 있습니다.')
-    if (errors || results.some(r => r.n < 3)) tips.push('주어에 맞는 동사와 시제를 확인하고 한 가지 생각을 끝까지 말한 뒤 이유를 설명합니다.')
+    if (misses) tips.push('첫 문장에서 질문의 주제를 직접 언급하고 관련 경험을 덧붙여요. 다른 표현으로 같은 뜻을 말하면 인식하지 못할 수 있어요.')
+    if (errors || results.some(r => r.n < 3)) tips.push('주어에 맞는 동사와 시제를 확인하고 한 가지 생각을 끝까지 말한 뒤 이유를 설명해요.')
   }
-  if (secs > 120) tips.push(`답변 시간 중앙값이 ${secs}초입니다. 연습 때보다 시험장에서 더 길어진다는 후기가 있어 1분 30초 안에 끊는 연습을 합니다.`)
+  if (secs > 120) tips.push(`답변 시간 중앙값이 ${secs}초예요. 연습 때보다 시험장에서 더 길어진다는 후기가 있어 1분 30초 안에 끊는 연습을 해요.`)
 
   {
     const answered = main.filter(said)
@@ -239,8 +239,8 @@ export function estimate(answers: Answer[]): Estimate | null {
     const time = answered.reduce((x, a) => x + a.seconds, 0)
     const wpm = time > 0 ? Math.round(total / (time / 60)) : 0
     if (wpm && wpm < 70) {
-      basis.push({ text: `말하는 속도가 분당 약 ${wpm}단어로 멈춤이 깁니다. ACTFL IH는 어휘와 문장 통제로 멈춤과 고쳐 말하기가 줄어든 단계입니다.`, source: 'actfl' })
-      tips.push('막히면 Let me think 같은 연결 표현으로 이어 갑니다. 생각이 안 나도 필러로 멈춤을 메우고 주제로 빨리 돌아오라는 AL 후기가 있습니다.')
+      basis.push({ text: `말하는 속도가 분당 약 ${wpm}단어로 멈춤이 길어요. ACTFL IH는 어휘와 문장 통제로 멈춤과 고쳐 말하기가 줄어든 단계예요.`, source: 'actfl' })
+      tips.push('막히면 Let me think 같은 연결 표현으로 이어 가요. 생각이 안 나도 필러로 멈춤을 메우고 주제로 빨리 돌아오라는 AL 후기가 있어요.')
     }
 
     const past = main.filter(a => (a.type === 'past' || a.type === 'experience') && said(a))
@@ -248,12 +248,12 @@ export function estimate(answers: Answer[]): Estimate | null {
       const kept = past.filter(a => staysPast(a.text ?? '')).length
       if (kept === 0) {
         limit('IM3')
-        basis.push({ text: `과거 경험 문항 ${past.length}개에서 과거 시제로 이어 말한 답이 없었습니다. ACTFL IH는 과거와 현재 같은 주요 시제로 서술하고 묘사할 수 있는 단계라 IM3 위로 올리지 않습니다.`, source: 'actfl' })
+        basis.push({ text: `과거 경험 문항 ${past.length}개에서 과거 시제로 이어 말한 답이 없었어요. ACTFL IH는 과거와 현재 같은 주요 시제로 서술하고 묘사할 수 있는 단계라 IM3 위로 올리지 않아요.`, source: 'actfl' })
       } else if (kept < Math.ceil((past.length * 2) / 3)) {
         limit('IH')
-        basis.push({ text: `과거 경험 문항 ${past.length}개 중 ${kept}개만 과거 시제를 유지했습니다. AL은 사건을 서술할 때 시제를 일관되게 관리하는 단계라(OPIc 등급 설명) IH 위로 올리지 않습니다.`, source: 'actfl' })
-      } else basis.push({ text: `과거 경험 문항 ${past.length}개 중 ${kept}개에서 과거 시제를 유지했습니다.`, source: 'actfl' })
-      if (kept < past.length) tips.push('과거 경험과 13번은 끝까지 과거 시제로 말합니다. went, was, -ed 끝소리를 또렷하게 발음합니다. 시제는 틀리면 고쳐 말하는 편이 낫다는 후기가 있습니다.')
+        basis.push({ text: `과거 경험 문항 ${past.length}개 중 ${kept}개만 과거 시제를 유지했어요. AL은 사건을 서술할 때 시제를 일관되게 관리하는 단계라(OPIc 등급 설명) IH 위로 올리지 않아요.`, source: 'actfl' })
+      } else basis.push({ text: `과거 경험 문항 ${past.length}개 중 ${kept}개에서 과거 시제를 유지했어요.`, source: 'actfl' })
+      if (kept < past.length) tips.push('과거 경험과 13번은 끝까지 과거 시제로 말해요. went, was, -ed 끝소리를 또렷하게 발음해요. 시제는 틀리면 고쳐 말하는 편이 낫다는 후기가 있어요.')
     }
 
     const ask = main.find(a => a.type === 'ask')
@@ -261,64 +261,64 @@ export function estimate(answers: Answer[]): Estimate | null {
       const n = questionCount(ask.text ?? '')
       if (n < ASK_MIN) {
         limit('IM2')
-        basis.push({ text: `11번에서 질문 표현이 ${n}번 들렸습니다. ACTFL IM은 필요한 정보를 얻으려고 여러 질문을 할 수 있는 단계라 IM2 위로 올리지 않습니다.`, source: 'actfl' })
-      } else basis.push({ text: `11번에서 질문 표현이 ${n}번 들렸습니다. 후기는 질문 서너 개를 권합니다.`, source: 'review' })
-      if (n < ASK_GOOD) tips.push('롤플레이 11번은 인사, 상황 설명 뒤에 질문 서너 개를 서로 다른 의문문으로 하고 감사 인사로 끝냅니다.')
+        basis.push({ text: `11번에서 질문 표현이 ${n}번 들렸어요. ACTFL IM은 필요한 정보를 얻으려고 여러 질문을 할 수 있는 단계라 IM2 위로 올리지 않아요.`, source: 'actfl' })
+      } else basis.push({ text: `11번에서 질문 표현이 ${n}번 들렸어요. 후기는 질문 서너 개를 권해요.`, source: 'review' })
+      if (n < ASK_GOOD) tips.push('롤플레이 11번은 인사, 상황 설명 뒤에 질문 서너 개를 서로 다른 의문문으로 하고 감사 인사로 끝내요.')
     }
     const solve = main.find(a => a.type === 'solve')
     if (solve && said(solve)) {
       const n = alternativeCount(solve.text ?? '')
       if (n === 0) {
         limit('IM3')
-        basis.push({ text: '12번에서 대안 표현이 들리지 않았습니다. IH는 예상하지 못한 복잡한 상황에서도 문제를 해결하는 단계라(OPIc 등급 설명) IM3 위로 올리지 않습니다.', source: 'actfl' })
+        basis.push({ text: '12번에서 대안 표현이 들리지 않았어요. IH는 예상하지 못한 복잡한 상황에서도 문제를 해결하는 단계라(OPIc 등급 설명) IM3 위로 올리지 않아요.', source: 'actfl' })
       } else if (n === 1) {
         limit('IH')
-        basis.push({ text: '12번에서 대안 표현이 한 번 들렸습니다. ACTFL AL은 뜻밖의 상황을 적절히 처리하는 단계이고 후기는 대안 두세 개를 권하므로 IH 위로 올리지 않습니다.', source: 'review' })
-      } else basis.push({ text: `12번에서 대안 표현이 ${n}번 들렸습니다.`, source: 'review' })
-      if (n < SOLVE_GOOD) tips.push('롤플레이 12번은 문제를 먼저 설명하고 대안을 두세 개 제시합니다. How about, Or I could, Would it be possible 같은 표현을 씁니다.')
+        basis.push({ text: '12번에서 대안 표현이 한 번 들렸어요. ACTFL AL은 뜻밖의 상황을 적절히 처리하는 단계이고 후기는 대안 두세 개를 권하므로 IH 위로 올리지 않아요.', source: 'review' })
+      } else basis.push({ text: `12번에서 대안 표현이 ${n}번 들렸어요.`, source: 'review' })
+      if (n < SOLVE_GOOD) tips.push('롤플레이 12번은 문제를 먼저 설명하고 대안을 두세 개 제시해요. How about, Or I could, Would it be possible 같은 표현을 써요.')
     }
 
     const links = answered.length ? answered.reduce((x, a) => x + count(a.text ?? '', LINK), 0) / answered.length : 0
     if (links < 3) {
       limit('IH')
-      basis.push({ text: `연결어가 문항당 평균 ${links.toFixed(1)}개입니다. ACTFL AL은 문장을 이어 문단 길이로 말하는 단계라 3개 미만이면 IH 위로 올리지 않습니다.`, source: 'practice' })
-      tips.push('because, so, for example, after that, at first 같은 연결어를 섞어 문장을 문단으로 묶습니다. 서론, 본론, 결론 순서로 말하고 IH가 나왔다는 후기가 있습니다.')
+      basis.push({ text: `연결어가 문항당 평균 ${links.toFixed(1)}개예요. ACTFL AL은 문장을 이어 문단 길이로 말하는 단계라 3개 미만이면 IH 위로 올리지 않아요.`, source: 'practice' })
+      tips.push('because, so, for example, after that, at first 같은 연결어를 섞어 문장을 문단으로 묶어요. 서론, 본론, 결론 순서로 말하고 IH가 나왔다는 후기가 있어요.')
     }
     const allWords = words(answered.map(a => a.text ?? '').join(' '))
     const adjectives = new Set(allWords.filter(w => ADJECTIVES.has(w))).size
     if (adjectives < 15) {
       limit('IH')
-      basis.push({ text: `서로 다른 묘사 형용사가 ${adjectives}개 들렸습니다. OPIc AL 설명은 다양한 형용사를 쓰는 단계라 15개 미만이면 IH 위로 올리지 않습니다.`, source: 'practice' })
-      tips.push('장소와 사람과 감정을 묘사할 형용사를 주제별로 몇 개씩 정해 둡니다. AL은 풍부한 형용사가 중요하다는 후기가 있습니다.')
+      basis.push({ text: `서로 다른 묘사 형용사가 ${adjectives}개 들렸어요. OPIc AL 설명은 다양한 형용사를 쓰는 단계라 15개 미만이면 IH 위로 올리지 않아요.`, source: 'practice' })
+      tips.push('장소와 사람과 감정을 묘사할 형용사를 주제별로 몇 개씩 정해 둬요. AL은 풍부한 형용사가 중요하다는 후기가 있어요.')
     }
     if (results.some(r => r.type === 'compare' && !r.task))
-      tips.push('두 대상을 같은 기준으로 비교합니다. 예를 들어 비용이나 이동 시간이 어떻게 다른지 말합니다.')
+      tips.push('두 대상을 같은 기준으로 비교해요. 예를 들어 비용이나 이동 시간이 어떻게 다른지 말해요.')
     if (results.some(r => r.type === 'issue' && !r.task))
-      tips.push('의견을 말한 뒤 왜 그런지 설명하고 구체적인 사례나 영향을 덧붙입니다.')
+      tips.push('의견을 말한 뒤 왜 그런지 설명하고 구체적인 사례나 영향을 덧붙여요.')
     if (repeatedShare(allWords) > 0.08) {
-      basis.push({ text: '같은 표현이 반복됩니다. 한 답변 안의 반복은 전달력 평가에 반영합니다.', source: 'practice' })
-      tips.push('감정 표현과 마무리 문장을 문항마다 바꿔 말합니다. 외운 티가 나면 불리하다는 후기가 많습니다.')
+      basis.push({ text: '같은 표현이 반복돼요. 한 답변 안의 반복은 전달력 평가에 반영해요.', source: 'practice' })
+      tips.push('감정 표현과 마무리 문장을 문항마다 바꿔 말해요. 외운 티가 나면 불리하다는 후기가 많아요.')
     }
   }
 
   if (skipped.length) basis.push({ text: `답이 거의 없던 문항: ${skipped.map(n => 'Q' + n).join(', ')}`, source: 'practice' })
   if (skipped.some(n => n === 11 || n === 12)) {
     limit('IM2')
-    basis.push({ text: '롤플레이 11번이나 12번을 놓치고 IM2가 나왔다는 후기가 있어 IM2 위로 올리지 않습니다.', source: 'review' })
-    tips.push('11번과 12번 롤플레이는 대체할 문항이 없어 건너뛰면 등급이 깎인다는 후기가 많습니다. 짧게라도 답합니다.')
+    basis.push({ text: '롤플레이 11번이나 12번을 놓치고 IM2가 나왔다는 후기가 있어 IM2 위로 올리지 않아요.', source: 'review' })
+    tips.push('11번과 12번 롤플레이는 대체할 문항이 없어 건너뛰면 등급이 깎인다는 후기가 많아요. 짧게라도 답해요.')
   }
   if (skipped.length >= 6) {
     limit('IL')
-    basis.push({ text: `${skipped.length}문항을 넘겼습니다. 짧게 답하고 6문항을 넘겨 IL이 나왔다는 후기가 있어 IL 위로 올리지 않습니다.`, source: 'review' })
+    basis.push({ text: `${skipped.length}문항을 넘겼어요. 짧게 답하고 6문항을 넘겨 IL이 나왔다는 후기가 있어 IL 위로 올리지 않아요.`, source: 'review' })
   } else if (skipped.length >= 4) {
     limit('IH')
-    basis.push({ text: `${skipped.length}문항을 넘겼습니다. 4 ~ 5문항을 넘기고 IH가 나온 후기는 있지만 AL은 2 ~ 3문항 이하라는 후기라 IH 위로 올리지 않습니다.`, source: 'review' })
+    basis.push({ text: `${skipped.length}문항을 넘겼어요. 4 ~ 5문항을 넘기고 IH가 나온 후기는 있지만 AL은 2 ~ 3문항 이하라는 후기라 IH 위로 올리지 않아요.`, source: 'review' })
   }
-  if (skipped.length) tips.push('넘긴 문항은 평균을 깎지는 않지만 판단할 표본이 줄어듭니다. 많이 넘기면 낮은 등급이 나왔다는 후기가 있으니, 모르는 주제라도 비슷한 경험으로 바꿔 짧게 답합니다.')
+  if (skipped.length) tips.push('넘긴 문항은 평균을 깎지는 않지만 판단할 표본이 줄어들어요. 많이 넘기면 낮은 등급이 나왔다는 후기가 있으니, 모르는 주제라도 비슷한 경험으로 바꿔 짧게 답해요.')
 
   const high = Math.max(1, Math.min(Math.max(low + 1, Math.min(ceiling, low + 2)), cap))
   low = Math.min(low, high - 1)
-  if (!tips.length) tips.push('지금 방식을 유지하면서 돌발 주제와 14번, 15번 사회 이슈 문항을 더 연습합니다.')
+  if (!tips.length) tips.push('지금 방식을 유지하면서 돌발 주제와 14번, 15번 사회 이슈 문항을 더 연습해요.')
   return { low: at(low), high: at(high), method: 'transcript', basis, tips }
 }
 
@@ -344,14 +344,14 @@ export interface AnswerFeedback {
 
 const FILLER = /\b(um+|uh+|umm+|er+|ah+|oh|hmm+|sorry|you know|i mean|like)\b/g
 const TASK_TEXT: Partial<Record<OpicType, { ok: string; miss: string }>> = {
-  describe: { ok: '묘사할 대상을 직접 언급했습니다.', miss: '무엇을 묘사하는지 첫 문장에서 직접 말합니다. 예: My neighborhood is quiet and green.' },
-  habit: { ok: '현재 습관으로 말했습니다.', miss: '언제, 누구와, 무엇을 하는지 현재 시제로 말합니다.' },
-  past: { ok: '과거 시제를 유지했습니다.', miss: '과거 경험은 went, was, -ed 처럼 과거 시제로 끝까지 말합니다.' },
-  experience: { ok: '과거 시제로 경험을 말했습니다.', miss: '13번 관련 경험은 과거 시제로 언제, 무슨 일이, 어떻게 해결했는지 순서대로 말합니다.' },
-  compare: { ok: '두 대상이나 시점을 비교했습니다.', miss: '두 대상을 같은 기준으로 나란히 말합니다. 예: In the past ..., but now ... / A is cheaper than B.' },
-  issue: { ok: '이유나 영향을 설명했습니다.', miss: '걱정하는 점을 한 문장으로 말한 뒤 because 로 이유를, for example 로 사례를 붙입니다.' },
-  ask: { ok: '질문을 여러 개 했습니다.', miss: '서로 다른 의문문을 서너 개 합니다. 예: When does it start? How much is a ticket? Is there a student discount?' },
-  solve: { ok: '대안을 제시했습니다.', miss: '문제를 설명한 뒤 대안을 두세 개 냅니다. 예: Could I change it to tomorrow? Or could I get a refund?' },
+  describe: { ok: '묘사할 대상을 직접 언급했어요.', miss: '무엇을 묘사하는지 첫 문장에서 직접 말해요. 예: My neighborhood is quiet and green.' },
+  habit: { ok: '현재 습관으로 말했어요.', miss: '언제, 누구와, 무엇을 하는지 현재 시제로 말해요.' },
+  past: { ok: '과거 시제를 유지했어요.', miss: '과거 경험은 went, was, -ed 처럼 과거 시제로 끝까지 말해요.' },
+  experience: { ok: '과거 시제로 경험을 말했어요.', miss: '13번 관련 경험은 과거 시제로 언제, 무슨 일이, 어떻게 해결했는지 순서대로 말해요.' },
+  compare: { ok: '두 대상이나 시점을 비교했어요.', miss: '두 대상을 같은 기준으로 나란히 말해요. 예: In the past ..., but now ... / A is cheaper than B.' },
+  issue: { ok: '이유나 영향을 설명했어요.', miss: '걱정하는 점을 한 문장으로 말한 뒤 because 로 이유를, for example 로 사례를 붙여요.' },
+  ask: { ok: '질문을 여러 개 했어요.', miss: '서로 다른 의문문을 서너 개 해요. 예: When does it start? How much is a ticket? Is there a student discount?' },
+  solve: { ok: '대안을 제시했어요.', miss: '문제를 설명한 뒤 대안을 두세 개 내요. 예: Could I change it to tomorrow? Or could I get a refund?' },
 }
 
 /** 한 문항의 인식 글을 기준대로 살펴 잘한 점과 고칠 점을 냅니다. 인식 글이 없으면 미응답으로 봅니다. */
@@ -365,9 +365,9 @@ export function answerFeedback(a: Answer): AnswerFeedback {
   const stats = { words: w.length, clauses: 0, fillers, fillerShare: w.length ? fillers / w.length : 0, restarts, wps: a.seconds ? w.length / a.seconds : 0, broken }
   if (!saidEnough(a, true)) {
     return { no: a.no, verdict: 'none', score: 0, stats, good: [],
-      fix: [a.no === 1 ? '자기소개는 채점에 들어가지 않지만 이름, 하는 일, 관심사를 서너 문장으로 말하며 긴장을 풉니다.' :
-        a.type === 'ask' || a.type === 'solve' ? '롤플레이는 대체 문항이 없어 건너뛰면 등급이 깎인다는 후기가 많습니다. 한두 문장이라도 답합니다.' :
-        '넘긴 문항은 판단할 표본에서 빠집니다. 모르는 주제라도 비슷한 경험으로 바꿔 세 문장 이상 말하면 수준을 보여 줄 기회가 됩니다.'] }
+      fix: [a.no === 1 ? '자기소개는 채점에 들어가지 않지만 이름, 하는 일, 관심사를 서너 문장으로 말하며 긴장을 풀어요.' :
+        a.type === 'ask' || a.type === 'solve' ? '롤플레이는 대체 문항이 없어 건너뛰면 등급이 깎인다는 후기가 많아요. 한두 문장이라도 답해요.' :
+        '넘긴 문항은 판단할 표본에서 빠져요. 모르는 주제라도 비슷한 경험으로 바꿔 세 문장 이상 말하면 수준을 보여 줄 기회가 돼요.'] }
   }
   const q = quality(a)
   stats.clauses = q.n
@@ -375,33 +375,33 @@ export function answerFeedback(a: Answer): AnswerFeedback {
   const fix: string[] = []
   const t = TASK_TEXT[a.type]
   if (a.type === 'intro') { /* 자기소개는 주제어를 보지 않습니다 */ }
-  else if (q.unmatched) fix.push('질문의 핵심어가 답에 들리지 않았습니다. 질문에 나온 주제 단어를 첫 문장에 넣고 그 주제로만 이어 갑니다.')
-  else good.push('질문의 주제와 같은 단어로 답했습니다.')
+  else if (q.unmatched) fix.push('질문의 핵심어가 답에 들리지 않았어요. 질문에 나온 주제 단어를 첫 문장에 넣고 그 주제로만 이어 가요.')
+  else good.push('질문의 주제와 같은 단어로 답했어요.')
   if (a.type === 'ask') {
     const n = questionCount(text)
-    if (n >= ASK_GOOD) good.push(`질문 표현이 ${n}번 들렸습니다.`)
-    else fix.push(`질문 표현이 ${n}번 들렸습니다. ${t!.miss}`)
+    if (n >= ASK_GOOD) good.push(`질문 표현이 ${n}번 들렸어요.`)
+    else fix.push(`질문 표현이 ${n}번 들렸어요. ${t!.miss}`)
   } else if (a.type === 'solve') {
     const n = alternativeCount(text)
-    if (n >= SOLVE_GOOD) good.push(`대안 표현이 ${n}번 들렸습니다.`)
-    else fix.push(`대안 표현이 ${n}번 들렸습니다. ${t!.miss}`)
+    if (n >= SOLVE_GOOD) good.push(`대안 표현이 ${n}번 들렸어요.`)
+    else fix.push(`대안 표현이 ${n}번 들렸어요. ${t!.miss}`)
   } else if (t && !(q.unmatched && (a.type === 'describe' || a.type === 'habit'))) (q.task ? good : fix).push(q.task ? t.ok : t.miss)
-  if (q.n >= 6 && broken <= 2) good.push(`주어와 동사를 갖춘 문장이 ${q.n}개입니다.`)
-  else if (q.n < 3) fix.push(`주어와 동사가 갖춰진 문장이 ${q.n}개뿐입니다. 한 생각을 I think ... because ... 처럼 끝까지 말합니다.`)
-  else if (q.n < 6) fix.push(`완성된 문장이 ${q.n}개입니다. 예시나 느낌을 한두 문장 더 붙이면 문단이 됩니다.`)
-  if (broken >= 3) fix.push(`문장이 the, and, to 같은 말에서 끊긴 곳이 ${broken}군데입니다. 짧아도 주어, 동사, 목적어를 갖춘 문장으로 끝맺습니다.`)
-  if (q.errors) fix.push(`주어와 동사가 맞지 않는 곳이 ${q.errors}군데 의심됩니다. 예: it has been → it is, I went to ... and saw ...`)
-  if (stats.fillerShare >= 0.08) fix.push(`uh, umm, sorry 같은 말이 ${fillers}번(${Math.round(stats.fillerShare * 100)}%) 들렸습니다. 막히면 Let me think, Well 처럼 짧게 잇고 바로 주제로 돌아옵니다.`)
-  if (restarts >= 2) fix.push(`같은 단어를 되풀이하며 다시 시작한 곳이 ${restarts}군데입니다. 문장을 짧게 끊어도 괜찮으니 한 번에 말합니다.`)
+  if (q.n >= 6 && broken <= 2) good.push(`주어와 동사를 갖춘 문장이 ${q.n}개예요.`)
+  else if (q.n < 3) fix.push(`주어와 동사가 갖춰진 문장이 ${q.n}개뿐이에요. 한 생각을 I think ... because ... 처럼 끝까지 말해요.`)
+  else if (q.n < 6) fix.push(`완성된 문장이 ${q.n}개예요. 예시나 느낌을 한두 문장 더 붙이면 문단이 돼요.`)
+  if (broken >= 3) fix.push(`문장이 the, and, to 같은 말에서 끊긴 곳이 ${broken}군데예요. 짧아도 주어, 동사, 목적어를 갖춘 문장으로 끝맺어요.`)
+  if (q.errors) fix.push(`주어와 동사가 맞지 않는 곳이 ${q.errors}군데 의심돼요. 예: it has been → it is, I went to ... and saw ...`)
+  if (stats.fillerShare >= 0.08) fix.push(`uh, umm, sorry 같은 말이 ${fillers}번(${Math.round(stats.fillerShare * 100)}%) 들렸어요. 막히면 Let me think, Well 처럼 짧게 잇고 바로 주제로 돌아와요.`)
+  if (restarts >= 2) fix.push(`같은 단어를 되풀이하며 다시 시작한 곳이 ${restarts}군데예요. 문장을 짧게 끊어도 괜찮으니 한 번에 말해요.`)
   const links = linkCount(text)
-  if (links >= 3) good.push(`연결어를 ${links}번 써서 문장을 이었습니다.`)
-  else fix.push('because, so, for example, after that 같은 연결어로 문장을 이어 문단으로 만듭니다.')
+  if (links >= 3) good.push(`연결어를 ${links}번 써서 문장을 이었어요.`)
+  else fix.push('because, so, for example, after that 같은 연결어로 문장을 이어 문단으로 만들어요.')
   if (a.type === 'describe') {
     const adj = new Set(w.filter(x => ADJECTIVES.has(x))).size
-    if (adj >= 4) good.push(`묘사 형용사를 ${adj}가지 썼습니다.`)
-    else fix.push(`묘사 형용사가 ${adj}가지입니다. 크기, 분위기, 느낌을 나타내는 말을 서너 가지 더합니다.`)
+    if (adj >= 4) good.push(`묘사 형용사를 ${adj}가지 썼어요.`)
+    else fix.push(`묘사 형용사가 ${adj}가지예요. 크기, 분위기, 느낌을 나타내는 말을 서너 가지 더해요.`)
   }
-  if (a.seconds >= 30 && stats.wps < 0.9) fix.push(`1초에 약 ${stats.wps.toFixed(1)}단어로 멈춤이 깁니다. 같은 답을 소리 내어 두세 번 다시 말해 보며 속도를 붙입니다.`)
+  if (a.seconds >= 30 && stats.wps < 0.9) fix.push(`1초에 약 ${stats.wps.toFixed(1)}단어로 멈춤이 길어요. 같은 답을 소리 내어 두세 번 다시 말해 보며 속도를 붙여요.`)
   const verdict: Verdict = q.score >= 60 && !q.unmatched && q.task && broken < 3 ? 'good' : q.score >= 30 && !q.unmatched ? 'fair' : 'weak'
   return { no: a.no, verdict, score: Math.round(q.score), stats, good, fix }
 }

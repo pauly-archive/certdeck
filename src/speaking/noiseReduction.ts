@@ -28,7 +28,7 @@ export function encodeWave(samples: Float32Array, sampleRate = 48_000): Blob {
 async function decodeMono48k(blob: Blob): Promise<Float32Array> {
   const context = new OfflineAudioContext(1, 1, 48_000)
   const decoded = await context.decodeAudioData(await blob.arrayBuffer())
-  if (!decoded.length || !decoded.numberOfChannels) throw new Error('녹음 데이터가 없습니다.')
+  if (!decoded.length || !decoded.numberOfChannels) throw new Error('녹음 데이터가 없어요.')
   const mono = new Float32Array(decoded.length)
   for (let c = 0; c < decoded.numberOfChannels; c++) {
     const data = decoded.getChannelData(c)
@@ -40,12 +40,12 @@ async function decodeMono48k(blob: Blob): Promise<Float32Array> {
 /** The raw recording is kept unchanged. Only the derived copy is filtered. */
 export async function reduceRecordingNoise(blob: Blob, mode: NoiseLevel, status: (message: string) => void, signal?: AbortSignal): Promise<Blob> {
   if (mode === 'off') return blob
-  if (!noiseReductionSupported()) throw new Error('이 브라우저는 기기 내 소음 제거를 지원하지 않습니다.')
+  if (!noiseReductionSupported()) throw new Error('이 브라우저는 기기 내 소음 제거를 지원하지 않아요.')
   signal?.throwIfAborted()
   status('소음 제거용 녹음 준비 중')
   let samples: Float32Array
   try { samples = await decodeMono48k(blob) }
-  catch { throw new Error('소음 제거용 녹음 파일을 읽지 못했습니다.') }
+  catch { throw new Error('소음 제거용 녹음 파일을 읽지 못했어요.') }
   signal?.throwIfAborted()
   status('AI 배경 소음 제거 중')
   const worker = new Worker(new URL('./noiseReduction.worker.ts', import.meta.url), { type: 'module' })
@@ -57,18 +57,18 @@ export async function reduceRecordingNoise(blob: Blob, mode: NoiseLevel, status:
       clearTimeout(timer)
       signal?.removeEventListener('abort', abort)
       worker.terminate()
-      if (error || !filtered) reject(error ?? new Error('소음 제거 결과가 없습니다.'))
+      if (error || !filtered) reject(error ?? new Error('소음 제거 결과가 없어요.'))
       else resolve(encodeWave(filtered))
     }
-    const abort = () => finish(new DOMException('소음 제거가 취소되었습니다.', 'AbortError'))
-    const timer = setTimeout(() => finish(new Error('소음 제거 시간이 너무 오래 걸렸습니다.')), 120_000)
+    const abort = () => finish(new DOMException('소음 제거가 취소됐어요.', 'AbortError'))
+    const timer = setTimeout(() => finish(new Error('소음 제거 시간이 너무 오래 걸렸어요.')), 120_000)
     signal?.addEventListener('abort', abort, { once: true })
     worker.onmessage = (event: MessageEvent<{ samples?: Float32Array; error?: string }>) => {
       if (event.data.error) finish(new Error(event.data.error))
       else finish(undefined, event.data.samples)
     }
-    worker.onerror = () => finish(new Error('소음 제거 엔진을 실행하지 못했습니다.'))
+    worker.onerror = () => finish(new Error('소음 제거 엔진을 실행하지 못했어요.'))
     try { worker.postMessage({ samples, mode }, [samples.buffer as ArrayBuffer]) }
-    catch { finish(new Error('소음 제거용 녹음을 전달하지 못했습니다.')) }
+    catch { finish(new Error('소음 제거용 녹음을 전달하지 못했어요.')) }
   })
 }

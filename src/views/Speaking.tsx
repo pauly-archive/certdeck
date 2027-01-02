@@ -66,7 +66,7 @@ function Lock({ onOpen }: { onOpen: () => void }) {
   return <div className="sp-view">
     <h1 className="sp-title">말하기 모의고사</h1>
     <form className="sp-lock" onSubmit={e => void submit(e)}>
-      <p>아직 개발자 모드에서만 작동합니다.</p>
+      <p>아직 개발자 모드에서만 작동해요.</p>
       <label>코드<input type="password" inputMode="numeric" autoComplete="off" value={code} onChange={e => { setCode(e.target.value); if (state !== 'busy') setState('') }} /></label>
       <p className="sp-muted">힌트: 만든 사람 생일</p>
       <p className="sp-muted">열면 이 탭에서 1시간 동안 쓸 수 있어요. 시간이 지나거나 탭을 닫으면 다시 잠겨요.</p>

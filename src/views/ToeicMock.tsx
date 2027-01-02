@@ -34,7 +34,7 @@ function Prompt({ set, q, caption, voice }: { set: ToeicSet; q: ToeicQuestion; c
   if (part.kind === 'respond') return <div lang="en"><p className="sp-context">{set.interview}</p><p className="sp-question">Question {q.no}. {q.text}</p></div>
   if (part.kind === 'opinion') return <p className="sp-question" lang="en">{q.text}</p>
   return <div><Schedule data={set.schedule} />
-    {voice ? <p className="sp-muted sp-hint">질문은 음성으로만 나옵니다. 10번 질문은 두 번 들려줍니다.</p>
+    {voice ? <p className="sp-muted sp-hint">질문은 음성으로만 나와요. 10번 질문은 두 번 들려줘요.</p>
       : caption && <p className="sp-caption" lang="en">{caption}</p>}
   </div>
 }
@@ -139,7 +139,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
           }, controller.signal)
           if (controller.signal.aborted) return
           setTranscripts(t => ({ ...t, [no]: text }))
-          setLocalStatus(s => ({ ...s, [no]: text ? '인식 완료' : '인식된 말이 없습니다.' }))
+          setLocalStatus(s => ({ ...s, [no]: text ? '인식 완료' : '인식된 말이 없어요.' }))
           analyzed.current.add(no)
         } catch (error) {
           if (controller.signal.aborted) return
@@ -184,7 +184,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       setCaptureError('')
       setRecognitionStatus('')
       setRecordingActive(mic ? recorder.current.start() : false)
-      if (listen && captureSettings.mode === 'local') setRecognitionStatus('시험 종료 후 녹음된 영어를 기기 내에서 분석합니다.')
+      if (listen && captureSettings.mode === 'local') setRecognitionStatus('시험 종료 후 녹음된 영어를 기기 내에서 분석해요.')
       // 기본 마이크면 브라우저가 직접 마이크를 열게 둡니다. 고른 마이크만 녹음 트랙으로 인식합니다.
       else if (listen) transcriber.current.start(captureSettings.deviceId ? recorder.current.track : undefined)
     }
@@ -329,7 +329,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">{set.title} 돌아보기</h1>
-    <p className="sp-lead">녹음을 들으며 문항마다 채점 기준에 맞춰 스스로 점수를 고릅니다.</p>
+    <p className="sp-lead">녹음을 들으며 문항마다 채점 기준에 맞춰 스스로 점수를 골라요.</p>
     <ol className="sp-review">{set.questions.map(q => {
       const part = partOf(q.no)
       return <li key={q.no} className="sp-review-item">
@@ -391,12 +391,12 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
         <h2>예상 점수</h2>
         <p><b className="sp-total">{range.low}~{range.high}점</b> <span className="sp-muted">{levelOf(range.low) === levelOf(range.high) ? `Level ${levelOf(range.low)}` : `Level ${levelOf(range.low)} ~ ${levelOf(range.high)}`}</span></p>
         <h3>근거</h3>
-        <ul className="sp-notes"><li>자가 채점 합계 {total} / {maxRaw()}점을 200점 만점에 비례해 10점 단위로 바꾼 점수와, 자가 채점이 후해지기 쉬워 그 아래 10점을 범위로 잡았습니다.</li>
+        <ul className="sp-notes"><li>자가 채점 합계 {total} / {maxRaw()}점을 200점 만점에 비례해 10점 단위로 바꾼 점수와, 자가 채점이 후해지기 쉬워 그 아래 10점을 범위로 잡았어요.</li>
           {TOEIC_PARTS.map(p => { const nos = Array.from({ length: p.last - p.first + 1 }, (_, i) => p.first + i); return <li key={p.kind}>{p.label}: {nos.reduce((a, n) => a + (scores[n] ?? 0), 0)} / {nos.length * p.scale}점</li> })}</ul>
         <h3>보완할 점</h3>
-        <ol className="sp-notes">{weak.length ? weak.map(({ p }) => <li key={p.kind}><b>{p.label}</b> {p.tip}</li>) : <li>모든 유형이 배점의 3분의 2 이상입니다. 11번 의견 말하기를 이유 두 가지와 예시로 60초 채우는 연습을 이어 갑니다.</li>}</ol>
-        <p className="sp-note">ETS는 환산표를 공개하지 않습니다. 실제 점수는 문항별 점수를 합산해 0~200점, 10점 단위로 환산하므로 이 범위는 연습용 추정입니다. 이 시험은 응시 후기 기반 문항 자료가 없어 새로 만든 연습 문항만 씁니다.</p>
-      </div> : <p className="sp-note">11문항을 모두 채점하면 예상 점수 범위와 보완할 점을 보여 줍니다. ETS는 환산표를 공개하지 않으므로 범위는 연습용 추정입니다.</p>}
+        <ol className="sp-notes">{weak.length ? weak.map(({ p }) => <li key={p.kind}><b>{p.label}</b> {p.tip}</li>) : <li>모든 유형이 배점의 3분의 2 이상이에요. 11번 의견 말하기를 이유 두 가지와 예시로 60초 채우는 연습을 이어 가요.</li>}</ol>
+        <p className="sp-note">ETS는 환산표를 공개하지 않아요. 실제 점수는 문항별 점수를 합산해 0~200점, 10점 단위로 환산하므로 이 범위는 연습용 추정이에요. 이 시험은 응시 후기 기반 문항 자료가 없어 새로 만든 연습 문항만 써요.</p>
+      </div> : <p className="sp-note">11문항을 모두 채점하면 예상 점수 범위와 보완할 점을 보여 줘요. ETS는 환산표를 공개하지 않으므로 범위는 연습용 추정이에요.</p>}
       <h2>채점 기준</h2>
       <ToeicRubric />
       <table className="sp-table"><thead><tr><th>레벨</th><th>점수 범위</th></tr></thead>

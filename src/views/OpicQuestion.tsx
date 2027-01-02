@@ -133,15 +133,15 @@ export default function OpicQuestion({ item, steps, voice, listen, mic, recorder
         <div className="ex-panel">
           <div className="ex-play">
             <button type="button" aria-label="다시 듣기" disabled={!canReplay} onClick={() => void play(item.text)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg></button>
-            <p><b>Play</b> {playing ? '질문을 듣는 중입니다' : canReplay ? `다시 듣기는 질문이 끝나고 5초 안에 한 번 쓸 수 있습니다 (${Math.ceil((replayUntil - now) / 1000)}초)` : plays >= 2 ? '질문을 두 번 들었습니다' : '다시 듣기 시간이 지났습니다'}</p>
+            <p><b>Play</b> {playing ? '질문을 듣는 중이에요' : canReplay ? `다시 듣기는 질문이 끝나고 5초 안에 한 번 쓸 수 있어요 (${Math.ceil((replayUntil - now) / 1000)}초)` : plays >= 2 ? '질문을 두 번 들었어요' : '다시 듣기 시간이 지났어요'}</p>
           </div>
           <div className="ex-recline" aria-live="polite"><span className={'ex-dot' + (recording || (recognitionStatus === '영어 인식 중' && !playing) ? ' on' : '')} />{playing ? '질문 재생 중' : recording ? '녹음 중' : listen ? recognitionStatus || '영어 인식 대기' : mic ? '대기' : '녹음 없이 진행'}
             {listen && !playing && <span className="sp-muted">{words(live).length}단어</span>}</div>
           {!playing && captureError && <p role="status" className="sp-note">{captureError}</p>}
           {!playing && listen && recognitionStatus && <p role="status" className="sp-note">{recognitionStatus}</p>}
-          {showText ? <p className="sp-question" lang="en">{item.text}</p> : <p className="ex-blank">실제 시험처럼 질문은 소리로만 나옵니다. 글로 보기를 누르면 이 자리에 질문이 나옵니다.</p>}
-          {listen && showLive && <p className="sp-transcript" lang="en">{live || '아직 인식한 말이 없습니다'}</p>}
-          {over && <p className="sp-note">실제 본 시험 시간 40분을 넘었습니다.</p>}
+          {showText ? <p className="sp-question" lang="en">{item.text}</p> : <p className="ex-blank">실제 시험처럼 질문은 소리로만 나와요. 글로 보기를 누르면 이 자리에 질문이 나와요.</p>}
+          {listen && showLive && <p className="sp-transcript" lang="en">{live || '아직 인식한 말이 없어요'}</p>}
+          {over && <p className="sp-note">실제 본 시험 시간 40분을 넘었어요.</p>}
         </div>
       </div>
       <div className="ex-foot">
