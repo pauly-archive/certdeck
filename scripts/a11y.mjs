@@ -72,7 +72,9 @@ try {
     await page.locator('nav button').getByText('홈', { exact: true }).click()
     await clickButton('AICE 파이썬')
     for (const label of ['홈', '학습', '카드 목록', '통계', '저장 상태', '말하기']) {
-      await page.locator(label === '저장 상태' ? '.status-btn' : 'nav button').getByText(label, { exact: true }).click()
+      // 저장 상태 버튼 이름은 로그인 상태에 따라 로그인, 계정, 다시 연결 필요로 바뀝니다.
+      if (label === '저장 상태') await page.locator('.status-btn').click()
+      else await page.locator('nav button').getByText(label, { exact: true }).click()
       await check(label)
     }
     await page.locator('input[type=password]').fill('mock')
