@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Guide from './Guide'
 import { TOEIC_LEVELS, TOEIC_PARTS, TOEIC_SETS, maxRaw, partOf, retrySteps, toeicSteps } from '../speaking/toeic'
 import { toeicRange } from '../speaking/estimate'
 import type { ToeicQuestion, ToeicSchedule, ToeicSet } from '../speaking/toeic'
@@ -249,14 +250,7 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
   if (stage === 'intro') return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">TOEIC Speaking 모의고사</h1>
-    <p className="sp-lead">실제 시험과 같은 11문항, 같은 준비 시간과 답변 시간으로 진행합니다. 시작하면 멈추지 않고 끝까지 이어집니다.</p>
-    <table className="sp-table sp-format"><thead><tr><th>문항</th><th>유형</th><th>준비</th><th>답변</th><th>배점</th></tr></thead>
-      <tbody>{TOEIC_PARTS.map(p => <tr key={p.kind}><td>{p.first === p.last ? p.first : p.first + '~' + p.last}</td><td>{p.label}</td>
-        <td>{p.reading ? `읽기 ${p.reading}초, 문항마다 ${p.prep}초` : `${p.prep}초`}</td><td>{[...new Set(p.response)].map(s => s + '초').join(', ')}</td><td>0~{p.scale}점</td></tr>)}</tbody></table>
-    <details className="sp-sample"><summary>채점 기준표</summary>
-      <ToeicRubric />
-      {TOEIC_PARTS.map(p => <section key={p.kind} aria-label={p.label + ' 점수별 설명'}><h2 className="sp-part">{p.label} ({p.first === p.last ? p.first : p.first + ' ~ ' + p.last}번)</h2><PartRubric part={p} /></section>)}
-    </details>
+    <p className="sp-lead">실제 시험과 같은 11문항을 같은 준비 시간과 답변 시간으로 풀어요. 시작하면 멈추지 않고 끝까지 이어져요.</p>
     <div className="sp-options">
       <fieldset className="sp-choice"><legend>회차</legend>
         {TOEIC_SETS.map(s => <label key={s.id}><input type="radio" name="toeic-set" checked={setId === s.id} onChange={() => setSetId(s.id)} /><span><b>{s.title}</b> {s.topics}</span></label>)}
@@ -264,13 +258,23 @@ export default function ToeicMock({ onExit }: { onExit: () => void }) {
       <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canUseRecognition(captureSettings.mode)} onChange={e => setListen(e.target.checked)} />답변을 영어 글로 인식하기</label>
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
     </div>
-    <ul className="sp-notes">
-      <li>문항과 그림은 모두 이 앱에서 새로 만든 연습용입니다. 형식과 시간은 ETS TOEIC Speaking 응시자 안내서를 따릅니다.</li>
-      <li>마이크를 허용하면 답변 시간마다 녹음합니다. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워집니다.</li>
-      <li>{captureSettings.mode === 'local' ? '시험 시간에 영향을 주지 않도록 시험 종료 후 녹음된 영어를 기기 내에서 분석합니다. 첫 사용 시 약 160MB 모델을 내려받습니다.' : '영어 인식은 브라우저의 음성 서비스로 소리가 전송될 수 있습니다. 원하지 않으면 끄고 진행합니다.'}</li>
-      <li>음성은 브라우저 음성 합성을 씁니다. 브라우저마다 목소리가 다릅니다.</li>
-    </ul>
-    <button type="button" className="sp-btn primary" onClick={start} disabled={busy}>{busy ? '마이크 확인 중' : '시작'}</button>
+    <button type="button" className="sp-btn primary sp-start" onClick={start} disabled={busy}>{busy ? '마이크 확인 중' : '시작'}</button>
+    <h2 className="sp-part">시험 구성</h2>
+    <div className="sp-scroll"><table className="sp-table sp-format"><thead><tr><th>문항</th><th>유형</th><th>준비</th><th>답변</th><th>배점</th></tr></thead>
+      <tbody>{TOEIC_PARTS.map(p => <tr key={p.kind}><td>{p.first === p.last ? p.first : p.first + '~' + p.last}</td><td>{p.label}</td>
+        <td>{p.reading ? `읽기 ${p.reading}초, 문항마다 ${p.prep}초` : `${p.prep}초`}</td><td>{[...new Set(p.response)].map(s => s + '초').join(', ')}</td><td className="sp-nowrap">0~{p.scale}점</td></tr>)}</tbody></table></div>
+    <details className="sp-sample"><summary>채점 기준표</summary>
+      <ToeicRubric />
+      {TOEIC_PARTS.map(p => <section key={p.kind} aria-label={p.label + ' 점수별 설명'}><h2 className="sp-part">{p.label} ({p.first === p.last ? p.first : p.first + ' ~ ' + p.last}번)</h2><PartRubric part={p} /></section>)}
+    </details>
+    <Guide title="녹음과 인식 안내">
+      <ul className="sp-notes">
+        <li>문항과 그림은 모두 이 앱에서 새로 만든 연습용이에요. 형식과 시간은 ETS TOEIC Speaking 응시자 안내서를 따라요.</li>
+        <li>마이크를 허용하면 답변 시간마다 녹음해요. 녹음은 이 탭 메모리에만 있고 서버로 보내지 않으며 화면을 나가면 지워져요.</li>
+        <li>{captureSettings.mode === 'local' ? '시험 시간에 영향을 주지 않도록 시험이 끝난 뒤 녹음한 영어를 기기 안에서 분석해요. 처음 쓸 때 약 160MB 모델을 내려받아요.' : '영어 인식은 브라우저의 음성 서비스로 소리가 전송될 수 있어요. 원하지 않으면 끄고 진행해요.'}</li>
+        <li>질문 음성은 브라우저 음성 합성을 써서 브라우저마다 목소리가 달라요.</li>
+      </ul>
+    </Guide>
   </div>
 
   if (stage === 'run') {

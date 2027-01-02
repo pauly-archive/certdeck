@@ -1,3 +1,4 @@
+import Guide from './Guide'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BUILTIN_BANK, seeded } from '../speaking/opic'
 import type { OpicBank } from '../speaking/opic'
@@ -72,11 +73,8 @@ export default function OpicTypeQuiz({ onExit }: { onExit: () => void }) {
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">유형 맞히기 연습</h1>
-    <p className="sp-lead">OPIc 질문을 듣고 묘사, 습관, 과거 경험, 비교, 질문하기, 문제 해결, 이슈 중 어떤 유형인지 골라요. 고르면 바로 정답과 그 유형의 답변 구조 요령을 보여 줘요.</p>
-    <ul className="sp-notes">
-      <li>{source} 유형이 고르게 나오도록 유형을 먼저 뽑고 그 안에서 문항을 뽑아요.</li>
-      {!canSpeak() && <li>이 브라우저는 음성 합성을 지원하지 않아 질문 글을 바로 보여 줘요.</li>}
-    </ul>
+    <p className="sp-lead">OPIc 질문을 듣고 어떤 유형인지 골라요. 고르면 바로 정답과 그 유형의 답변 구조 요령을 보여 줘요.</p>
+    {!canSpeak() && <p className="sp-note">이 브라우저는 음성 합성을 지원하지 않아 질문 글을 바로 보여 줘요.</p>}
     {item ? <section className="sp-summary tq-card" aria-labelledby="tq-q">
       <h2 id="tq-q">질문</h2>
       <div className="sp-options">
@@ -103,17 +101,23 @@ export default function OpicTypeQuiz({ onExit }: { onExit: () => void }) {
     </section> : <p className="sp-muted">문항이 없어요.</p>}
     <section className="sp-history" aria-labelledby="tq-stats">
       <h2 id="tq-stats">유형별 정답률</h2>
-      <p className="sp-muted">이번에 {session.total}문항 중 {session.right}개 맞혔어요. 기록은 이 브라우저에만 남기고 동기화하지 않아요. 문항 글은 남기지 않아요.</p>
-      <table className="sp-table">
-        <caption className="visually-hidden">유형별로 푼 수와 맞힌 수와 정답률</caption>
-        <thead><tr><th scope="col">유형</th><th scope="col">맞힌 수 / 푼 수</th><th scope="col">정답률</th></tr></thead>
-        <tbody>{QUIZ_TYPES.map(t => {
-          const s = stats[t]
-          const rate = quizRate(s)
-          return <tr key={t}><th scope="row">{QUIZ_LABELS[t]}</th><td>{s ? `${s.right} / ${s.total}` : '0 / 0'}</td><td>{rate === null ? '아직 없음' : rate + '%'}</td></tr>
-        })}</tbody>
-      </table>
-      <div className="sp-actions"><button type="button" className="sp-btn" onClick={clear} disabled={!Object.keys(stats).length}>기록 지우기</button></div>
+      {session.total > 0 && <p className="sp-muted">이번에 {session.total}문항 중 {session.right}개 맞혔어요.</p>}
+      {Object.keys(stats).length ? <>
+        <table className="sp-table">
+          <caption className="visually-hidden">유형별로 푼 수와 맞힌 수와 정답률</caption>
+          <thead><tr><th scope="col">유형</th><th scope="col">맞힌 수 / 푼 수</th><th scope="col">정답률</th></tr></thead>
+          <tbody>{QUIZ_TYPES.map(t => {
+            const s = stats[t]
+            const rate = quizRate(s)
+            return <tr key={t}><th scope="row">{QUIZ_LABELS[t]}</th><td>{s ? `${s.right} / ${s.total}` : '0 / 0'}</td><td>{rate === null ? '아직 없음' : rate + '%'}</td></tr>
+          })}</tbody>
+        </table>
+        <div className="sp-actions"><button type="button" className="sp-btn" onClick={clear}>기록 지우기</button></div>
+      </> : <p className="sp-muted">아직 고른 기록이 없어요. 문항을 풀면 유형별 정답률이 여기에 나와요.</p>}
+      <p className="sp-muted">기록은 이 브라우저에만 남기고 동기화하지 않아요. 문항 글은 남기지 않아요.</p>
     </section>
+    <Guide title="문항 출처">
+      <p>{source} 유형이 고르게 나오도록 유형을 먼저 뽑고 그 안에서 문항을 뽑아요.</p>
+    </Guide>
   </div>
 }

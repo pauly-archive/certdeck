@@ -1,3 +1,4 @@
+import Guide from './Guide'
 import { useEffect, useRef, useState } from 'react'
 import { BUILTIN_BANK, OPIC_TYPES, pickRoleplay, refsFor, roleplayItems, seeded } from '../speaking/opic'
 import type { BankRoleplay, OpicBank, OpicItem } from '../speaking/opic'
@@ -97,7 +98,7 @@ export default function OpicRoleplay({ onExit }: { onExit: () => void }) {
   if (stage === 'intro') return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">OPIc 롤플레이 연습</h1>
-    <p className="sp-lead">11번 질문하기, 12번 문제 해결, 13번 관련 경험 세 문항만 실제처럼 풀어요. 질문은 두 번까지 듣고 답변 시간 제한은 없어요. 끝나면 전체 등급 대신 롤플레이 근거와 보완할 점을 보여 줘요.</p>
+    <p className="sp-lead">11번 질문하기, 12번 문제 해결, 13번 관련 경험 세 문항만 실제처럼 풀어요. 끝나면 전체 등급 대신 롤플레이 근거와 보완할 점을 보여 줘요.</p>
     <fieldset className="sp-choice sp-grid"><legend>롤플레이 세트</legend>
       <label><input type="radio" name="rp-set" checked={choice === RANDOM} onChange={() => setChoice(RANDOM)} />무작위</label>
       {bank.roleplays.map(r => {
@@ -111,16 +112,16 @@ export default function OpicRoleplay({ onExit }: { onExit: () => void }) {
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
       <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canUseRecognition(captureSettings.mode)} onChange={e => setListen(e.target.checked)} />답변을 글로 인식해 질문 수와 대안 수와 시제 세기</label>
     </div>
-    <ul className="sp-notes">
-      <li>{source} 무작위는 응시 후기가 많은 세트가 더 자주 나와요.</li>
-      <li>질문이 끝나면 녹음이 시작돼요. 다 말했으면 Next 를 눌러요. 다시 듣기는 질문이 끝나고 5초 안에만 돼요.</li>
-      <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 약 160MB 모델을 내려받으며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 써요. Chrome 과 Edge 는 인식하려고 소리를 브라우저 회사의 음성 서버로 보내요. 원하지 않으면 끄고 진행해요.' : '이 브라우저는 음성 인식을 지원하지 않아요. 답변 시간만 보여 줘요. Chrome 이나 Edge 에서 열면 질문 수와 대안 수와 시제까지 봐요.'}</li>
-      <li>녹음과 인식한 글은 이 탭 메모리에만 있고 서버로 보내지 않아요.</li>
-    </ul>
-    <div className="sp-actions">
-      <button type="button" className="sp-btn" onClick={onExit}>목록</button>
-      <button type="button" className="sp-btn primary" onClick={() => void begin()} disabled={busy}>시작</button>
-    </div>
+    <button type="button" className="sp-btn primary sp-start" onClick={() => void begin()} disabled={busy}>시작</button>
+    <Guide title="진행 방법 안내">
+      <ul className="sp-notes">
+        <li>{source} 무작위는 응시 후기가 많은 세트가 더 자주 나와요.</li>
+        <li>질문은 두 번까지 듣고 답변 시간 제한은 없어요. 질문이 끝나면 녹음이 시작되고, 다 말했으면 Next를 눌러요. 다시 듣기는 질문이 끝나고 5초 안에만 돼요.</li>
+        <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석해요. 처음 쓸 때 약 160MB 모델을 내려받고 음성은 서버로 보내지 않아요.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 써요. Chrome 과 Edge 는 인식하려고 소리를 브라우저 회사의 음성 서버로 보내요. 원하지 않으면 끄고 진행해요.' : '이 브라우저는 음성 인식을 지원하지 않아요. 답변 시간만 보여 줘요. Chrome 이나 Edge 에서 열면 질문 수와 대안 수와 시제까지 봐요.'}</li>
+        <li>녹음과 인식한 글은 이 탭 메모리에만 있고 서버로 보내지 않아요.</li>
+      </ul>
+    </Guide>
+
   </div>
 
   if (stage === 'question' && item) return <OpicQuestion key={item.no} item={item} steps={STEPS} voice={voice} listen={listen} mic={mic}

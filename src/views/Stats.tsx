@@ -80,14 +80,16 @@ export default function Stats({ deck, shared, cards, answers, settings, onSettin
   const hasAnswers = answers.length > 0
   return (
     <div className="stats-view">
-      <header className="intro"><p className="kicker"><i/> STUDY INSIGHTS</p><h1>학습 통계</h1><p className="intro-desc">기록으로 살펴보는 나의 학습 흐름</p></header>
+      <header className="intro"><h1>학습 통계</h1><p className="intro-desc">최근 7일 학습량과 분류별 정답률을 봐요.</p></header>
+      {!hasAnswers ? <section className="stats-section" aria-labelledby="heading-empty">
+        <h2 className="stats-heading" id="heading-empty">아직 학습 기록이 없어요</h2>
+        <p className="stats-empty">카드를 풀면 최근 7일 학습량, 분류별 정답률, 자주 틀린 카드가 여기에 나와요.</p>
+      </section> : <>
       <WeekChart answers={answers}/>
       {/* ── 카테고리별 정답률 ── */}
       <section className="stats-section" aria-labelledby="heading-catbar">
         <h2 className="stats-heading" id="heading-catbar">카테고리별 정답률</h2>
-        {!hasAnswers ? (
-          <p className="stats-empty">아직 학습 기록이 없어요.</p>
-        ) : (
+        {(
           <div className="stats-bars">
             {categoryStats.map(({ cat, pct, known, attempted, total }) => (
               <div key={cat} className="stats-bar-row">
@@ -113,7 +115,7 @@ export default function Stats({ deck, shared, cards, answers, settings, onSettin
                     }}
                   />
                 </div>
-                <span className="bar-label">{attempted > 0 ? `${pct}%` : '—'}</span>
+                <span className="bar-label">{attempted > 0 ? `${pct}%` : '기록 없음'}</span>
               </div>
             ))}
           </div>
@@ -123,7 +125,7 @@ export default function Stats({ deck, shared, cards, answers, settings, onSettin
       <section className="stats-section" aria-labelledby="heading-topmissed">
         <h2 className="stats-heading" id="heading-topmissed">가장 많이 틀린 카드</h2>
         {topMissed.length === 0 ? (
-          <p className="stats-empty">틀린 기록이 없어요. 잘하고 있어요!</p>
+          <p className="stats-empty">틀린 카드가 없어요.</p>
         ) : (
           <ol className="top-missed-list">
             {topMissed.map(({ card, count }) => (
@@ -135,9 +137,10 @@ export default function Stats({ deck, shared, cards, answers, settings, onSettin
           </ol>
         )}
       </section>
-      {/* ── 설정 ── */}
+      </>}
+      {/* ── 설정과 기록 관리 ── */}
       <section className="stats-section" aria-labelledby="heading-settings">
-        <h2 className="stats-heading" id="heading-settings">설정</h2>
+        <h2 className="stats-heading" id="heading-settings">설정과 기록 관리</h2>
         <div className="settings-list">
           <label className="settings-row">
             <span>카드 순서 섞기</span>
@@ -148,25 +151,11 @@ export default function Stats({ deck, shared, cards, answers, settings, onSettin
               onChange={e => handleSetting('shuffle', e.target.checked)}
             />
           </label>
-          <label className="settings-row">
-            <span>다크 모드</span>
-            <input
-              type="checkbox"
-              checked={settings.dark}
-              disabled={savingSettings}
-              onChange={e => handleSetting('dark', e.target.checked)}
-            />
-          </label>
         </div>
         {settingsError && <p className="stats-error">{settingsError}</p>}
-      </section>
-      {/* ── 기록 초기화 ── */}
-      <section className="stats-section" aria-labelledby="heading-reset">
-        <h2 className="stats-heading" id="heading-reset">기록 초기화</h2>
         {!confirmReset ? (
           <button
-            className="btn-danger-outline"
-            style={{ width: '100%' }}
+            className="btn-danger-outline stats-reset"
             onClick={() => setConfirmReset(true)}
           >
             {shared ? `${deck.title} 기록 초기화` : '학습 기록 초기화'}

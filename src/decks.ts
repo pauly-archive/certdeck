@@ -7,7 +7,6 @@ import type { Answer, Card, DeckId } from './model.ts'
  */
 export interface CategoryInfo {
   name: string
-  label: string
   icon: string
   desc: string
   color: string
@@ -40,14 +39,14 @@ export const DECKS: DeckInfo[] = [
   {
     id: 'aice',
     title: 'AICE 파이썬',
-    intro: 'AICE 파이썬 예제 카드를 외우고 TOEIC Speaking과 OPIc 말하기 모의고사를 연습합니다.',
-    libraryDesc: '문제와 코드를 함께 보는 빠른 복습 노트',
+    intro: 'AICE 파이썬 예제 코드를 카드로 외워요. 문제를 보고 코드를 떠올린 뒤 카드를 뒤집어 확인해요.',
+    libraryDesc: '문제를 보고 답 코드를 펼쳐 확인해요.',
     code: true,
     categories: [
-      { name: '라이브러리 기초', label: 'LIBRARY', icon: 'code', desc: '라이브러리 import와 기본 문법', ...PALETTE[0] },
-      { name: '데이터 전처리', label: 'PREPROCESSING', icon: 'sliders', desc: '결측치 처리부터 데이터 변환까지', ...PALETTE[1] },
-      { name: '데이터 시각화', label: 'VISUALIZATION', icon: 'chart', desc: '그래프로 이해하는 데이터', ...PALETTE[2] },
-      { name: '머신러닝', label: 'MACHINE LEARNING', icon: 'brain', desc: '모델 학습과 성능 평가', ...PALETTE[3] },
+      { name: '라이브러리 기초', icon: 'code', desc: '라이브러리 import와 기본 문법', ...PALETTE[0] },
+      { name: '데이터 전처리', icon: 'sliders', desc: '결측치 처리부터 데이터 변환까지', ...PALETTE[1] },
+      { name: '데이터 시각화', icon: 'chart', desc: '그래프로 이해하는 데이터', ...PALETTE[2] },
+      { name: '머신러닝', icon: 'brain', desc: '모델 학습과 성능 평가', ...PALETTE[3] },
     ],
   },
   {
@@ -64,7 +63,7 @@ export const DECKS: DeckInfo[] = [
       ['개항기와 일제강점기', 'bolt', '조약의 조항과 독립운동 단체의 활동을 연도로 구별해요.'],
       ['현대', 'stack', '개헌과 민주화, 남북 합의의 시점과 내용을 비교해요.'],
     ].map(([name, icon, desc], i) => ({
-      name, icon, desc, label: '심화 ' + (i + 1),
+      name, icon, desc,
       color: 'var(--color-accent)', chip: 'var(--color-surface-2)', cls: 'cat-history-' + (i + 1),
     })),
   },

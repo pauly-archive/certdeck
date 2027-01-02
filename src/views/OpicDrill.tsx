@@ -121,9 +121,9 @@ export default function OpicDrill({ onExit }: { onExit: () => void }) {
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
       <label className="sp-check"><input type="checkbox" checked={record} onChange={e => setRecord(e.target.checked)} />답변 녹음하기</label>
     </div>
-    <p className="sp-muted" aria-live="polite">조건에 맞는 {available}문항 중 {Math.min(available, size)}문항을 연습합니다.</p>
-    <p className="sp-note">모의고사 점수에는 반영하지 않습니다. 녹음은 다시 시작하거나 화면을 나가면 지워집니다.</p>
-    <button type="button" className="sp-btn primary" disabled={busy || !available}
+    <p className="sp-muted" aria-live="polite">조건에 맞는 {available}문항 중 {Math.min(available, size)}문항을 연습해요.</p>
+    <p className="sp-note">모의고사 점수에는 반영하지 않아요. 녹음은 다시 시작하거나 화면을 나가면 지워져요.</p>
+    <button type="button" className="sp-btn primary sp-start" disabled={busy || !available}
       onClick={() => void start(drillSet(choices, size, Math.random, batch.map(q => q.text)))}>{busy ? '준비 중' : review ? '새 문항 연습' : '연습 시작'}</button>
   </div>
 }

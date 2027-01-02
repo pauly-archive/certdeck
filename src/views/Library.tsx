@@ -21,7 +21,7 @@ function getStatus(cardId: number, answers: Answer[]): 'known' | 'missed' | 'uns
 function statusLabel(s: 'known' | 'missed' | 'unseen'): string {
   if (s === 'known') return '외웠어요'
   if (s === 'missed') return '아직이에요'
-  return '미학습'
+  return ''
 }
 export default function Library({ deck, cards, answers, initialCategory, onStudy }: LibraryProps) {
   const CATEGORIES = ['전체', ...deck.categories.map(c => c.name)]
@@ -31,6 +31,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
   const [frequent, setFrequent] = useState(false)
+  const [openAll, setOpenAll] = useState(false)
   const topics = [...new Set(cards.filter(c => category === '전체' || c.category === category).map(c => c.topic))]
   const keyword = query.replace(/\s/g, '')
   const filtered = useMemo(() => {
@@ -48,7 +49,7 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
   }, [cards, answers, category, onlyMissed, keyword, topic, frequent])
   return (
     <div className="library-view">
-      <header className="intro"><p className="kicker"><i/> CARD LIBRARY</p><h1>카드 목록</h1><p className="intro-desc">{deck.libraryDesc}</p></header>
+      <header className="intro"><h1>카드 목록</h1><p className="intro-desc">{deck.libraryDesc}</p></header>
       <div className={history ? "library-filters history-filters" : "library-filters"}>
         {/* 카테고리 탭 */}
         <div className="cat-tabs" role="group" aria-label="카테고리 필터">
@@ -72,14 +73,21 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
           <label className="toggle-label"><input type="checkbox" checked={frequent} onChange={e => setFrequent(e.target.checked)} />반복 주제만</label>
           <button className="cat-tab" onClick={() => { setCategory('전체'); setQuery(''); setOnlyMissed(false); setTopic(''); setFrequent(false) }}>조건 지우기</button>
         </div>}
-        <label className="toggle-label">
-          <input
-            type="checkbox"
-            checked={onlyMissed}
-            onChange={e => setOnlyMissed(e.target.checked)}
-          />
-          못 외운 카드만 보기
-        </label>
+        {!history && <input className="library-search" type="search" aria-label="카드 검색" placeholder="문제나 코드로 찾기" value={query} onChange={e => setQuery(e.target.value)} />}
+        <div className="library-tools">
+          <label className="toggle-label">
+            <input
+              type="checkbox"
+              checked={onlyMissed}
+              onChange={e => setOnlyMissed(e.target.checked)}
+            />
+            못 외운 카드만 보기
+          </label>
+          {!history && <>
+            <span className="library-count" aria-live="polite">{filtered.length}장</span>
+            <button type="button" className="cat-tab" aria-pressed={openAll} onClick={() => setOpenAll(v => !v)}>{openAll ? '답 모두 접기' : '답 모두 펼치기'}</button>
+          </>}
+        </div>
         {history && <button className="cat-tab active" disabled={!filtered.length} onClick={() => onStudy(filtered)}>
           선택한 {filtered.length}문항 풀기
         </button>}
@@ -102,13 +110,16 @@ export default function Library({ deck, cards, answers, initialCategory, onStudy
                   <span className={`cat-tag ${catClass(card.category)}`}>
                     {card.category}{history && " / " + card.topic}
                   </span>
-                  <span className={`status-badge status-${status}`}>
+                  {status !== 'unseen' && <span className={`status-badge status-${status}`}>
                     {statusLabel(status)}
-                  </span>
+                  </span>}
                 </div>
                 <p className="library-front">{history ? <Clue card={card}/> : card.front}</p>
                 {deck.code
-                  ? <pre className="library-code">{card.back}</pre>
+                  ? <details className="library-answer-detail" open={openAll} key={String(openAll)}>
+                      <summary>답 코드 보기</summary>
+                      <pre className="library-code">{card.back}</pre>
+                    </details>
                   : <details className="history-detail">
                       <summary>답과 출처 보기</summary>
                       <p className="library-answer"><Explanation card={card}/></p>

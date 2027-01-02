@@ -177,12 +177,6 @@
   line-height: 1.5;
   word-break: keep-all;
 }
-.card-hint {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  align-self: flex-end;
-  margin-top: auto;
-}
 .card-code {
   margin: 0;
   font-family: var(--font-mono);
@@ -218,8 +212,12 @@
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
-@media (hover: none) {
+@media (hover: none), (max-width: 640px) {
   .study-keys { display: none; }
+}
+.study-reveal { grid-column: 1 / -1; min-height: 48px; }
+@media (max-width: 640px) {
+  .card-scene, .card-inner { min-height: 240px; }
 }
 .study-error {
   margin: 0;
@@ -342,10 +340,8 @@
 }
 .cat-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   padding-bottom: 2px;
 }
 .cat-tabs::-webkit-scrollbar { display: none; }
@@ -687,3 +683,11 @@ strong.history-term { color: var(--history-term); font-weight: 700; }
   border-bottom: 1px solid var(--color-border); line-height: 1.55;
   font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere;
 }
+
+/* 카드 목록: 검색, 장 수, 답 접기 */
+.library-search { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: 5px; background: var(--color-bg); color: var(--color-text); font-size: 14px; }
+.library-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.library-count { margin-left: auto; color: var(--color-text-2); font-size: 13px; }
+.library-answer-detail summary { cursor: pointer; padding-block: 8px; color: var(--color-accent); font-size: 13px; font-weight: 600; }
+.library-answer-detail[open] summary { margin-bottom: 6px; }
+.stats-reset { margin-top: 12px; padding: 0 16px; min-height: 40px; }

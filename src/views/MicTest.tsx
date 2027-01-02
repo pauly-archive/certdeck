@@ -1,3 +1,4 @@
+import Guide from './Guide'
 import { useEffect, useRef, useState } from 'react'
 import { captureSettings, Recorder, unlockAudio } from '../speaking/media'
 import type { CaptureMode } from '../speaking/media'
@@ -135,7 +136,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
       }, controller.signal)
       if (mine !== generation.current || controller.signal.aborted) return
       setTranscript(text)
-      setRecognition(text ? '기기 내 영어 인식 완료' : '말소리를 인식하지 못했습니다. 다시 시도해 주세요.')
+      setRecognition(text ? '기기 내 영어 인식 완료' : '말소리를 인식하지 못했어요. 다시 시도해 주세요.')
     } catch (error) {
       if (mine !== generation.current || controller.signal.aborted) return
       setRecognition((error as Error).message)
@@ -150,7 +151,7 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
     setLogText(text)
     try {
       await navigator.clipboard.writeText(text)
-      setLogNotice('진단 기록을 복사했습니다. 붙여 넣어 보내 주세요.')
+      setLogNotice('진단 기록을 복사했어요. 붙여 넣어 보내 주세요.')
     } catch { setLogNotice('자동 복사가 막혀 아래 글을 길게 눌러 복사해 주세요.') }
   }
 
@@ -173,13 +174,13 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
         setClip(url.current)
         setBytes(blob.size)
         if (!recorder.current.error) setMicStatus('녹음 파일 생성 완료. 직접 재생해 말소리가 들리는지 확인하세요.')
-      } else setMicStatus(recorder.current.error || '녹음 파일이 생성되지 않았습니다.')
+      } else setMicStatus(recorder.current.error || '녹음 파일이 만들어지지 않았어요.')
     }
     if (mode === 'local' && blob?.size) { await recognizeLocally(blob, mine); return }
-    if (mode === 'local') setRecognition('녹음 데이터가 없어 분석할 수 없습니다.')
+    if (mode === 'local') setRecognition('녹음 데이터가 없어 분석할 수 없어요.')
     if (mode === 'both' || mode === 'recognize') {
       setTranscript(text)
-      setRecognition(transcriber.current.error || (text ? '영어 인식 완료' : '인식한 말이 없습니다. 인식만 테스트해 보세요.'))
+      setRecognition(transcriber.current.error || (text ? '영어 인식 완료' : '인식한 말이 없어요. 인식만 테스트해 보세요.'))
     }
     setPhase('done')
   }
@@ -261,8 +262,9 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">마이크 및 음성 인식 테스트</h1>
-    <p className="sp-lead">시험 전에 이어폰이나 태블릿의 마이크가 실제로 녹음되는지, 영어가 글로 인식되는지 확인합니다.</p>
-    <section className="sp-mic-panel">
+    <p className="sp-lead">시험 전에 이어폰이나 태블릿의 마이크가 실제로 녹음되는지, 영어가 글로 인식되는지 확인해요.</p>
+    <section className="sp-mic-panel" aria-labelledby="mic-step1">
+      <h2 id="mic-step1" className="sp-step"><span>1</span>장치 고르기</h2>
       <label className="sp-mic-label">테스트 방식
         <select value={mode} disabled={busy} onChange={e => { setMode(e.target.value as CaptureMode); setPhase('idle') }}>
           {MODES.map(m => <option key={m.value} value={m.value} disabled={m.value === 'local' && !localSpeechSupported()}>{m.label}</option>)}
@@ -283,31 +285,40 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
           <option value="strong">카페 강력</option>
         </select>
       </label>
-      <p className="sp-muted">소음 제거는 원본과 비교해 듣는 데만 씁니다. 영어 인식은 항상 원본 녹음으로 합니다. 카페 말소리를 섞어 시험해 보니 소음 제거를 거친 소리로 인식하면 오류가 3배 넘게 늘었습니다.</p>
       {platform === 'ios' && <label className="sp-note">
         <input type="checkbox" disabled={busy} checked={audible} onChange={e => setAudible(setAudiblePrime(e.target.checked))}/> 인식 시작 소리 켜기
-        <span> 두 번째 답변부터 인식되지 않을 때 사용합니다. 이 탭에서 애플 인식이 다시 시작될 때마다 짧게 Ready가 들립니다.</span>
+        <span> 두 번째 답변부터 인식되지 않을 때 켜요. 이 탭에서 애플 인식이 다시 시작될 때마다 짧게 Ready가 들려요.</span>
       </label>}
-      {platform === 'ios' && <p className="sp-note">아이폰은 애플 음성 인식을 씁니다. 설정에서 Siri 또는 받아쓰기(일반 &gt; 키보드)를 켜 두세요. 아이폰에서 녹음과 실시간 인식을 함께 켜면 녹음이 무음이 되는 문제가 알려져 있어 기본값은 애플 음성 인식만입니다. 녹음도 남기려면 녹음 + 기기 내 영어 인식을 고르세요.</p>}
-      <p className="sp-muted">장치 이름은 마이크를 허용한 뒤 표시될 수 있습니다. 일부 태블릿에서는 시스템이 입력 장치를 선택하며 영어 인식만 사용하면 시스템 기본 마이크를 씁니다.</p>
-      <p className="sp-muted">녹음: {Recorder.supported() ? '지원' : '미지원'} / 브라우저 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'} / 기기 내 인식: {localSpeechSupported() ? '실행 가능 (모델 로드 필요)' : '미지원'}</p>
+      {platform === 'ios' && <p className="sp-note">아이폰은 애플 음성 인식을 써요. 설정에서 Siri 또는 받아쓰기(일반 &gt; 키보드)를 켜 두세요. 아이폰에서 녹음과 실시간 인식을 함께 켜면 녹음이 무음이 되는 문제가 알려져 있어 기본값은 애플 음성 인식만이에요. 녹음도 남기려면 녹음 + 기기 내 영어 인식을 고르세요.</p>}
+      <Guide title="장치와 지원 여부">
+        <p>장치 이름은 마이크를 허용한 뒤 보일 수 있어요. 일부 태블릿에서는 시스템이 입력 장치를 고르고, 영어 인식만 쓰면 시스템 기본 마이크를 써요.</p>
+        <p>소음 제거는 원본과 비교해 듣는 데만 써요. 영어 인식은 항상 원본 녹음으로 해요. 카페 말소리를 섞어 시험해 보니 소음 제거를 거친 소리로 인식하면 오류가 3배 넘게 늘었어요.</p>
+        <p>녹음: {Recorder.supported() ? '지원' : '미지원'} / 브라우저 인식: {canTranscribe() ? '지원 (서비스 연결 필요)' : '미지원'} / 기기 내 인식: {localSpeechSupported() ? '실행 가능 (모델 로드 필요)' : '미지원'}</p>
+      </Guide>
+    </section>
+    <section className="sp-mic-panel" aria-labelledby="mic-step2">
+      <h2 id="mic-step2" className="sp-step"><span>2</span>말해 보기</h2>
+      <p className="sp-note">시작을 누르고 최대 20초 동안 아래 문장을 읽어 보세요.</p>
       <div className="sp-mic-prompt"><span>테스트 문장</span><p lang="en">Hello, I am testing my microphone. I can speak English clearly.</p></div>
-      <p className="sp-note">시작 후 최대 20초 동안 말해 보세요. 기기 내 인식은 첫 사용에 약 160MB 모델과 실행 파일을 내려받으며 시간이 걸릴 수 있습니다. 와이파이에서 먼저 한 번 테스트하세요. 녹음 종료 후 분석하며 음성을 외부 서버로 전송하지 않습니다. 브라우저 인식 방식은 브라우저 회사의 음성 서비스를 사용할 수 있습니다.</p>
       <div className="sp-actions">
         <button type="button" className="sp-btn primary" disabled={busy || (mode === 'recognize' && !canTranscribe())} onClick={() => void start()}>{phase === 'opening' ? '마이크 권한 확인 중' : '테스트 시작'}</button>
         <button type="button" className="sp-btn" disabled={phase !== 'run'} onClick={() => void finish()}>테스트 종료</button>
         {phase === 'run' && <b>{remaining}초 남음</b>}
-        {phase === 'stopping' && mode === 'local' && localAbort.current && <button type="button" className="sp-btn" onClick={() => { localAbort.current?.abort(); setRecognition('분석 취소됨. 녹음은 다시 분석할 수 있습니다.'); setNoiseNotice('처리 취소됨'); setPhase('done') }}>분석 취소</button>}
+        {phase === 'stopping' && mode === 'local' && localAbort.current && <button type="button" className="sp-btn" onClick={() => { localAbort.current?.abort(); setRecognition('분석 취소됨. 녹음은 다시 분석할 수 있어요.'); setNoiseNotice('처리 취소됨'); setPhase('done') }}>분석 취소</button>}
       </div>
+      <Guide title="인식 방식 안내">
+        <p>기기 내 인식은 처음 쓸 때 약 160MB 모델과 실행 파일을 내려받아 시간이 걸릴 수 있어요. 와이파이에서 먼저 한 번 테스트하세요. 녹음이 끝난 뒤 분석하고 음성을 외부 서버로 보내지 않아요.</p>
+        <p>브라우저 인식 방식은 브라우저 회사의 음성 서비스를 쓸 수 있어요.</p>
+      </Guide>
     </section>
     {phase !== 'idle' && <div className="sp-mic-panel">
-      <h2>테스트 결과</h2>
+      <h2 className="sp-step"><span>3</span>결과</h2>
       {mode !== 'recognize' && <>
         <p><b>실제 입력:</b> {label || '확인 전'}</p>
         <label className="sp-mic-label">마이크 입력 음량 <meter min={0} max={100} value={level} aria-label="마이크 입력 음량" /></label>
         <p className="sp-muted">{meterAvailable ? '최대 입력: ' + peak + ' / 100' : '입력 음량 확인 대기 또는 미지원'}</p>
         <p role="status">{micStatus || '권한 요청 중'}</p>
-        {phase === 'done' && peak === 0 && <p className="sp-note">음량 신호가 감지되지 않았습니다. 재생하여 실제 말소리가 있는지 확인하세요.</p>}
+        {phase === 'done' && peak === 0 && <p className="sp-note">음량 신호가 감지되지 않았어요. 재생해서 실제 말소리가 있는지 확인하세요.</p>}
         {clip && <>
           {filteredClip && <div className="sp-actions">
             <button type="button" className={'sp-btn' + (!playFiltered ? ' primary' : '')} aria-pressed={!playFiltered} onClick={() => setPlayFiltered(false)}>원본 녹음</button>
@@ -320,31 +331,29 @@ export default function MicTest({ onExit }: { onExit: () => void }) {
       </>}
       {mode !== 'record' && <>
         <p role="status"><b>영어 인식:</b> {recognition || '대기 중'}</p>
-        <p className="sp-transcript" lang="en">{transcript || '아직 인식된 문장이 없습니다.'}</p>
+        <p className="sp-transcript" lang="en">{transcript || '아직 인식된 문장이 없어요.'}</p>
       </>}
       {phase === 'done' && <div className="sp-actions">
         {recordingBlob.current && localSpeechSupported() && <button type="button" className="sp-btn" onClick={() => { setMode('local'); void recognizeLocally(recordingBlob.current!, generation.current) }}>이 녹음 기기 내 인식으로 다시 분석</button>}
         <button type="button" className="sp-btn primary" onClick={() => { captureSettings.mode = mode; captureSettings.deviceId = device; captureSettings.noiseReduction = noiseLevel; onExit() }}>이 설정으로 시험 준비</button>
       </div>}
     </div>}
-    <section className="sp-mic-panel">
-      <h2>진단 기록</h2>
-      <p className="sp-muted">인식이 이상하면 이 기록을 복사해 알려 주세요. 말한 내용은 들어가지 않고 시작, 끝남, 오류 코드, 단어 수, 시각만 이 탭에 남습니다.</p>
+    <Guide title="진단 기록">
+      <p>인식이 이상하면 이 기록을 복사해 알려 주세요. 말한 내용은 들어가지 않고 시작, 끝남, 오류 코드, 단어 수, 시각만 이 탭에 남아요.</p>
       <div className="sp-actions">
         <button type="button" className="sp-btn" onClick={() => void copyLog()}>진단 기록 복사</button>
-        <button type="button" className="sp-btn" onClick={() => { clearSpeechLog(); setLogText(''); setLogNotice('진단 기록을 지웠습니다.') }}>기록 지우기</button>
+        <button type="button" className="sp-btn" onClick={() => { clearSpeechLog(); setLogText(''); setLogNotice('진단 기록을 지웠어요.') }}>기록 지우기</button>
       </div>
       {logNotice && <p role="status" className="sp-muted">{logNotice}</p>}
       {logText && <textarea className="sp-log" readOnly rows={8} value={logText} aria-label="진단 기록" onFocus={e => e.currentTarget.select()} />}
-    </section>
-    <section className="sp-mic-panel">
-      <h2>블루투스 이어폰에서 소리만 들릴 때</h2>
+    </Guide>
+    <Guide title="블루투스 이어폰에서 소리만 들릴 때">
       <ol className="sp-notes">
         <li>기기 설정에서 브라우저 마이크 권한을 허용하고, 이 사이트의 마이크 권한도 확인하세요.</li>
-        <li>블루투스 이어폰에 통화용 마이크가 있는지 확인하세요. 출력 연결만으로 마이크 사용이 보장되지는 않습니다.</li>
+        <li>블루투스 이어폰에 통화용 마이크가 있는지 확인하세요. 출력 연결만으로 마이크를 쓸 수 있는 건 아니에요.</li>
         <li>삼성 인터넷에서 녹음은 잘 되는데 인식한 글이 없으면 기기 내 영어 인식 모드를 사용해 보세요. 잡음이 큰 곳에서는 이어폰 마이크에 가까이 대고 문장을 말하세요.</li>
-        <li>이어폰을 해제하고 시스템 기본 마이크로 다시 테스트하세요. 태블릿에서는 앱 내부 브라우저 대신 Safari 또는 Chrome에서 직접 여는 것을 권장합니다.</li>
+        <li>이어폰을 해제하고 시스템 기본 마이크로 다시 테스트하세요. 태블릿에서는 앱 내부 브라우저 대신 Safari 또는 Chrome에서 직접 여는 편이 좋아요.</li>
       </ol>
-    </section>
+    </Guide>
   </div>
 }

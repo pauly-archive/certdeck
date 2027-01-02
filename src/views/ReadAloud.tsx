@@ -1,3 +1,4 @@
+import Guide from './Guide'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TOEIC_SETS, partOf } from '../speaking/toeic'
 import { readingSentences } from '../speaking/readCheck'
@@ -83,27 +84,30 @@ export default function ReadAloud({ onExit }: { onExit: () => void }) {
     setHeard(listen ? text : null)
     setPhase('idle')
   }
-  function move(step: number) {
+  function go(next: (i: number) => number) {
     if (phase !== 'idle') return
     stopListen()
     setHeard(null)
     setLive('')
     if (clip) { URL.revokeObjectURL(clip); setClip('') }
-    setIndex(i => (i + step + sentences.length) % sentences.length)
+    setIndex(next)
   }
+  const move = (step: number) => go(i => (i + step + sentences.length) % sentences.length)
 
   return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">문장 읽기 연습</h1>
-    <p className="sp-lead">TOEIC 1번과 2번 소리 내어 읽기 지문을 한 문장씩 읽어요. 다 읽으면 음성 인식 결과와 문장을 단어 단위로 맞춰 인식되지 않은 단어와 덧붙은 단어를 보여 줘요. 시간 제한은 없어요.</p>
-    <ul className="sp-notes">
-      <li>문장은 이 앱이 새로 쓴 연습 지문 {TOEIC_SETS.length}회분에서 나눈 {sentences.length}개예요.</li>
-      <li>{listen ? (mode === 'local' ? '기기 내 영어 인식으로 녹음을 분석해요. 처음에는 모델을 내려받느라 시간이 걸려요.' : '브라우저 음성 인식을 써요. Chrome 과 Edge 는 인식하려고 소리를 브라우저 회사의 음성 서버로 보내요.')
-        : '이 브라우저나 지금 설정에서는 음성 인식을 쓸 수 없어 발음 확인은 하지 않아요. 녹음을 들으며 연습해요. 말하기 목록의 마이크 테스트에서 인식 방식을 바꿀 수 있어요.'}</li>
-      <li>녹음과 인식한 글은 이 탭 메모리에만 두고 저장하지 않아요.</li>
-    </ul>
+    <p className="sp-lead">TOEIC 1번과 2번 소리 내어 읽기 지문을 한 문장씩 읽어요. 다 읽으면 인식되지 않은 단어와 덧붙은 단어를 보여 줘요. 시간 제한은 없어요.</p>
+    {!listen && <p className="sp-note">이 브라우저나 지금 설정에서는 음성 인식을 쓸 수 없어 발음 확인은 하지 않아요. 녹음을 들으며 연습해요. 말하기 목록의 마이크 테스트에서 인식 방식을 바꿀 수 있어요.</p>}
     <section className="sp-summary" aria-labelledby="ra-now">
-      <h2 id="ra-now">{index + 1} / {sentences.length}번째 문장</h2>
+      <div className="ra-head">
+        <h2 id="ra-now">{index + 1} / {sentences.length}번째 문장</h2>
+        <label className="sp-mic-label ra-jump">문장 고르기
+          <select value={index} disabled={phase !== 'idle'} onChange={e => { const n = Number(e.target.value); go(() => n) }}>
+            {sentences.map((t, i) => <option key={i} value={i}>{i + 1}. {t.length > 36 ? t.slice(0, 36) + '...' : t}</option>)}
+          </select>
+        </label>
+      </div>
       <p className="sp-passage" lang="en">{sentence}</p>
       <div className="sp-options">
         <button type="button" className="sp-btn" onClick={() => void listenSentence()} disabled={!canSpeak() || playing || phase !== 'idle'}>듣기</button>
@@ -123,5 +127,12 @@ export default function ReadAloud({ onExit }: { onExit: () => void }) {
         <button type="button" className="sp-btn" onClick={() => move(1)} disabled={phase !== 'idle'}>다음 문장</button>
       </div>
     </section>
+    <Guide title="문장과 인식 안내">
+      <ul className="sp-notes">
+        <li>문장은 이 앱이 새로 쓴 연습 지문 {TOEIC_SETS.length}회분에서 나눈 {sentences.length}개예요.</li>
+        {listen && <li>{mode === 'local' ? '기기 내 영어 인식으로 녹음을 분석해요. 처음에는 모델을 내려받느라 시간이 걸려요.' : '브라우저 음성 인식을 써요. Chrome과 Edge는 인식하려고 소리를 브라우저 회사의 음성 서버로 보내요.'}</li>}
+        <li>녹음과 인식한 글은 이 탭 메모리에만 두고 저장하지 않아요.</li>
+      </ul>
+    </Guide>
   </div>
 }

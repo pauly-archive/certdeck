@@ -106,11 +106,11 @@ export default function SpeakingTrend({ results }: { results: SpeakingResult[] }
   return <section className="sp-history sp-trend" aria-labelledby="sp-trend-title">
     <h2 id="sp-trend-title">등급 추이</h2>
     {opic.length < TREND_MIN && toeic.length < TREND_MIN
-      ? <p className="sp-muted">같은 시험의 기록이 2개 이상 쌓이면 날짜별 예상 등급과 예상 점수를 그래프로 보여 줘요.</p>
-      : <div className="tg-grid-2">
+      ? <p className="sp-muted">같은 시험 기록이 2개 이상 쌓이면 그래프가 나와요.</p>
+      : <><div className="tg-grid-2">
         <Chart title="OPIc 예상 등급" unit="예상 등급" points={opic} axis={OPIC_AXIS} empty="예상 등급이 있는 OPIc 모의고사 기록이 2개 이상 쌓이면 보여 줘요." />
         <Chart title="TOEIC 예상 점수" unit="예상 점수" points={toeic} axis={TOEIC_AXIS} empty="11문항을 모두 채점한 TOEIC 기록이 2개 이상 쌓이면 보여 줘요." />
-      </div>}
-    <p className="sp-note">최근 {TREND_LIMIT}개까지 그려요. 예상 등급과 예상 점수는 연습용 추정이고 실제 시험 결과가 아니에요. 롤플레이 연습과 예상 등급이 없는 예전 OPIc 기록은 넣지 않아요.</p>
+      </div>
+      <p className="sp-note">최근 {TREND_LIMIT}개까지 그려요. 예상 등급과 예상 점수는 연습용 추정이고 실제 시험 결과가 아니에요. 롤플레이 연습과 예상 등급이 없는 예전 OPIc 기록은 넣지 않아요.</p></>}
   </section>
 }

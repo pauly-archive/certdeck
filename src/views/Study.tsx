@@ -67,7 +67,6 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
     return (
       <div className="study-view">
         <div className="study-empty">
-          <span style={{ fontSize: 48 }}>📭</span>
           <p style={{ margin: 0, fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
             학습할 카드가 없어요
           </p>
@@ -85,7 +84,7 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
     return (
       <div className="study-results">
         <div className="results-header">
-          <h2>학습 완료! 🎉</h2>
+          <h2>이번 학습을 마쳤어요</h2>
           <div className="results-score">
             <span className="score-num">{pct}%</span>
             <span className="score-sub">{knownCount} / {total}개 외웠어요</span>
@@ -126,15 +125,13 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
   return (
     <div className="study-view">
       {/* 헤더 */}
-      <header className="intro"><p className="kicker"><i/> STUDY SESSION</p><h1>카드 학습</h1><p className="intro-desc">답을 떠올린 뒤 카드를 뒤집어 확인하세요.</p></header>
+      <header className="intro"><h1>카드 학습</h1><p className="intro-desc">답을 떠올린 뒤 카드를 뒤집어 확인해요.</p></header>
       <div className="study-header">
         <span className="study-progress-text">{index + 1} / {total}</span>
         <span className={`cat-tag ${catClass(card.category)}`}>{card.category}</span>
-        <span className="study-progress-text">
-          {session.length > 0
-            ? `${Math.round(session.filter(s => s.known).length / session.length * 100)}% 정답`
-            : '—'}
-        </span>
+        {session.length > 0 && <span className="study-progress-text">
+          외운 비율 {Math.round(session.filter(s => s.known).length / session.length * 100)}%
+        </span>}
       </div>
       {/* 진행 바 */}
       <div className="study-progress-bar">
@@ -147,13 +144,12 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
         onClick={handleFlip}
         tabIndex={0}
         role="button"
-        aria-description={flipped ? '카드 앞면 보기' : '카드 뒷면 보기 (클릭)'}
+        aria-description={flipped ? '카드 앞면 보기' : '카드 뒤집어 답 보기'}
       >
         <div className={`card-inner${flipped ? ' flipped' : ''}`}>
           {/* 앞면 */}
           <div className="card-face card-front" aria-hidden={flipped}>
             <p className="card-text">{card.front}</p>
-            <span className="card-hint">탭하면 답 보기 ▼</span>
           </div>
           {/* 뒷면 */}
           <div className="card-face card-back" aria-hidden={!flipped}>
@@ -170,24 +166,16 @@ export default function Study({ deck, onAnswer, onRetry, onHome, active = true }
       {error && <p className="study-error">{error}</p>}
       {/* 액션 버튼 */}
       <div className="study-actions">
-        <button
-          className="btn-danger"
-          disabled={!flipped || saving}
-          onClick={() => handleAnswer(false)}
-          aria-label="아직이에요"
-        >
-          {saving ? '저장 중…' : '아직이에요 😓'}
-        </button>
-        <button
-          className="btn-success"
-          disabled={!flipped || saving}
-          onClick={() => handleAnswer(true)}
-          aria-label="외웠어요"
-        >
-          {saving ? '저장 중…' : '외웠어요 ✓'}
-        </button>
+        {!flipped ? <button className="btn-primary study-reveal" onClick={handleFlip}>답 보기</button> : <>
+          <button className="btn-danger" disabled={saving} onClick={() => handleAnswer(false)}>
+            {saving ? '저장 중' : '아직이에요'}
+          </button>
+          <button className="btn-success" disabled={saving} onClick={() => handleAnswer(true)}>
+            {saving ? '저장 중' : '외웠어요'}
+          </button>
+        </>}
       </div>
-      <p className="study-keys">키보드로도 할 수 있어요. 스페이스나 엔터로 카드를 뒤집고, 뒤집은 뒤에는 1이나 왼쪽 화살표로 아직이에요를, 2나 오른쪽 화살표로 외웠어요를 고를 수 있어요.</p>
+      <p className="study-keys">키보드: 스페이스나 엔터로 뒤집기, 1이나 왼쪽 화살표로 아직이에요, 2나 오른쪽 화살표로 외웠어요</p>
     </div>
   )
 }

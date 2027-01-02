@@ -1,3 +1,4 @@
+import Guide from './Guide'
 import { useEffect, useRef, useState } from 'react'
 import { BUILTIN_BANK, LEVELS, OPIC_TYPES, adjustLevel, firstSession, refsFor, secondSession, seeded, surveySelections, surveyTopics } from '../speaking/opic'
 import type { Adjust, Mix, OpicBank, OpicItem } from '../speaking/opic'
@@ -208,34 +209,37 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
   }, [stage,items,answers,clips,level,second,checks])
 
   const source = bank.source === 'private'
-    ? `기본 문항과 계정 전용 연습 문항을 함께 사용합니다${bank.syncedAt ? ` (${bank.syncedAt.slice(0, 10)} 갱신)` : ''}.`
+    ? `기본 문항과 계정 전용 연습 문항을 함께 써요${bank.syncedAt ? ` (${bank.syncedAt.slice(0, 10)} 갱신)` : ''}.`
     : bankNote
 
   if (stage === 'intro') return <div className="sp-view">
     <button type="button" className="sp-link" onClick={onExit}>말하기 모의고사 목록</button>
     <h1 className="sp-title">OPIc 모의고사</h1>
-    <p className="sp-lead">배경 설문과 자가 평가로 시작해 15문항을 답합니다. 7번 뒤에 난이도를 다시 고르고, 끝나면 예상 등급과 근거, 보완할 점을 보여 줍니다.</p>
-    <table className="sp-table sp-format"><tbody>
+    <p className="sp-lead">배경 설문과 자가 평가로 시작해 15문항을 답해요. 7번 뒤에 난이도를 다시 고르고, 끝나면 예상 등급과 근거, 보완할 점을 보여 줘요.</p>
+    <button type="button" className="sp-btn primary sp-start" onClick={() => setStage('survey')}>설문 시작</button>
+    <h2 className="sp-part">시험 구성</h2>
+    <table className="sp-table sp-format sp-facts-table"><tbody>
       <tr><th>공식 안내</th><td>12~15문항, 본 시험 40분, 오리엔테이션 포함 약 60분</td></tr>
       <tr><th>오리엔테이션</th><td>Background Survey, Self Assessment, 녹음 점검, 샘플 문항</td></tr>
       <tr><th>본 시험</th><td>1차 세션 약 7문항, 난이도 재조정, 2차 세션 약 5~8문항</td></tr>
-      <tr><th>답변</th><td>질문은 두 번까지 듣고 문항별 답변 시간 제한이 없습니다</td></tr>
-      <tr><th>평가</th><td>전체 답변을 종합해 AL, IH, IM3, IM2, IM1, IL, NH, NM, NL 중 하나로 판정합니다</td></tr>
+      <tr><th>답변</th><td>질문은 두 번까지 듣고 문항별 답변 시간 제한이 없어요</td></tr>
+      <tr><th>평가</th><td>전체 답변을 종합해 AL, IH, IM3, IM2, IM1, IL, NH, NM, NL 중 하나로 판정해요</td></tr>
     </tbody></table>
-    <ul className="sp-notes">
-      <li>자기소개 뒤에 같은 주제의 세 문항이 세 묶음으로 이어집니다. 돌발 질문은 설문에서 고르지 않은 생활 주제로 연습합니다.</li>
-      <li>11~13번은 롤플레이, 14~15번은 새 주제입니다. 문제 번호와 돌발 비율은 이 앱의 연습 설정이며 실제 시험에서 고정된 순서를 뜻하지 않습니다.</li>
-      <li>{source}</li>
-      <li>돌아보기에 들어가면 결과 요약을 이 기기에 저장합니다. 녹음과 인식한 글은 이 탭 메모리에만 있고 계정 서버로 보내지 않습니다.</li>
-    </ul>
-    <button type="button" className="sp-btn primary" onClick={() => setStage('survey')}>설문 시작</button>
+    <Guide title="문항 구성과 저장 안내">
+      <ul className="sp-notes">
+        <li>자기소개 뒤에 같은 주제의 세 문항이 세 묶음으로 이어져요. 돌발 질문은 설문에서 고르지 않은 생활 주제로 연습해요.</li>
+        <li>11~13번은 롤플레이, 14~15번은 새 주제예요. 문제 번호와 돌발 비율은 이 앱의 연습 설정이고 실제 시험에서 고정된 순서를 뜻하지 않아요.</li>
+        <li>{source}</li>
+        <li>돌아보기에 들어가면 결과 요약을 이 기기에 저장해요. 녹음과 인식한 글은 이 탭 메모리에만 있고 계정 서버로 보내지 않아요.</li>
+      </ul>
+    </Guide>
   </div>
 
   if (stage === 'survey') {
     const gaps = surveyGaps(survey)
     return <div className="sp-view">
       <h1 className="sp-title">Background Survey</h1>
-      <p className="sp-lead">직업, 학생 여부와 수강 이력, 거주 형태, 관심 활동을 바탕으로 연습 주제를 고릅니다.</p>
+      <p className="sp-lead">직업, 학생 여부와 수강 이력, 거주 형태, 관심 활동을 바탕으로 연습 주제를 골라요.</p>
       <h2 className="sp-part">Part 1 of 4</h2>
       <Choice c={JOB} value={survey.job} onPick={id => set({ job: id })} />
       <h2 className="sp-part">Part 2 of 4</h2>
@@ -244,14 +248,16 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
       <h2 className="sp-part">Part 3 of 4</h2>
       <Choice c={RESIDENCE} value={survey.residence} onPick={id => set({ residence: id })} />
       <h2 className="sp-part">Part 4 of 4</h2>
-      <p className="sp-note">아래 네 묶음에서 모두 {MIN_ACTIVITIES}개 이상 고릅니다.</p>
+      <p className="sp-note">아래 네 묶음에서 모두 {MIN_ACTIVITIES}개 이상 골라요.</p>
       {ACTIVITIES.map(g => <fieldset key={g.id} className="sp-choice sp-grid"><legend>{g.title} <span className="sp-muted">{g.min}개 이상, 고름 {activityCount(survey, g)}개</span></legend>
         {g.options.map(t => <label key={t.id}><input type="checkbox" checked={survey.activities.includes(t.id)} onChange={() => toggle(t.id)} />{t.name}</label>)}
       </fieldset>)}
-      <ul className="sp-notes">
-        <li>설문 항목과 최소 개수는 ACTFL이 공개하지 않아 2026년 응시 안내 글 두 곳과 2022년 응시 기록을 맞춰 본 것입니다. 안내 글마다 다른 항목은 모두 넣었습니다.</li>
-        <li>직업과 수강 이력은 이번 연습에서만 사용합니다. 최근 서베이에는 거주 형태와 선택한 활동만 남깁니다.</li>
-      </ul>
+      <Guide title="설문 항목 출처와 저장 안내">
+        <ul className="sp-notes">
+          <li>설문 항목과 최소 개수는 ACTFL이 공개하지 않아 2026년 응시 안내 글 두 곳과 2022년 응시 기록을 맞춰 본 거예요. 안내 글마다 다른 항목은 모두 넣었어요.</li>
+          <li>직업과 수강 이력은 이번 연습에서만 써요. 최근 서베이에는 거주 형태와 선택한 활동만 남겨요.</li>
+        </ul>
+      </Guide>
       <div className="sp-actions">
         <span className="sp-muted">{gaps[0] ?? `선택 ${survey.activities.length}개`}</span>
         <button type="button" className="sp-btn" onClick={() => setStage('intro')}>이전</button>
@@ -262,25 +268,25 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
 
   if (stage === 'self') return <div className="sp-view">
     <h1 className="sp-title">Self Assessment</h1>
-    <p className="sp-lead">지금 말하기 수준에 가장 가까운 단계를 고릅니다. 문구는 이 앱이 쓴 요약이며 실제 화면과 다릅니다.</p>
+    <p className="sp-lead">지금 말하기 수준에 가장 가까운 단계를 골라요. 문구는 이 앱이 쓴 요약이라 실제 화면과 달라요.</p>
     <fieldset className="sp-choice"><legend>난이도</legend>
       {LEVELS.map(l => <label key={l.level}><input type="radio" name="opic-level" checked={level === l.level} onChange={() => setLevel(l.level)} /><b>{l.level}단계</b>{l.text}</label>)}
     </fieldset>
     <fieldset className="sp-choice">
       <legend>돌발 질문 배치</legend>
-      {([['balanced', '서베이부터 시작합니다. 5번이나 8번에 돌발 주제가 나옵니다.'],
-        ['shuffle', '위치를 섞습니다. 2번, 5번, 8번 중 한 곳에 돌발 주제가 나옵니다.'],
-        ['intensive', '돌발 질문을 집중 연습합니다. 세 묶음 중 두 묶음이 돌발 주제입니다.']] as const).map(([id, text]) =>
+      {([['balanced', '서베이부터 시작해요. 5번이나 8번에 돌발 주제가 나와요.'],
+        ['shuffle', '위치를 섞어요. 2번, 5번, 8번 중 한 곳에 돌발 주제가 나와요.'],
+        ['intensive', '돌발 질문을 집중 연습해요. 세 묶음 중 두 묶음이 돌발 주제예요.']] as const).map(([id, text]) =>
         <label key={id}><input type="radio" name="opic-mix" checked={mix === id} onChange={() => setMix(id)} />{text}</label>)}
     </fieldset>
     <label className="sp-mic-label">집중할 서베이 주제
       <select value={selected} onChange={e => setFocus(e.target.value)}>
-        <option value="">선택한 주제에서 무작위로 출제합니다</option>
+        <option value="">선택한 주제에서 무작위로 내기</option>
         {topics.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
       </select>
     </label>
-    <p className="sp-muted">주제를 지정하면 첫 서베이 묶음에서 연습합니다. 돌발 주제와 위치는 돌아보기에서 확인합니다.</p>
-    <p className="sp-note">5단계와 6단계를 고르면 콤보 세트에 과거 경험과 비교 문항이 더 나오고, 3단계 이상이면 14번과 15번에 비교와 사회 이슈 문항이 나옵니다.</p>
+    <p className="sp-muted">주제를 지정하면 첫 서베이 묶음에서 연습해요. 돌발 주제와 위치는 돌아보기에서 확인해요.</p>
+    <p className="sp-note">5단계와 6단계를 고르면 콤보 세트에 과거 경험과 비교 문항이 더 나오고, 3단계 이상이면 14번과 15번에 비교와 사회 이슈 문항이 나와요.</p>
     <div className="sp-actions">
       <button type="button" className="sp-btn" onClick={() => setStage('survey')}>이전</button>
       <button type="button" className="sp-btn primary" disabled={!level} onClick={() => setStage('setup')}>다음</button>
@@ -289,24 +295,27 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
 
   if (stage === 'setup') return <div className="sp-view">
     <h1 className="sp-title">녹음 점검</h1>
-    <p className="sp-lead">마이크를 확인합니다. 인식 없이도 연습할 수 있습니다. 답변 시간만으로는 등급을 추정하지 않습니다.</p>
+    <p className="sp-lead">마이크를 확인해요. 인식 없이도 연습할 수 있고, 답변 시간만으로는 등급을 추정하지 않아요.</p>
     <div className="sp-options">
       <button type="button" className="sp-btn" onClick={checkMic} disabled={busy}>{busy ? '확인 중' : '마이크 확인'}</button>
-      <span className={mic ? '' : 'sp-muted'}>{mic === null ? '아직 확인하지 않았습니다' : mic ? '마이크 연결됨 (녹음 테스트에서 실제 소리 확인)' : captureSettings.mode === 'recognize' ? '영어 인식만 사용하도록 설정됨' : recorder.current.error || '마이크를 쓸 수 없어 녹음 없이 진행합니다'}</span>
+      <span className={mic ? '' : 'sp-muted'}>{mic === null ? '아직 확인하지 않았어요' : mic ? '마이크 연결됨 (녹음 테스트에서 실제 소리 확인)' : captureSettings.mode === 'recognize' ? '영어 인식만 사용하도록 설정됨' : recorder.current.error || '마이크를 쓸 수 없어 녹음 없이 진행해요'}</span>
       <label className="sp-check"><input type="checkbox" checked={voice} disabled={!canSpeak()} onChange={e => setVoice(e.target.checked)} />질문을 음성으로 듣기</label>
       <label className="sp-check"><input type="checkbox" checked={listen} disabled={!canUseRecognition(captureSettings.mode)} onChange={e => setListen(e.target.checked)} />답변을 글로 인식해 예상 등급 계산에 쓰기</label>
     </div>
-    <ul className="sp-notes">
-      <li>질문이 끝나면 녹음이 시작됩니다. 다 말했으면 Next를 누릅니다.</li>
-      <li>질문은 두 번까지 들을 수 있습니다. 다시 듣기는 질문이 끝나고 5초 안에 Play를 눌러야 합니다. 다시 들으면 그 문항 녹음과 인식을 새로 시작합니다.</li>
-      <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석합니다. 첫 사용 시 약 160MB 모델을 내려받으며 음성은 서버로 전송되지 않습니다.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 씁니다. Chrome과 Edge는 인식을 위해 소리를 브라우저 회사의 음성 서버로 보냅니다. 원하지 않으면 끄고 진행합니다.' : '이 브라우저는 음성 인식을 지원하지 않습니다. Chrome이나 Edge에서 열면 말한 내용까지 보고 예상 등급을 냅니다.'}</li>
-      <li>화면에는 연습용으로 경과 시간을 보여 줍니다. 실제 본 시험 시간은 40분입니다.</li>
-      <li>주제별 메모는 시험 도중에는 보이지 않고 끝난 뒤 돌아보기의 문항별 검토에서만 보입니다.</li>
-    </ul>
     <div className="sp-actions">
       <button type="button" className="sp-btn" onClick={() => setStage('self')}>이전</button>
       <button type="button" className="sp-btn primary" onClick={() => void begin()} disabled={busy}>시작</button>
     </div>
+    <Guide title="진행 방법 안내">
+      <ul className="sp-notes">
+        <li>질문이 끝나면 녹음이 시작돼요. 다 말했으면 Next를 눌러요.</li>
+        <li>질문은 두 번까지 들을 수 있어요. 다시 듣기는 질문이 끝나고 5초 안에 Play를 눌러야 하고, 다시 들으면 그 문항 녹음과 인식을 새로 시작해요.</li>
+        <li>{captureSettings.mode === 'local' ? '기기 내 인식은 문항 녹음을 마치면 영어를 분석해요. 처음 쓸 때 약 160MB 모델을 내려받고 음성은 서버로 보내지 않아요.' : canUseRecognition(captureSettings.mode) ? '음성 인식은 브라우저 기능을 써요. Chrome과 Edge는 인식을 위해 소리를 브라우저 회사의 음성 서버로 보내요. 원하지 않으면 끄고 진행해요.' : '이 브라우저는 음성 인식을 지원하지 않아요. Chrome이나 Edge에서 열면 말한 내용까지 보고 예상 등급을 내요.'}</li>
+        <li>화면에는 연습용으로 경과 시간을 보여 줘요. 실제 본 시험 시간은 40분이에요.</li>
+        <li>주제별 메모는 시험 도중에는 보이지 않고 끝난 뒤 돌아보기의 문항별 검토에서만 보여요.</li>
+      </ul>
+    </Guide>
+
   </div>
 
   if (stage === 'retry' && retry) return <OpicQuestion key={'retry-' + retryRun} item={retry} steps={[retry.no]} voice={voice} listen={listen} mic={mic}
@@ -317,13 +326,13 @@ export default function OpicMock({ onExit }: { onExit: () => void }) {
 
   if (stage === 'adjust') return <div className="sp-view">
     <h1 className="sp-title">난이도 재조정</h1>
-    <p className="sp-lead">1차 세션이 끝났습니다. 남은 문항의 난이도를 고릅니다. 처음 고른 단계는 {level}단계입니다.</p>
+    <p className="sp-lead">1차 세션이 끝났어요. 남은 문항의 난이도를 골라요. 처음 고른 단계는 {level}단계예요.</p>
     <div className="sp-options">
       <button type="button" className="sp-btn" onClick={() => adjust('easier')}>쉬운 질문</button>
       <button type="button" className="sp-btn" onClick={() => adjust('same')}>비슷한 질문</button>
       <button type="button" className="sp-btn" onClick={() => adjust('harder')}>어려운 질문</button>
     </div>
-    <p className="sp-note">6단계에서 어려운 질문을 골라도 6단계로 진행합니다. 실제 시험은 고른 난이도에 따라 남은 문항 수가 달라질 수 있습니다.</p>
+    <p className="sp-note">6단계에서 어려운 질문을 골라도 6단계로 진행해요. 실제 시험은 고른 난이도에 따라 남은 문항 수가 달라질 수 있어요.</p>
     <div className="sp-actions"><button type="button" className="sp-btn sp-end" onClick={() => end()}>종료</button></div>
   </div>
 
